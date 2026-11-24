@@ -44,6 +44,7 @@
           "clients/go/client.go",
           "clients/js/package.json",
           "clients/js/client.js",
+          "clients/ruby/lib/vanishly/version.rb",
           "clients/go/go.mod",
           "clients/go/cmd/vanishly/main.go",
           "clients/go/build.sh",

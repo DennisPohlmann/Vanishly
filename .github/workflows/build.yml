@@ -113,6 +113,12 @@ jobs:
       - name: JavaScript
         working-directory: clients/js
         run: npm test
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - name: Ruby
+        working-directory: clients/ruby
+        run: ruby test/test_vectors.rb && gem build vanishly.gemspec
 
   # Builds the image without pushing it and scans it: HIGH or CRITICAL
   # vulnerabilities that have a fix fail, and so do HIGH or CRITICAL
@@ -416,6 +422,31 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public
+
+  # RubyGems trusted publishing: no API key. The very first push of the
+  # gem needs the account ID of a pending trusted publisher (variable
+  # RUBYGEMS_OWNER_ID); later pushes ignore it.
+  rubygems:
+    needs: [release, clients]
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-26.04
+    environment: rubygems
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.release.outputs.version }}
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
+      - name: publish
+        working-directory: clients/ruby
+        run: gem build vanishly.gemspec && gem push vanishly-*.gem
 
   # The Helm chart of the release: chart.yml checks it, pushes it to
   # oci://ghcr.io/<owner>/charts/vanishly and adds the .tgz to the draft.

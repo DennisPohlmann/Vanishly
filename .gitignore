@@ -16,3 +16,4 @@ CLAUDE.md
 /clients/python/dist/
 /clients/python/src/*.egg-info/
 __pycache__/
+/clients/ruby/*.gem

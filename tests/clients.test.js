@@ -28,6 +28,7 @@ test('every client library has the version of the app', () => {
     go: /^var Version = "([^"]+)"/m.exec(read('clients/go/client.go'))?.[1],
     js: JSON.parse(read('clients/js/package.json')).version,
     jsModule: /^export const VERSION = '([^']+)'/m.exec(read('clients/js/client.js'))?.[1],
+    ruby: /VERSION = "([^"]+)"/.exec(read('clients/ruby/lib/vanishly/version.rb'))?.[1],
   };
   for (const [k, got] of Object.entries(found)) assert.equal(got, v, k);
   // Go: from v2 on, the module path ends in the major version.

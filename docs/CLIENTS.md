@@ -18,6 +18,7 @@ switches them on.
 | Python 3.9+ | `vanishly` (PyPI), with the command line tool | `pip install vanishly` | [clients/python](../clients/python) |
 | Go | `github.com/DennisPohlmann/vanishly/clients/go/v4` | `go get github.com/DennisPohlmann/vanishly/clients/go/v4` | [clients/go](../clients/go) |
 | JavaScript / TypeScript | `vanishly` (npm), browsers, Node.js 20+, Deno, Bun | `npm install vanishly` | [clients/js](../clients/js) |
+| Ruby 3.1+ | `vanishly` (RubyGems) | `gem install vanishly` | [clients/ruby](../clients/ruby) |
 
 Every release publishes them to these registries ([Publishing](#publishing)).
 Before a package's first release, install it from the source folder (see
@@ -183,6 +184,7 @@ is the version of the app.
 cd clients/go && go test ./... && ./build.sh /tmp/out    # all 14 binaries
 cd clients/python && pip install -e . && python -m unittest discover -s tests
 cd clients/js && npm test
+cd clients/ruby && ruby test/test_vectors.rb
 ```
 
 `tools/check-all.sh` runs those whose toolchain is installed; the CI (job
@@ -204,6 +206,7 @@ What each registry needs:
 |---|---|---|
 | PyPI | A [trusted publisher](https://docs.pypi.org/trusted-publishers/) for project `vanishly`: owner `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `pypi` | automatic: job `pypi` of the release run |
 | npm | npm can set up a [trusted publisher](https://docs.npmjs.com/trusted-publishers) only for a package that exists. The first release therefore uses a granular access token as the repository secret `NPM_TOKEN`; then, in the settings of the package `vanishly`: trusted publisher GitHub Actions, user `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `npm`, and delete the secret | automatic: job `npm` of the release run (with provenance) |
+| RubyGems | A [pending trusted publisher](https://guides.rubygems.org/trusted-publishing/#pushing-a-new-gem-with-a-trusted-publisher) for gem `vanishly`: repository owner `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `rubygems`; for the first push also the repository variable `RUBYGEMS_OWNER_ID` (the account ID shown on that page) | automatic: job `rubygems` of the release run |
 | Go | nothing | the release run pushes `clients/go/vX.Y.Z`; `proxy.golang.org` fetches it on the first `go get` |
 
 The names are not reserved: check each before the first upload.
