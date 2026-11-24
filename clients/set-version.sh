@@ -11,6 +11,9 @@ sed -i -E "s/^var Version = \"[^\"]*\"/var Version = \"$v\"/" go/client.go
 sed -i -E "0,/\"version\": \"[^\"]*\"/s//\"version\": \"$v\"/" js/package.json
 sed -i -E "s/^export const VERSION = '[^']*'/export const VERSION = '$v'/" js/client.js
 sed -i -E "s/VERSION = \"[^\"]*\"/VERSION = \"$v\"/" ruby/lib/vanishly/version.rb
+sed -i -E "0,/<version>[^<]*<\/version>/s//<version>$v<\/version>/" java/pom.xml
+sed -i -E "s/public static final String VERSION = \"[^\"]*\"/public static final String VERSION = \"$v\"/" java/src/main/java/io/github/dennispohlmann/vanishly/Client.java
+sed -i -E "s#<version>[^<]*</version>#<version>$v</version>#" java/README.md
 # Go: from v2 on the module path ends in /v<major> (go get refuses the tag otherwise).
 major=${v%%.*}
 suffix=; [ "$major" -ge 2 ] 2>/dev/null && suffix=/v$major

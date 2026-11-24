@@ -12,6 +12,7 @@ vendor/
 .claude/
 CLAUDE.md
 /downloads/
+/clients/java/target/
 /clients/python/build/
 /clients/python/dist/
 /clients/python/src/*.egg-info/

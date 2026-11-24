@@ -12,5 +12,6 @@ Dockerfile
 docker-compose
 vendor
 downloads
+clients/java/target
 clients/python/build
 clients/python/dist

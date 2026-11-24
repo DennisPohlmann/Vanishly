@@ -19,6 +19,7 @@ switches them on.
 | Go | `github.com/DennisPohlmann/vanishly/clients/go/v4` | `go get github.com/DennisPohlmann/vanishly/clients/go/v4` | [clients/go](../clients/go) |
 | JavaScript / TypeScript | `vanishly` (npm), browsers, Node.js 20+, Deno, Bun | `npm install vanishly` | [clients/js](../clients/js) |
 | Ruby 3.1+ | `vanishly` (RubyGems) | `gem install vanishly` | [clients/ruby](../clients/ruby) |
+| Java 17+ | `io.github.dennispohlmann:vanishly` (Maven Central) | Maven/Gradle dependency | [clients/java](../clients/java) |
 
 Every release publishes them to these registries ([Publishing](#publishing)).
 Before a package's first release, install it from the source folder (see
@@ -185,6 +186,7 @@ cd clients/go && go test ./... && ./build.sh /tmp/out    # all 14 binaries
 cd clients/python && pip install -e . && python -m unittest discover -s tests
 cd clients/js && npm test
 cd clients/ruby && ruby test/test_vectors.rb
+cd clients/java && mvn test
 ```
 
 `tools/check-all.sh` runs those whose toolchain is installed; the CI (job
@@ -197,9 +199,11 @@ major version suffix (`/v3`), and tags the Go module (`clients/go/vX.Y.Z`).
 
 A release publishes the Go module (its tag) and the binaries (GitHub
 release) itself.
-The Python package goes to PyPI (job `pypi`) and the JavaScript package to
-npm (job `npm`) in the same run, both without a stored token (trusted
-publishing: the registry checks the run's OIDC identity).
+The Python package goes to PyPI (job `pypi`), the JavaScript package to
+npm (job `npm`) and the Ruby gem to RubyGems (job `rubygems`) in the same
+run, all without a stored token (trusted publishing: the registry checks the
+run's OIDC identity). The Java library goes to Maven Central (job `maven`),
+the only registry that needs stored secrets: a portal token and a GPG key.
 What each registry needs:
 
 | Registry | Once | Per release |
@@ -207,6 +211,7 @@ What each registry needs:
 | PyPI | A [trusted publisher](https://docs.pypi.org/trusted-publishers/) for project `vanishly`: owner `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `pypi` | automatic: job `pypi` of the release run |
 | npm | A [trusted publisher](https://docs.npmjs.com/trusted-publishers) for package `vanishly`: GitHub Actions, user `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `npm` (npm accepts one only for a package that exists: the first release used a short-lived token) | automatic: job `npm` of the release run (with provenance) |
 | RubyGems | A [pending trusted publisher](https://guides.rubygems.org/trusted-publishing/#pushing-a-new-gem-with-a-trusted-publisher) for gem `vanishly`: repository owner `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `rubygems`; for the first push also the repository variable `RUBYGEMS_OWNER_ID` (the account ID shown on that page) | automatic: job `rubygems` of the release run |
+| Maven Central | No trusted publishing there. An account at [central.sonatype.com](https://central.sonatype.com) with the namespace `io.github.dennispohlmann` (verified by signing in with GitHub), a portal user token and a GPG key whose public key is on a public keyserver (`keys.openpgp.org` or `keyserver.ubuntu.com`). The environment `maven` (branch `main` only) holds the secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_GPG_PRIVATE_KEY` (`gpg --armor --export-secret-keys`) and `MAVEN_GPG_PASSPHRASE` | automatic: job `maven` of the release run |
 | Go | nothing | the release run pushes `clients/go/vX.Y.Z`; `proxy.golang.org` fetches it on the first `go get` |
 
 The names are not reserved: check each before the first upload.
