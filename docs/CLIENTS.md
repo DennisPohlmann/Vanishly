@@ -44,9 +44,163 @@ Every library has the same parts:
   `X-Run-Id`, `X-Audit-Comment`, `X-On-Behalf-Of`.
 - Errors with the API's `status`, `error` and `message`.
 
-Each package has a README with an example. All libraries check themselves
-against the same test vectors, `clients/testvectors.json`, made from the web
-pages' `public/js/vanishly-crypto.js` (`node clients/testvectors.mjs`).
+Each package has a README with an example and its whole API in that
+language; the [library reference](#library-reference) below compares them.
+All libraries check themselves against the same test vectors,
+`clients/testvectors.json`, made from the web pages'
+`public/js/vanishly-crypto.js` (`node clients/testvectors.mjs`).
+
+## Library reference
+
+The five libraries have the same functions under the names usual in each
+language. What every endpoint answers, which fields it takes and which
+switch or token scope it needs is in the [API](INTERFACE.md#rest-api) and in
+the OpenAPI document of every server (`/api/openapi.json`).
+
+### The client
+
+| | Python | Go | JavaScript | Ruby | Java |
+|---|---|---|---|---|---|
+| Create | `Client(url, token=None)` | `vanishly.New(url, token)` | `new Client(url, { token })` | `Vanishly::Client.new(url, token: nil)` | `new Client(url, token)` |
+| Audit headers | `run_id=`, `comment=`, `on_behalf_of=` | fields `RunID`, `Comment`, `OnBehalfOf` | options `runId`, `comment`, `onBehalfOf` | `run_id:`, `comment:`, `on_behalf_of:` | fields `runId`, `comment`, `onBehalfOf` |
+| Timeout | `timeout=` (30 s) | field `HTTP` (`*http.Client`, 30 s) | option `fetch` (own `fetch`) | `timeout:` (30 s) | 30 s |
+| Newer client recommended | `recommended_version` | `RecommendedVersion` | `recommendedVersion` | `recommended_version` | `recommendedVersion` |
+
+The server URL must start with `https://` or `http://`; a slash at the end
+is dropped. The token is a personal API token (`vnly_...`) or a token of
+the sign-in provider and goes as `Authorization: Bearer`. The audit headers
+`X-Run-Id`, `X-Audit-Comment` and `X-On-Behalf-Of` go with every request
+and end up in the [audit log](INTERFACE.md#audit-log). Every request also sends
+`X-Vanishly-Client` ([Client versions](#client-versions)).
+
+### End-to-end encryption
+
+| | Python | Go | JavaScript | Ruby | Java |
+|---|---|---|---|---|---|
+| Encrypt here and store | `create(secret, passphrase="", **options)` | `Create(ctx, secret, passphrase, Options{})` | `create(secret, passphrase, options)` | `create(secret, passphrase = "", **options)` | `create(secret, passphrase, options)` |
+| Take one view and decrypt here | `open(link, passphrase="")` | `Open(ctx, link, passphrase)` | `open(link, passphrase)` | `open(link, passphrase = "")` | `open(link, passphrase)` |
+| Split a link | `parse_link(link)` | `ParseLink(link)` | `parseLink(link)` | `Vanishly.parse_link(link)` | `Client.parseLink(link)` |
+
+`create` returns the answer of `POST /api/v1/secrets` (among others
+`id`, `receiptId`, `secretPath`, `receiptPath`, `expires`) plus `shareUrl`, the link
+for the recipient, and `receiptUrl`, the status link with the key (`null`
+when receipts are switched off). Options:
+
+| Option | Meaning |
+|---|---|
+| `ttl` | seconds until the secret expires (the server's `DEFAULT_TTL` without it) |
+| `views` | how often it can be opened |
+| `confirmed` | the person confirmed the content may be shared (`CONFIRM_CHECKBOX`) |
+| `recipients`, `recipientGroups` | who may open it (with sign-in) |
+| `responsible`, `responsibleGroups` | who else sees its status |
+| `comment` | a note, shown on the status page |
+
+`open` takes the link `https://host/s/<id>#<key>`, refuses links of another
+server and returns the secret and `viewsLeft`. With a passphrase it first
+reads salt and iterations (`GET /api/v1/secrets/{id}`,
+`ENABLE_SECRET_META_API`) and sends the verifier along; a wrong passphrase
+uses no view (after `PASSPHRASE_ATTEMPTS` wrong tries the secret is
+destroyed). `share` and `open_on_server` (below) do the same on the
+server, which then sees the secret.
+
+### One method per endpoint
+
+| What | Endpoint | Python, Ruby | Go | JavaScript, Java |
+|---|---|---|---|---|
+| API index | `GET /v1` | `index()` | `Index` | `index()` |
+| Limits and options of the server | `GET /v1/config` | `config()` | `Config` | `config()` |
+| Command line clients with checksums | `GET /v1/downloads` | `downloads()` | `Downloads` | `downloads()` |
+| Store a client-encrypted secret | `POST /v1/secrets` | `create_secret(payload)` | `CreateSecret` | `createSecret(payload)` |
+| Encrypt on the server and store | `POST /v1/share` | `share(secret, passphrase, options)` | `Share` | `share(secret, passphrase, options)` |
+| Open on the server | `POST /v1/open` | `open_on_server(link, passphrase)` | `OpenOnServer` | `openOnServer(link, passphrase)` |
+| State of a secret without a view | `GET /v1/secrets/{id}` | `secret_meta(id)` | `SecretMeta` | `secretMeta(id)` |
+| Take one view (ciphertext) | `POST /v1/secrets/{id}/reveal` | `reveal(id, verifier)` | `Reveal` | `reveal(id, verifier)` |
+| Status for the sender | `GET /v1/receipts/{id}` | `receipt(id)` | `Receipt` | `receipt(id)` |
+| Destroy the secret now | `POST /v1/receipts/{id}/burn` | `burn(id)` | `Burn` | `burn(id)` |
+| Who is signed in | `GET /v1/me` | `me()` | `Me` | `me()` |
+| My secrets | `GET /v1/me/secrets` | `my_secrets(filters)` | `MySecrets` | `mySecrets(filters)` |
+| One of my secrets | `GET /v1/me/secrets/{ref}` | `my_secret(ref)` | `MySecret` | `mySecret(ref)` |
+| Destroy one of my secrets | `POST /v1/me/secrets/{ref}/burn` | `burn_my_secret(ref)` | `BurnMySecret` | `burnMySecret(ref)` |
+| Search groups for recipients | `GET /v1/groups?q=` | `groups(q)` | `Groups` | `groups(q)` |
+| Search people for recipients | `GET /v1/people?q=` | `people(q)` | `People` | `people(q)` |
+| My API tokens | `GET /v1/tokens` | `tokens()` | `Tokens` | `tokens()` |
+| Make an API token | `POST /v1/tokens` | `create_token(body)` | `CreateToken` | `createToken(body)` |
+| Revoke one of my tokens | `POST /v1/tokens/{id}/revoke` | `revoke_token(id)` | `RevokeToken` | `revokeToken(id)` |
+| What the admin interface has | `GET /v1/admin/status` | `admin_status()` | `AdminStatus` | `adminStatus()` |
+| All API tokens | `GET /v1/admin/tokens` | `admin_tokens()` | `AdminTokens` | `adminTokens()` |
+| Revoke any token | `POST /v1/admin/tokens/{id}/revoke` | `admin_revoke_token(id)` | `AdminRevokeToken` | `adminRevokeToken(id)` |
+| Read and export the audit log | `GET /v1/admin/audit` | `audit(filters)` | `Audit` | `audit(filters)` |
+| Check the audit log's hash chain | `GET /v1/admin/audit/verify` | `audit_verify()` | `AuditVerify` | `auditVerify()` |
+| Token permissions per user and group | `GET /v1/admin/token-policies` | `token_policies()` | `TokenPolicies` | `tokenPolicies()` |
+| Set or remove such permissions | `POST /v1/admin/token-policies` | `set_token_policy(body)` | `SetTokenPolicy` | `setTokenPolicy(body)` |
+| Secrets overview (metadata) | `GET /v1/admin/secrets` | `admin_secrets(filters)` | `AdminSecrets` | `adminSecrets(filters)` |
+| Status of any secret | `GET /v1/admin/secrets/{ref}` | `admin_secret(ref)` | `AdminSecret` | `adminSecret(ref)` |
+| Burn any secret | `POST /v1/admin/secrets/{ref}/burn` | `admin_burn(ref)` | `AdminBurn` | `adminBurn(ref)` |
+| Technical users | `GET /v1/admin/service-accounts` | `service_accounts()` | `ServiceAccounts` | `serviceAccounts()` |
+| Create a technical user | `POST /v1/admin/service-accounts` | `create_service_account(body)` | `CreateServiceAccount` | `createServiceAccount(body)` |
+| Change a technical user | `POST /v1/admin/service-accounts/{name}` | `change_service_account(name, body)` | `ChangeServiceAccount` | `changeServiceAccount(name, body)` |
+| Delete a technical user | `POST /v1/admin/service-accounts/{name}/delete` | `delete_service_account(name)` | `DeleteServiceAccount` | `deleteServiceAccount(name)` |
+| Tokens of a technical user | `GET /v1/admin/service-accounts/{name}/tokens` | `service_account_tokens(name)` | `ServiceAccountTokens` | `serviceAccountTokens(name)` |
+| Issue a token for it | `POST /v1/admin/service-accounts/{name}/tokens` | `issue_service_account_token(name, body)` | `IssueServiceAccountToken` | `issueServiceAccountToken(name, body)` |
+| Rotate such a token | `POST /v1/admin/service-accounts/{name}/tokens/{id}/rotate` | `rotate_service_account_token(name, id, body)` | `RotateServiceAccountToken` | `rotateServiceAccountToken(name, id, body)` |
+| Local users | `GET /v1/admin/users` | `users()` | `Users` | `users()` |
+| Create a local user | `POST /v1/admin/users` | `create_user(body)` | `CreateUser` | `createUser(body)` |
+| Change a local user | `POST /v1/admin/users/{user}` | `change_user(user, body)` | `ChangeUser` | `changeUser(user, body)` |
+| Reset a local user's password | `POST /v1/admin/users/{user}/password` | `reset_user_password(user, body)` | `ResetUserPassword` | `resetUserPassword(user, body)` |
+| Delete a local user | `POST /v1/admin/users/{user}/delete` | `delete_user(user)` | `DeleteUser` | `deleteUser(user)` |
+| Any other call | any | `request(method, path, body, query)` | `Request` | `request(method, path, body, query)` |
+
+Paths are below `/api`. Ids, names and refs are URL-encoded by the
+libraries. `body` and `filters` are keyword arguments in Python and Ruby
+(`create_token(name="ci", scopes=["create"])`), a `Map` in Go and Java,
+an object in JavaScript. Go methods take a `context.Context` first; filters
+are `url.Values`.
+
+### Fields and filters
+
+| Method | Fields (`*` required) |
+|---|---|
+| `create_token` | `name*`, `expires`, `ips`, `scopes` |
+| `my_secrets` (filters) | `status`, `from`, `to`, `limit` |
+| `admin_secrets` (filters) | `creator`, `recipient`, `status`, `from`, `to`, `limit` |
+| `audit` (filters) | `type`, `outcome`, `actor`, `recipient`, `runId`, `q`, `from`, `to`, `limit`, `format` (`json`, `csv`, `jsonl`) |
+| `set_token_policy` | `type*`, `subject*`, `scopes`, `max`, `remove`, `revokeExceeding` |
+| `create_service_account`, `change_service_account` | `name`, `description`, `responsible`, `ips`, `enabled`, `max` |
+| `issue_service_account_token` | `name`, `scopes`, `expires`, `ips` |
+| `rotate_service_account_token` | `graceSeconds`, `expires` |
+| `create_user` | `user*`, `password*`, `name`, `role`, `groups`, `disabled`, `comment` |
+| `change_user` | `name`, `role`, `groups`, `disabled`, `comment` |
+| `reset_user_password` | `password*`, `comment` |
+
+Token scopes are `create`, `read`, `status`, `burn` and, for technical
+users, `admin`; durations such as `expires` use the
+[duration format](CONFIG.md#durations).
+
+### Answers and errors
+
+| | Python | Go | JavaScript | Ruby | Java |
+|---|---|---|---|---|---|
+| Answer | `dict` | `vanishly.Map` (`map[string]any`) | object | `Hash` | `Map<String, Object>` |
+| Audit as CSV or JSON lines | text with `format="csv"` or `"jsonl"` | `Audit` always returns text | text with `format: 'csv'` or `'jsonl'` | text with `format: "csv"` or `"jsonl"` | `audit` always returns text |
+| API error | `vanishly.ApiError` | `*vanishly.APIError` | `ApiError` | `Vanishly::ApiError` | `ApiException` |
+| Its fields | `status`, `error`, `message`, `body` | `Status`, `Code`, `Message`, `Body` | `status`, `error`, `body` | `status`, `error`, `body` | `status`, `error`, `body` |
+| Wrong key or passphrase | `vanishly.DecryptError` | `vanishly.ErrDecrypt` | the Web Crypto error (`OperationError`) | `Vanishly::Crypto::DecryptError` | `Crypto.DecryptException` |
+
+`status` is the HTTP status, `error` the API's error code (for example
+`not_found`, `client_outdated`) and `body` the whole JSON answer; the
+exception message is `<status> <error>: <message>`.
+
+### The crypto alone
+
+| | Python (`vanishly`) | Go (`vanishly`) | JavaScript (`vanishly/crypto`) | Ruby (`Vanishly::Crypto`) | Java (`Crypto`) |
+|---|---|---|---|---|---|
+| Encrypt: key and payload | `encrypt_secret(text, passphrase)` | `EncryptSecret` | `encryptSecret` | `encrypt_secret` | `encryptSecret` |
+| Decrypt a revealed payload | `decrypt_secret(payload, key, pk)` | `DecryptSecret` | `decryptSecret` | `decrypt_secret` | `decryptSecret` |
+| Stretch a passphrase (pk) | `unlock_key(passphrase, salt, iterations)` | `UnlockKey` | `unlockKey(passphrase, meta)` | `unlock_key` | `unlockKey` |
+| Verifier for the reveal API | `verifier_for(pk, salt)` | `VerifierFor` | `verifierFor(pk, meta)` | `verifier_for` | `verifierFor` |
+
+The key goes into the link's `#` part and the payload to `create_secret`.
+The format is in [INTERFACE.md](INTERFACE.md#crypto-format-v1).
 
 ## Command line
 
@@ -82,6 +236,36 @@ vanishly help
 ```
 
 The Python package (`pip install vanishly`) installs the same `vanishly` command.
+
+| Command | What it does |
+|---|---|
+| `share [SECRET\|-]` | encrypts here, stores the secret, prints the link (standard output) and the status link (standard error) |
+| `open LINK` | takes one view and decrypts here, prints the secret |
+| `meta LINK\|ID` | state of a secret without using a view |
+| `status LINK\|ID` | status of a secret for its sender (status link) |
+| `burn LINK\|ID` | destroys a secret now (status link) |
+| `config` | limits and options of the server |
+| `me` | who is signed in |
+| `downloads` | the clients the server offers, with checksums |
+| `api METHOD PATH` | any API call below `/api`, e.g. `api GET /v1/tokens` |
+| `version` | prints the version |
+| `help` | prints the help |
+
+| Flag | For | Meaning |
+|---|---|---|
+| `--url URL` | all | the server (`VANISHLY_URL`) |
+| `--token TOKEN` | all | API token `vnly_...` (`VANISHLY_TOKEN`) |
+| `--json` | all | prints the whole answer as JSON |
+| `--run-id ID`, `--audit-comment TEXT`, `--on-behalf-of WHO` | all | headers for the audit log |
+| `--secret-file FILE` | `share` | reads the secret from a file |
+| `--ttl SECONDS`, `--views N` | `share` | expiry and number of views |
+| `--recipient X`, `--recipient-group G` | `share` | who may open it (repeatable) |
+| `--responsible X`, `--responsible-group G` | `share` | who else sees the status (repeatable) |
+| `--comment TEXT` | `share` | a note on the status page |
+| `--confirm` | `share` | confirms the content may be shared (`CONFIRM_CHECKBOX`) |
+| `--passphrase P`, `--passphrase-file F`, `--ask` | `share`, `open` | the passphrase (or `VANISHLY_PASSPHRASE`) |
+| `--server-side` | `share`, `open` | uses `/api/v1/share` and `/api/v1/open`: the server sees the secret |
+| `--data JSON\|@file\|-`, `--query key=value` | `api` | body and query (`--query` repeatable) |
 
 The secret comes from the argument (visible in the process list and the
 shell history) or, without one, from `--secret-file FILE` (without the
