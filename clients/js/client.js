@@ -1,7 +1,7 @@
 // HTTP client for the Vanishly API (/api/v1), with fetch.
 import { decryptSecret, encryptSecret, unlockKey, verifierFor } from './crypto.js';
 
-export const VERSION = '4.1.0';
+export const VERSION = '4.2.0';
 const LINK = /^(https?:\/\/[^#]+?)\/s\/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$/;
 const OPTIONS = ['ttl', 'views', 'confirmed', 'recipients', 'recipientGroups', 'responsible', 'responsibleGroups', 'comment'];
 
