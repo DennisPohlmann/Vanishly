@@ -205,7 +205,7 @@ What each registry needs:
 | Registry | Once | Per release |
 |---|---|---|
 | PyPI | A [trusted publisher](https://docs.pypi.org/trusted-publishers/) for project `vanishly`: owner `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `pypi` | automatic: job `pypi` of the release run |
-| npm | npm can set up a [trusted publisher](https://docs.npmjs.com/trusted-publishers) only for a package that exists. The first release therefore uses a granular access token as the repository secret `NPM_TOKEN`; then, in the settings of the package `vanishly`: trusted publisher GitHub Actions, user `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `npm`, and delete the secret | automatic: job `npm` of the release run (with provenance) |
+| npm | A [trusted publisher](https://docs.npmjs.com/trusted-publishers) for package `vanishly`: GitHub Actions, user `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `npm` (npm accepts one only for a package that exists: the first release used a short-lived token) | automatic: job `npm` of the release run (with provenance) |
 | RubyGems | A [pending trusted publisher](https://guides.rubygems.org/trusted-publishing/#pushing-a-new-gem-with-a-trusted-publisher) for gem `vanishly`: repository owner `DennisPohlmann`, repository `Vanishly`, workflow `build.yml`, environment `rubygems`; for the first push also the repository variable `RUBYGEMS_OWNER_ID` (the account ID shown on that page) | automatic: job `rubygems` of the release run |
 | Go | nothing | the release run pushes `clients/go/vX.Y.Z`; `proxy.golang.org` fetches it on the first `go get` |
 

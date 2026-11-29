@@ -399,8 +399,6 @@ jobs:
   # The JavaScript package of the release to npm, through the trusted
   # publisher of the npm package vanishly (workflow build.yml, environment
   # npm): no token, npm checks this run's OIDC identity and adds provenance.
-  # npm allows a trusted publisher only for an existing package, so the very
-  # first publish uses the secret NPM_TOKEN; once it is gone, OIDC is used.
   npm:
     needs: [release, clients]
     if: needs.release.outputs.version != ''
@@ -419,8 +417,6 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: publish
         working-directory: clients/js
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public
 
   # RubyGems trusted publishing: no API key. The very first push of the
