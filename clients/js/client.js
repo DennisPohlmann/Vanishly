@@ -39,7 +39,9 @@ export class Client {
    */
   constructor(baseUrl, opts = {}) {
     if (!/^https?:\/\//.test(baseUrl || '')) throw new Error('baseUrl must start with https:// or http://');
-    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    let end = baseUrl.length;
+    while (baseUrl[end - 1] === '/') end--; // a loop, not /\/+$/: linear on many slashes (CodeQL js/polynomial-redos)
+    this.baseUrl = baseUrl.slice(0, end);
     this.opts = opts;
     /** Set when the server recommends a newer client. @type {string | null} */
     this.recommendedVersion = null;

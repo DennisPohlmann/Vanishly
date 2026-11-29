@@ -37,3 +37,11 @@ test('parseLink and the client headers', async () => {
   assert.match(calls[0][1].headers['X-Vanishly-Client'], /^js\/\d/);
   assert.equal(c.recommendedVersion, '9.0.0');
 });
+
+test('baseUrl drops trailing slashes in linear time', () => {
+  assert.equal(new Client('https://x.example/ots///').baseUrl, 'https://x.example/ots');
+  const t = Date.now();
+  assert.equal(new Client('http://' + '/'.repeat(200000) + 'x').baseUrl, 'http://' + '/'.repeat(200000) + 'x');
+  assert.equal(new Client('http://x' + '/'.repeat(200000)).baseUrl, 'http://x');
+  assert.ok(Date.now() - t < 1000);
+});
