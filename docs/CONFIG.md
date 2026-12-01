@@ -39,6 +39,7 @@ The container then does not come up (`docker compose logs vanishly`).
 | `TEMPLATE` | `default` | Design template, see [templates/README.md](../templates/README.md) |
 | `DEFAULT_MODE` | (the template's `defaultMode`, usually `auto`) | Light or dark at the first visit: `auto` (the visitor's system setting), `light` or `dark`. A visitor's own choice with the button wins (unless `ENABLE_THEME_TOGGLE=false`) |
 | `TEMPLATES_DIR` | `/var/lib/vanishly/templates` | Folder with own templates; searched before the built-in `templates/` |
+| `DOCS_URL` | (none: the built-in `/docs`) | Own user documentation, e.g. `https://wiki.example.com/vanishly` (`http://` or `https://`): the "Docs" link in the footer points there instead of `/docs`. `/docs` and `/docs/clients` stay unless `ENABLE_DOCS=false`; then the download page's link to the client documentation also points to `DOCS_URL` |
 | `LANGUAGES` | (all translations: `en,de,es,fr,it,nl,pl,pt`) | Languages served, comma-separated. Only these count for `?lang=`, the `lang` cookie and `Accept-Language`. One language (`LANGUAGES=en`) serves every page in it and hides the language link; two show a link to the other one, more a language menu. A code without a translation stops the start |
 | `DEFAULT_LANG` | `en` (or the first of `LANGUAGES` without `en`) | Language when the browser names none of `LANGUAGES` (and no `?lang=` or cookie decides); must be one of `LANGUAGES` |
 | `TRANSLATIONS_DIR` | `/var/lib/vanishly/translations` | Folder with own translations: `<code>.json` (e.g. `fr.json`) adds a language, `de.json` replaces single German texts; missing keys come from English. Plain JSON files (`"key": "text"`) up to 512 KB, no symbolic links |
@@ -147,7 +148,7 @@ tools); the old names now stop the start. When you upgrade and scripts use
 | `ENABLE_LANG_SWITCH` | No language link in the header; `?lang=` and the `lang` cookie no longer count, the browser language and `DEFAULT_LANG` still decide. To serve one language only, use `LANGUAGES` |
 | `ENABLE_THEME_TOGGLE` | No light/dark button; the template's `defaultMode` or the system setting decides |
 | `ENABLE_GITHUB_LINK` | No "Powered by Vanishly" link to GitHub in the footer |
-| `ENABLE_DOCS` | No user documentation: `/docs` and `/docs/clients` answer 404, and neither the footer nor the download page links to them |
+| `ENABLE_DOCS` | No user documentation: `/docs` and `/docs/clients` answer 404, and neither the footer nor the download page links to them (with `DOCS_URL` both link there instead) |
 
 **Every API endpoint and its switch.** All are on by default, except
 `/api/v1/share`, `/api/v1/open` and `/mcp`. A switched-off

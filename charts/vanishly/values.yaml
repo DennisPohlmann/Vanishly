@@ -198,6 +198,8 @@ config:
   ENABLE_GITHUB_LINK: ""
   # The user documentation /docs and /docs/clients and its "Docs" links.
   ENABLE_DOCS: ""
+  # Own user documentation (http:// or https://): the footer's "Docs" link points there instead of /docs.
+  DOCS_URL: ""
   # == Clients (docs/CLIENTS.md)
   # The download page /downloads and GET /api/v1/downloads (the command line clients in the image).
   ENABLE_DOWNLOADS: ""

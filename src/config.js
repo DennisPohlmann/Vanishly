@@ -292,7 +292,7 @@ export const SETTINGS = [
   'RESPONSIBLE', 'STATUS_ACCESS',
   'ENABLE_PASSPHRASE', 'ENABLE_VIEWS', 'ENABLE_RECEIPTS', 'ENABLE_BURN', 'ENABLE_VIEW_LOG',
   'ENABLE_RECEIPT_SHARE_LINK', 'ENABLE_GENERATOR', 'ENABLE_LANG_SWITCH', 'ENABLE_THEME_TOGGLE',
-  'ENABLE_GITHUB_LINK', 'ENABLE_DOCS', 'VANISHLY_VERSION', 'ENABLE_DOWNLOADS', 'ENABLE_DOWNLOADS_LINK', 'CLIENT_MIN_VERSION', 'CLIENT_RECOMMENDED_VERSION',
+  'ENABLE_GITHUB_LINK', 'ENABLE_DOCS', 'DOCS_URL', 'VANISHLY_VERSION', 'ENABLE_DOWNLOADS', 'ENABLE_DOWNLOADS_LINK', 'CLIENT_MIN_VERSION', 'CLIENT_RECOMMENDED_VERSION',
   'AUDIT_LOG', 'AUDIT_LOG_FORMAT', 'AUDIT_LOG_PRETTY', 'AUDIT_LOG_FILE', 'AUDIT_LOG_FSYNC', 'AUDIT_LOG_STDOUT',
   'AUDIT_LOG_REDIS', 'AUDIT_LOG_REDIS_MAXLEN', 'AUDIT_LOG_HMAC_KEY', 'AUDIT_LOG_HMAC_KEY_FILE', 'AUDIT_LOG_FAIL',
   'AUDIT_LOG_IP', 'AUDIT_LOG_USER_AGENT', 'AUDIT_LOG_INSTANCE', 'AUDIT_LOG_CHECKPOINT', 'AUDIT_LOG_SYSLOG',
@@ -1200,6 +1200,8 @@ export function loadConfig(env = process.env) {
     // MCP_PROTOCOL_VERSIONS: the MCP revisions /mcp serves (src/mcp.js), newest first.
     mcpVersions: named('MCP_PROTOCOL_VERSIONS', () => parseMcpVersions(env.MCP_PROTOCOL_VERSIONS)),
     apiDocs: sw('ENABLE_API_DOCS', true),
+    // DOCS_URL: own documentation; the footer's "Docs" link points there instead of /docs.
+    docsUrl: str('DOCS_URL', /^https?:\/\/[^/\s]+(\/\S*)?$/, '', 'an http(s):// address, e.g. https://wiki.example.com/vanishly'),
     // Features an operator can switch off (ENABLE_*=false); on by default,
     // except the four that let the server see a secret (ENABLE_SERVER_CREATE_API / _MCP, ENABLE_SERVER_OPEN_API / _MCP).
     features: {

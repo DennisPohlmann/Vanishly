@@ -136,7 +136,7 @@ function safeUrl(url) {
  * all found) and DEFAULT_LANG (empty: en, or the first served) are checked
  * against the translations; with one language the language link is off.
  * @param {{ template: string, templatesDir: string, translationsDir?: string, languages?: string[] | null,
- *   defaultLang?: string, defaultMode?: string, siteName?: string, confirmText?: Record<string, string>, apiDocs?: boolean, features?: Record<string, boolean> }} config
+ *   defaultLang?: string, defaultMode?: string, siteName?: string, confirmText?: Record<string, string>, apiDocs?: boolean, docsUrl?: string, features?: Record<string, boolean> }} config
  * @param {string} version
  */
 export function loadTheme(config, version) {
@@ -207,7 +207,8 @@ export function loadTheme(config, version) {
     [f.themeToggle, 'no-theme-toggle'],
     [f.apiLink, 'no-api-link'],
     [f.githubLink, 'no-github-link'],
-    [f.docs, 'no-docs'],
+    // DOCS_URL keeps the "Docs" links even with ENABLE_DOCS=false.
+    [f.docs !== false || !!config.docsUrl, 'no-docs'],
   ]
     .filter(([enabled]) => enabled === false)
     .map(([, cls]) => cls)
@@ -280,6 +281,8 @@ export function loadTheme(config, version) {
         featureClasses: [featureClasses, ...(Array.isArray(ctx.bodyClasses) ? ctx.bodyClasses : [])].filter(Boolean).join(' '),
         modeToggle: f.themeToggle === false ? '0' : '1',
         apiHref,
+        docsHref: config.docsUrl || '/docs',
+        docsClientsHref: f.docs === false ? config.docsUrl : '/docs/clients',
         ...ctx,
       };
       const body = render(views[view], base, t);

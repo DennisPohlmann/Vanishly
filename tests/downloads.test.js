@@ -167,6 +167,22 @@ test('in-app docs: /docs and /docs/clients, footer link, no external links', opt
     assert.match(await (await fetch(`${b}/`)).text(), /<body[^>]* class="[^"]*\bno-docs\b/);
     assert.match(await (await fetch(`${b}/downloads`)).text(), /<body[^>]* class="[^"]*\bno-docs\b[\s\S]*<p class="hint docs-link">/);
   });
+  // DOCS_URL: the footer links to the own documentation; with ENABLE_DOCS=false the download page too.
+  assert.throws(() => loadConfig({ DOCS_URL: 'javascript:alert(1)' }), /DOCS_URL/);
+  assert.equal(loadConfig({}).docsUrl, '');
+  const own = 'https://wiki.example.com/vanishly';
+  await withApp({ DOCS_URL: own }, async (b) => {
+    const home = await (await fetch(`${b}/`)).text();
+    assert.ok(home.includes(`<a class="docs-link" href="${own}">`));
+    assert.ok((await (await fetch(`${b}/downloads`)).text()).includes('<a href="/docs/clients">'));
+    assert.equal((await fetch(`${b}/docs`)).status, 200);
+  });
+  await withApp({ DOCS_URL: own, ENABLE_DOCS: 'false' }, async (b) => {
+    assert.equal((await fetch(`${b}/docs`)).status, 404);
+    const dl = await (await fetch(`${b}/downloads`)).text();
+    assert.doesNotMatch(dl, /\bno-docs\b/);
+    assert.ok(dl.includes(`<a class="docs-link" href="${own}">`) && dl.includes(`<a href="${own}">`));
+  });
 });
 
 test('CLIENT_MIN_VERSION refuses old clients, CLIENT_RECOMMENDED_VERSION shows a notice', opts, async () => {

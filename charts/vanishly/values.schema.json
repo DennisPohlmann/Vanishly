@@ -819,6 +819,14 @@
             }
           ]
         },
+        "DOCS_URL": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^https?://[^/\\s]+(/\\S*)?$"
+            }
+          ]
+        },
         "ENABLE_DOWNLOADS": {
           "anyOf": [
             {
