@@ -801,12 +801,13 @@ async function initReceipt() {
 }
 
 /**
- * A table cell with text (never HTML).
- * @param {string} text @param {string} [cls]
+ * A table cell with text (never HTML); a list goes one item per line.
+ * @param {string | string[]} text @param {string} [cls]
  */
 function cell(text, cls = '') {
   const td = document.createElement('td');
-  td.textContent = text;
+  if (Array.isArray(text)) td.append(...text.filter(Boolean).map((x) => Object.assign(document.createElement('div'), { textContent: x })));
+  else td.textContent = text;
   if (cls) td.className = cls;
   return td;
 }
@@ -827,14 +828,13 @@ function labelCells(tbody) {
  */
 function tokenRow(tok, admin, reload) {
   const tr = document.createElement('tr');
-  if (admin) tr.append(cell(tok.ownerName && tok.ownerName !== tok.owner ? `${tok.ownerName} · ${tok.owner}` : tok.owner));
-  tr.append(cell(tok.name), cell(`${tok.prefix}…`, 'mono'), cell(tok.expires ? fmt(tok.expires) : t('tokens.never')), cell(tok.lastUsed ? fmt(tok.lastUsed) : t('tokens.unused')), cell(tok.ips.length ? tok.ips.join(', ') : t('tokens.anyIp'), 'mono'));
+  if (admin) tr.append(cell(tok.ownerName && tok.ownerName !== tok.owner ? [tok.ownerName, tok.owner] : tok.owner));
+  tr.append(cell(tok.name), cell(`${tok.prefix}…`, 'mono'), cell(tok.expires ? fmt(tok.expires) : t('tokens.never')), cell(tok.lastUsed ? fmt(tok.lastUsed) : t('tokens.unused')), cell(tok.ips.length ? tok.ips : t('tokens.anyIp'), 'mono'));
   // What it may do; a scope the owner's policy took away since is marked.
   tr.append(
     cell(
       tok.scopes
-        .map((/** @type {string} */ s) => (tok.allowedNow && !tok.allowedNow.includes(s) ? t('tokens.scopeBlocked', { scope: t(`tokens.scope.${s}`) }) : t(`tokens.scope.${s}`)))
-        .join(', '),
+        .map((/** @type {string} */ s) => (tok.allowedNow && !tok.allowedNow.includes(s) ? t('tokens.scopeBlocked', { scope: t(`tokens.scope.${s}`) }) : t(`tokens.scope.${s}`))),
     ),
   );
   const st = document.createElement('td');
@@ -968,7 +968,7 @@ function initAdmin() {
             b.textContent = e.reason ? `${e.outcome}: ${e.reason}` : e.outcome;
             what.append(' ', b);
           }
-          tr.append(cell(fmt(e.ts)), what, cell(e.actor.onBehalfOf ? `${who} → ${e.actor.onBehalfOf}` : who), cell(e.recipients.join(', ')), cell(e.comment), cell(e.runId, 'mono'), cell([e.ip, e.route, e.userAgent].filter(Boolean).join(' · '), 'mono'));
+          tr.append(cell(fmt(e.ts)), what, cell(e.actor.onBehalfOf ? [who, `→ ${e.actor.onBehalfOf}`] : who), cell(e.recipients), cell(e.comment, 'wide'), cell(e.runId, 'mono wide'), cell([e.ip, e.route, e.userAgent], 'mono wide'));
           return tr;
         }),
       );
@@ -1059,7 +1059,15 @@ function initSecrets(url) {
         b.className = `badge badge-${s.status === 'open' || s.status === 'partly_opened' ? 'new' : 'burned'}`;
         b.textContent = t(`secrets.status.${s.status}`);
         st.append(b);
-        const opened = s.views.map((/** @type {any} */ v) => `${fmt(v.at)} · ${v.token ? `${v.by} (${v.token})` : person(v.name, v.by) || t('secrets.anonymous')} · ${t(`secrets.via.${v.via}`)}${v.ip ? ` · ${v.ip}` : ''}${v.userAgent ? ` · ${v.userAgent}` : ''}`).join('; ');
+        // Every opening on its own line; where from (admins only) small below it.
+        const opened = cell(s.views.length ? '' : s.denied ? t('secrets.denied', { n: s.denied }) : '', 'wide');
+        for (const v of s.views) {
+          const line = document.createElement('div');
+          line.textContent = `${fmt(v.at)} · ${v.token ? `${v.by} (${v.token})` : person(v.name, v.by) || t('secrets.anonymous')} · ${t(`secrets.via.${v.via}`)}`;
+          const from = [v.ip, v.userAgent].filter(Boolean).join(' · ');
+          if (from) line.append(Object.assign(document.createElement('small'), { className: 'cell-note', textContent: from }));
+          opened.append(line);
+        }
         const created = s.encrypted ? `${t(`secrets.via.${s.creator.token ? 'token' : s.encrypted === 'server' ? 'api' : 'browser'}`)}` : '';
         const act = document.createElement('td');
         if (canBurn && (s.status === 'open' || s.status === 'partly_opened')) {
@@ -1080,7 +1088,7 @@ function initSecrets(url) {
           });
           act.append(btn);
         }
-        tr.append(cell(fmt(s.created)), cell(`${who(s)}${created ? ` · ${created}` : ''}`), cell(s.recipients.join(', ') || t('secrets.anyone')), cell(s.comment), cell(s.expires ? fmt(s.expires) : ''), st, cell(opened || (s.denied ? t('secrets.denied', { n: s.denied }) : '')), refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : ''), ...(admin ? [act] : []));
+        tr.append(cell(fmt(s.created)), cell(`${who(s)}${created ? ` · ${created}` : ''}`), cell(s.recipients.length ? s.recipients : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : ''), ...(admin ? [act] : []));
         return tr;
       }),
     );
@@ -1224,7 +1232,7 @@ function initServices() {
           if (current === s.name) $('svc-detail').hidden = true;
           await load();
         });
-        tr.append(cell(s.name, 'mono'), cell(s.description), cell(s.responsible), cell(s.ips.length ? s.ips.join(', ') : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.responsible), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
         return tr;
       }),
     );
@@ -1361,7 +1369,7 @@ function initUsers() {
           if (editing === u.user) resetForm();
           await load();
         });
-        tr.append(cell(u.user, 'mono'), cell(u.name), cell(t(`users.role.${u.role}`)), cell(u.groups.join(', ')), st, act);
+        tr.append(cell(u.user, 'mono'), cell(u.name), cell(t(`users.role.${u.role}`)), cell(u.groups), st, act);
         return tr;
       }),
     );
