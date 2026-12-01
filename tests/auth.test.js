@@ -782,7 +782,7 @@ test('header: the full name and below it the address of the signed-in user, esca
   assert.match(html, /<summary class="nav-user"><span class="nav-user-who"><span class="nav-user-name">Alice &lt;b&gt;Example&lt;\/b&gt;<\/span><span class="nav-user-mail">alice<wbr>@example.<wbr>com<\/span><\/span>/);
   assert.match(html, /<form class="nav-logout" method="post" action="\/auth\/logout">/);
   const noName = (await login({ ...BOB, name: '' })).cookie;
-  assert.match(String((await call('/', { cookie: noName })).data), /<span class="nav-user-who"><span class="nav-user-name">bob@example.com<\/span><\/span>/);
+  assert.match(String((await call('/', { cookie: noName })).data), /<span class="nav-user-who"><span class="nav-user-name">bob<wbr>@example.<wbr>com<\/span><\/span>/);
 });
 
 test('rate limits with sign-in: /auth/* per IP, and a ceiling for everything the sign-in check sees', opts, async () => {

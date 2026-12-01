@@ -222,7 +222,9 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 @media (max-width: 30rem) {
   /* Phones: the menu opens in the flow of the header, so it covers nothing next to it. */
   .nav-menu-panel { position: static; min-width: 0; max-width: 11rem; margin-top: .35rem; box-shadow: none; }
-  .nav-user { max-width: 11rem; }
+  /* One line for the navigation; a long name or address wraps (never cut). */
+  .site-nav { flex: 1 1 100%; justify-content: space-between; gap: .25rem .5rem; }
+  .nav-user { max-width: 8.5rem; padding-inline: .35rem; }
   .nav-user-name { font-size: .82rem; }
   .nav-user-mail { font-size: .7rem; }
   /* The language menu is short: it may cover the page below. */
@@ -413,8 +415,10 @@ table.data td:has(> .btn)::before { content: none; }
 table.data .btn-small { min-height: 2rem; }
 /* A refused or failed event in the audit log: marked on the left edge. */
 table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px solid var(--bad); }
-/* Admin: tabs */
+/* Admin: tabs at the foot of the heading sheet */
+.admin-head { padding-bottom: .5rem; }
 .admin-head h1 { margin-bottom: .75rem; }
+.admin-head .tabs:last-child { margin-bottom: 0; border-bottom: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: .25rem .5rem; border-bottom: 1px solid var(--border); margin: 0 0 1rem; }
 .tabs a { padding: .5rem .75rem; text-decoration: none; color: inherit; border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .tabs a:hover { border-bottom-color: var(--border); }

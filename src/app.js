@@ -1926,12 +1926,13 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const shown = u.mail || u.user;
     const name = u.name || shown;
     const back = RETURN.test(req.path) ? req.path : '/';
+    // <wbr>: a long address breaks before "@" and after "." and "-", not in a word.
+    const breakable = (/** @type {string} */ v) => (v.includes('@') ? escapeHtml(v).replace(/@/g, '<wbr>@').replace(/([.-])/g, '$1<wbr>') : escapeHtml(v));
     return (
       // Name and address always in full: they wrap and get smaller instead of being cut.
       `<details class="nav-menu"><summary class="nav-user">` +
-      `<span class="nav-user-who"><span class="nav-user-name">${escapeHtml(name)}</span>` +
-      // <wbr>: a long address breaks before "@" and after "." and "-", not in a word.
-      (shown && shown !== name ? `<span class="nav-user-mail">${escapeHtml(shown).replace(/@/g, '<wbr>@').replace(/([.-])/g, '$1<wbr>')}</span>` : '') +
+      `<span class="nav-user-who"><span class="nav-user-name">${breakable(name)}</span>` +
+      (shown && shown !== name ? `<span class="nav-user-mail">${breakable(shown)}</span>` : '') +
       `</span><span class="nav-caret" aria-hidden="true"></span></summary>` +
       `<div class="nav-menu-panel">` +
       (mySecretsOn ? `<a class="nav-menu-item" href="/secrets">${escapeHtml(t['nav.mySecrets'])}</a>` : '') +
