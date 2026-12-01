@@ -431,7 +431,7 @@ function initRecipients(kind = 'recipients') {
     if (e) showError(err, e, email);
     email.focus();
   };
-  $(ids.add).addEventListener('click', addEmail);
+  $(ids.add)?.addEventListener('click', addEmail);
   const people = wrap.dataset.people === '1' ? initPeople(email, add, () => showError(err, ''), ids) : null;
   email.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (people?.key(e)) return;

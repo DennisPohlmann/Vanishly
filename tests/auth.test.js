@@ -435,6 +435,12 @@ test('RECIPIENT_USER_GROUP: people search from one group, picked person can open
   const home = (await call('/', { cookie: alice })).data;
   assert.match(home, /role="combobox"/);
   assert.match(home, /id="people-results" role="listbox"/);
+  assert.match(home, /id="recipient-add"/);
+  // RECIPIENTS_DIRECTORY_ONLY: people are picked like groups, no "Add" button.
+  const only = await startApp({ RECIPIENT_USER_GROUP: IT, ENTRA_GRAPH: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true' });
+  const onlyHome = String((await only.call('/', { cookie: (await only.login(ALICE)).cookie })).data);
+  assert.match(onlyHome, /id="people-results" role="listbox"/);
+  assert.doesNotMatch(onlyHome, /id="recipient-add"/);
   // The address from the search is the one Bob signs in with.
   const c = await create(call, alice, { recipients: [found.data.people[0].user] });
   assert.equal(c.status, 201);

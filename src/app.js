@@ -2284,7 +2284,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           `<label for="${ids.email}">${escapeHtml(t['home.recipientPerson'])}</label>` +
           `<div class="copy-row combo"><input type="text" id="${ids.email}" maxlength="254" autocomplete="off" spellcheck="false" ` +
           `role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${ids.results}" aria-describedby="${ids.peopleHint} ${ids.hint}">` +
-          `<button type="button" class="btn" id="${ids.add}">${escapeHtml(t['home.recipientAdd'])}</button>` +
+          // RECIPIENTS_DIRECTORY_ONLY: people are picked from the search like groups (Enter still takes a full address), no "Add".
+          (auth.c.directoryOnly ? '' : `<button type="button" class="btn" id="${ids.add}">${escapeHtml(t['home.recipientAdd'])}</button>`) +
           `<ul class="suggestions" id="${ids.results}" role="listbox" aria-label="${escapeHtml(t['home.peopleResults'])}" hidden></ul></div>` +
           `<div class="hint" id="${ids.peopleHint}">${escapeHtml(t['home.peopleHint'])}</div>` +
           `<div class="suggestion-status" id="${ids.status}" role="status"></div>`
