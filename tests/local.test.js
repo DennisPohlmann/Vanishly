@@ -254,6 +254,10 @@ test('own password: current one needed, other sessions end, this one goes on; gr
   const a = (await login('dave@example.com', 'daves-password-123')).cookie;
   const b = (await login('dave@example.com', 'daves-password-123')).cookie;
   assert.match(String((await call('/settings/password', { cookie: a })).data), /autocomplete="new-password"/);
+  // Local accounts: "Sign out" leads to the sign-in form anyway, no "another account" in the menu.
+  const menu = String((await call('/', { cookie: a })).data);
+  assert.match(menu, /class="nav-logout"/);
+  assert.doesNotMatch(menu, /class="nav-switch"/);
   assert.equal((await call('/settings/password')).status, 303, 'signed out: to the sign-in');
   const bad = await form('/settings/password', { current: 'nope-nope-nope', password: 'daves-new-password', repeat: 'daves-new-password' }, { cookie: a });
   assert.equal(bad.status, 400);

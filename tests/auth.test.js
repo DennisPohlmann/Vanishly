@@ -568,12 +568,16 @@ test('sign-out at the provider; "another account" asks the provider again', opts
   mock = kc;
   try {
     const off = { ENTRA_TENANT_ID: '', ENTRA_CLIENT_ID: '', ENTRA_CLIENT_SECRET: '', ENTRA_AUTHORITY: '', ENTRA_GRAPH_URL: '' };
-    const { base, login } = await startApp({ ...off, AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET });
+    const { base, login, call } = await startApp({ ...off, AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET });
     /** @param {string} cookie @param {string} body */
     const logout = (cookie, body = '') =>
       fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie, 'Content-Type': 'application/x-www-form-urlencoded' }, body });
     // Sign out: to the provider's end-session endpoint with the ID token, back to /auth/logged-out.
     const a = (await login({ sub: 'a', email: 'alice@example.org', name: 'Alice' })).cookie;
+    // "Sign out" asks again at the next sign-in, so the menu has no "another account".
+    const menu = String((await call('/', { cookie: a })).data);
+    assert.match(menu, /class="nav-logout"/);
+    assert.doesNotMatch(menu, /class="nav-switch"/);
     const out = await logout(a);
     const to = new URL(String(out.headers.get('location')));
     assert.equal(`${to.origin}${to.pathname}`, `${kc.base}/logout`);
@@ -597,6 +601,7 @@ test('sign-out at the provider; "another account" asks the provider again', opts
     // AUTH_LOGOUT=local: no provider logout, no ID token kept.
     const local = await startApp({ ...off, AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET, AUTH_LOGOUT: 'local' });
     const c = (await local.login({ sub: 'c', email: 'carl@example.org' })).cookie;
+    assert.match(String((await local.call('/', { cookie: c })).data), /class="nav-switch"/);
     const lo = await fetch(`${local.base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie: c, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'return=%2F' });
     assert.equal(lo.headers.get('location'), '/auth/login?fresh=1&return=%2F');
   } finally {
@@ -781,6 +786,8 @@ test('header: the full name and below it the address of the signed-in user, esca
   const html = String((await call('/', { cookie: a })).data);
   assert.match(html, /<summary class="nav-user"><span class="nav-user-who"><span class="nav-user-name">Alice &lt;b&gt;Example&lt;\/b&gt;<\/span><span class="nav-user-mail">alice<wbr>@example.<wbr>com<\/span><\/span>/);
   assert.match(html, /<form class="nav-logout" method="post" action="\/auth\/logout">/);
+  // Entra signs out only here: "another account" is the way to the account picker.
+  assert.match(html, /class="nav-switch"/);
   const noName = (await login({ ...BOB, name: '' })).cookie;
   assert.match(String((await call('/', { cookie: noName })).data), /<span class="nav-user-who"><span class="nav-user-name">bob<wbr>@example.<wbr>com<\/span><\/span>/);
 });

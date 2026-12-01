@@ -78,6 +78,8 @@ export class Auth {
     this.peopleCache = new Map();
     /** @type {Map<string, { label: string, until: number }>} names of directory groups, 10 minutes */
     this.labelCache = new Map();
+    /** Has the provider an end-session endpoint (known after the first discovery)? */
+    this.endSession = false;
     /** AUTH_PROVIDER=local: the accounts. */
     this.users = cfg.local ? new Users(cfg, store, (k, v) => this.hash(k, v)) : null;
   }
@@ -107,12 +109,25 @@ export class Auth {
       const insecure = this.c.issuer.startsWith('http:') ? { execute: [client.allowInsecureRequests] } : undefined;
       this.discovered = client
         .discovery(new URL(this.c.issuer), this.c.clientId, this.c.clientCertificate ? undefined : this.c.clientSecret, this.clientAuth(), { timeout: 10, ...insecure })
+        .then((cfg) => {
+          this.endSession = Boolean(cfg.serverMetadata().end_session_endpoint);
+          return cfg;
+        })
         .catch((err) => {
           this.discovered = null;
           throw err;
         });
     }
     return this.discovered;
+  }
+
+  /**
+   * Does "Sign out" end the session at the provider too, so the next sign-in
+   * asks for the account again? Then "another account" in the menu adds nothing.
+   * Unknown before the first discovery: false.
+   */
+  signOutAsksAgain() {
+    return this.c.logout === 'provider' && this.endSession === true;
   }
 
   /**

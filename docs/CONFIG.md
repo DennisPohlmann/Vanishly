@@ -639,7 +639,11 @@ With any `AUTH_PROVIDER`:
   logout redirect URI at the provider. "Sign in with another account" always
   asks the provider again (`prompt=login`; Entra and Google: the account
   picker). Providers without a logout endpoint (Google, Cognito,
-  JumpCloud): there only Vanishly signs out.
+  JumpCloud): there only Vanishly signs out. The user menu offers "another
+  account" only where "Sign out" leaves the provider's session open
+  (`AUTH_LOGOUT=local`, a provider without a logout endpoint); with local
+  accounts and a provider sign-out "Sign out" is enough. The page of a
+  secret for somebody else always offers it.
 - **Automatic sign-in** (`AUTH_AUTO_LOGIN=true`): on the first page in a
   browser tab the page asks the provider without showing anything
   (`prompt=none`). Whoever is signed in there (e.g. in Microsoft 365 or the
