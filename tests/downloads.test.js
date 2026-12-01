@@ -160,6 +160,13 @@ test('in-app docs: /docs and /docs/clients, footer link, no external links', opt
     assert.match(await (await fetch(`${b}/docs`)).text(), /class="card card-wide docs no-auth no-mysecrets no-tokens"/);
     assert.match(await (await fetch(`${b}/docs?lang=de`)).text(), /<h1>So benutzt du Vanishly<\/h1>/);
   });
+  // ENABLE_DOCS=false: both pages 404, the footer and the download page hide their links.
+  assert.equal(loadConfig({}).features.docs, true);
+  await withApp({ ENABLE_DOCS: 'false' }, async (b) => {
+    for (const path of ['/docs', '/docs/clients']) assert.equal((await fetch(`${b}${path}`)).status, 404, path);
+    assert.match(await (await fetch(`${b}/`)).text(), /<body[^>]* class="[^"]*\bno-docs\b/);
+    assert.match(await (await fetch(`${b}/downloads`)).text(), /<body[^>]* class="[^"]*\bno-docs\b[\s\S]*<p class="hint docs-link">/);
+  });
 });
 
 test('CLIENT_MIN_VERSION refuses old clients, CLIENT_RECOMMENDED_VERSION shows a notice', opts, async () => {

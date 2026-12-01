@@ -147,6 +147,7 @@ tools); the old names now stop the start. When you upgrade and scripts use
 | `ENABLE_LANG_SWITCH` | No language link in the header; `?lang=` and the `lang` cookie no longer count, the browser language and `DEFAULT_LANG` still decide. To serve one language only, use `LANGUAGES` |
 | `ENABLE_THEME_TOGGLE` | No light/dark button; the template's `defaultMode` or the system setting decides |
 | `ENABLE_GITHUB_LINK` | No "Powered by Vanishly" link to GitHub in the footer |
+| `ENABLE_DOCS` | No user documentation: `/docs` and `/docs/clients` answer 404, and neither the footer nor the download page links to them |
 
 **Every API endpoint and its switch.** All are on by default, except
 `/api/v1/share`, `/api/v1/open` and `/mcp`. A switched-off

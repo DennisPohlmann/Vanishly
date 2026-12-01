@@ -310,6 +310,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 .no-theme-toggle #mode-toggle,
 .no-api-link .api-link,
 .no-github-link .github-link,
+.no-docs .docs-link,
 .no-downloads-link .downloads-link,
 /* Not signed in where creating needs a sign-in: no "New secret" link (also in own layouts). */
 .no-new-link .nav-new,

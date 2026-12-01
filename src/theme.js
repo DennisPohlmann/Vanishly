@@ -207,6 +207,7 @@ export function loadTheme(config, version) {
     [f.themeToggle, 'no-theme-toggle'],
     [f.apiLink, 'no-api-link'],
     [f.githubLink, 'no-github-link'],
+    [f.docs, 'no-docs'],
   ]
     .filter(([enabled]) => enabled === false)
     .map(([, cls]) => cls)

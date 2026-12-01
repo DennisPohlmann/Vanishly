@@ -139,7 +139,8 @@ The `ENABLE_*` switches (docs/CONFIG.md) add classes to `<body>`, e.g.
 `no-passphrase no-receipts`, and `public/css/base.css` hides the matching
 parts by their ids: `#passphrase-wrap`, `#views-wrap`, `#receipt-wrap`,
 `.r-log-row`, `#generate`, `.lang-switch`, `#mode-toggle`, `.api-link`,
-`.downloads-link` (`no-downloads-link`: no clients to offer). The docs
+`.downloads-link` (`no-downloads-link`: no clients to offer), `.docs-link`
+(`no-docs`: `ENABLE_DOCS=false`). The docs
 pages hide their sections `.docs-passphrase`, `.docs-status`, `.docs-dl` the
 same way, and `.docs-auth`, `.docs-mysecrets`, `.docs-tokens` by the classes
 `no-auth`, `no-mysecrets`, `no-tokens` on their `.docs` card. An

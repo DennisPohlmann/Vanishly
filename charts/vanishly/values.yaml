@@ -196,6 +196,8 @@ config:
   ENABLE_LANG_SWITCH: ""
   ENABLE_THEME_TOGGLE: ""
   ENABLE_GITHUB_LINK: ""
+  # The user documentation /docs and /docs/clients and its "Docs" links.
+  ENABLE_DOCS: ""
   # == Clients (docs/CLIENTS.md)
   # The download page /downloads and GET /api/v1/downloads (the command line clients in the image).
   ENABLE_DOWNLOADS: ""
