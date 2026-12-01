@@ -2357,7 +2357,6 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const byName = new Map(downloads.files.map((d) => [d.name, d]));
     app.get('/downloads', (req, res) => {
       const t = theme.strings[lang(res)];
-      const o = origin(req);
       const { min, recommended } = config.clientVersions;
       const versionNotice = [
         min ? t['downloads.minVersion'].replace('{v}', min) : '',
@@ -2405,8 +2404,6 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           sumLinks: ALGORITHMS.map(([, , file]) => `<a href="/downloads/${file}" download>${file}</a>`).join(' '),
           repo: SIGNER_REPO,
           release: list.signatures.release,
-          docs: `https://github.com/${SIGNER_REPO}/blob/main/docs/CLIENTS.md`,
-          origin: o,
         }),
       );
     });

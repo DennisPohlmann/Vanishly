@@ -93,6 +93,9 @@ test('download page, files, checksum files and the API', opts, async () => {
     // cosign compares the identity case-sensitively with the signing workflow's repository.
     assert.match(html, /\^https:\/\/github\.com\/DennisPohlmann\/Vanishly\/\\\.github\/workflows\/build/);
     assert.match(html, /releases\/tag\/v3\.4\.5/);
+    // The client documentation moved to /docs/clients; the page links there at the bottom.
+    assert.match(html, /<a href="\/docs\/clients">Documentation of the clients<\/a><\/p>\s*<\/section>/);
+    assert.doesNotMatch(html, /pip install vanishly|blob\/main\/docs/);
     const de = await (await fetch(`${b}/downloads?lang=de`)).text();
     assert.match(de, /Prüfsummen/);
     const file = await fetch(`${b}/downloads/vanishly-linux-amd64`);

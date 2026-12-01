@@ -7,7 +7,7 @@
 | `/` | Create a secret: text, optional passphrase, expiry, number of views, password generator |
 | `/s/<id>#<key>` | The recipient's link: shows a button; the secret is fetched and decrypted only after the click |
 | `/r/<id>#<key>` | The status page (receipt): state, created, expires, views left, the history (created, opened, burned), share link, burn button. With `STATUS_ACCESS=signed-in` only after a sign-in, see below |
-| `/downloads` | The command line clients for every platform, with their checksums, how to check the signature, and the client libraries (`ENABLE_DOWNLOADS`, [CLIENTS.md](CLIENTS.md)); linked in the footer when the server has binaries |
+| `/downloads` | The command line clients for every platform, with their checksums and how to check the signature (`ENABLE_DOWNLOADS`, [CLIENTS.md](CLIENTS.md)); linked in the footer when the server has binaries; links to `/docs/clients` at the bottom |
 | `/docs` | The user documentation, linked as "Docs" in the footer: creating, sharing and opening a secret, passphrase, status page and its states, and, only where the server has them, sign-in and recipients, "My secrets" and API tokens. Served by the app in every language, without external links (works air-gapped) |
 | `/docs/clients` | How to use the command line client (with this server's address filled in) and the client libraries; the link to `/downloads` only when the server offers binaries |
 | `/api/docs` | API documentation (Scalar API reference) |

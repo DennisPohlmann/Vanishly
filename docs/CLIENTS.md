@@ -287,7 +287,8 @@ SHA-256, SHA-512, SHA3-256, SHA3-512 and BLAKE2b-512 (MD5 and SHA-1 are
 broken and left out). The checksum files are next to them in the format of
 `sha256sum`: `SHA256SUMS`, `SHA512SUMS`, `SHA3-256SUMS`, `SHA3-512SUMS`,
 `B2SUMS`. The page groups them by operating system (Windows, macOS, Linux,
-FreeBSD); each checksum has a copy button. `GET /api/v1/downloads` gives the same as JSON
+FreeBSD); each checksum has a copy button. How to use the clients is on
+`<BASE_URL>/docs/clients`, linked at the bottom of the page. `GET /api/v1/downloads` gives the same as JSON
 ([INTERFACE.md](INTERFACE.md#rest-api)).
 
 | File | Platform |

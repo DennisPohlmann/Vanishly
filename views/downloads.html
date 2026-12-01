@@ -18,33 +18,5 @@ cosign verify-blob vanishly-linux-amd64 \
   --certificate-identity-regexp '^https://github.com/{{ repo }}/\.github/workflows/build\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre>
   <p class="hint">{{ t:downloads.verifyHint }} <a href="{{ release }}" rel="noopener">{{ t:downloads.release }}</a></p>
-  <h2>{{ t:downloads.usage }}</h2>
-  <pre class="code" tabindex="0"><code>chmod +x vanishly-linux-amd64 &amp;&amp; mv vanishly-linux-amd64 ~/bin/vanishly
-vanishly share 's3cret' --url {{ origin }} --ttl 3600 --views 1
-vanishly share --url {{ origin }} --secret-file secret.txt
-vanishly share --url {{ origin }}
-vanishly open '{{ origin }}/s/&lt;id&gt;#&lt;key&gt;'
-vanishly help</code></pre>
-  <p class="hint">{{ t:downloads.usageHint }}</p>
-  <h3>{{ t:downloads.passphrase }}</h3>
-  <pre class="code" tabindex="0"><code>vanishly share 's3cret' --url {{ origin }} --ask
-vanishly share --url {{ origin }} --secret-file secret.txt --passphrase-file passphrase.txt
-vanishly open '{{ origin }}/s/&lt;id&gt;#&lt;key&gt;' --ask
-vanishly open '{{ origin }}/s/&lt;id&gt;#&lt;key&gt;' --passphrase-file passphrase.txt</code></pre>
-  <p class="hint">{{ t:downloads.passphraseHint }}</p>
-  <h2>{{ t:downloads.libraries }}</h2>
-  <p>{{ t:downloads.librariesText }}</p>
-  <div class="table-wrap">
-    <table class="data">
-      <thead><tr><th scope="col">{{ t:downloads.col.language }}</th><th scope="col">{{ t:downloads.col.install }}</th></tr></thead>
-      <tbody>
-        <tr><td data-label="{{ t:downloads.col.language }}">Python</td><td data-label="{{ t:downloads.col.install }}"><code>pip install vanishly</code></td></tr>
-        <tr><td data-label="{{ t:downloads.col.language }}">JavaScript / TypeScript</td><td data-label="{{ t:downloads.col.install }}"><code>npm install vanishly</code></td></tr>
-        <tr><td data-label="{{ t:downloads.col.language }}">Go</td><td data-label="{{ t:downloads.col.install }}"><code>go get github.com/DennisPohlmann/vanishly/clients/go/v4</code></td></tr>
-        <tr><td data-label="{{ t:downloads.col.language }}">Ruby</td><td data-label="{{ t:downloads.col.install }}"><code>gem install vanishly</code></td></tr>
-        <tr><td data-label="{{ t:downloads.col.language }}">Java</td><td data-label="{{ t:downloads.col.install }}"><code>io.github.dennispohlmann:vanishly</code></td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="hint"><a href="{{ docs }}" rel="noopener">{{ t:downloads.docs }}</a></p>
+  <p class="hint"><a href="/docs/clients">{{ t:downloads.docs }}</a></p>
 </section>
