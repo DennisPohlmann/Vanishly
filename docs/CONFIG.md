@@ -722,7 +722,9 @@ and (Entra) tenant. Per provider: [Entra](providers/entra.md#api-tokens)
 (expose an API, `api://<client id>`), [Cognito](providers/cognito.md#api-tokens)
 (no audience: the app client id). A token for a user can create restricted secrets and open those meant for
 that user; a token of an app (client credentials) can create secrets, but
-has no user and so cannot open restricted ones. Without
+has no user and so cannot open restricted ones; the log and the pages
+name it by its display name where the token carries one (Entra:
+`app_displayname`), otherwise by its client id. Without
 `AUTH_API_AUDIENCE`, scripts can only create secrets with
 `AUTH_CREATE=anyone` and cannot open restricted ones.
 

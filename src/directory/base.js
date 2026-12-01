@@ -153,6 +153,16 @@ export class Directory {
   }
 
   /**
+   * How a group the directory keeps by an opaque id is shown: its name and,
+   * where it has one, its mail address; "" when unknown.
+   * @param {string} _id
+   * @returns {Promise<string>}
+   */
+  async groupLabel(_id) {
+    return '';
+  }
+
+  /**
    * The mail address of a user from the directory (ENTRA_SHOW_ADDRESS=mail), "" when none.
    * @param {Record<string, any>} _claims
    * @returns {Promise<string>}

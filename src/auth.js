@@ -76,6 +76,8 @@ export class Auth {
     this.mailCache = new Map();
     /** @type {Map<string, { people: { name: string, user: string, mail: string }[], until: number }>} people search, 1 minute */
     this.peopleCache = new Map();
+    /** @type {Map<string, { label: string, until: number }>} names of directory groups, 10 minutes */
+    this.labelCache = new Map();
     /** AUTH_PROVIDER=local: the accounts. */
     this.users = cfg.local ? new Users(cfg, store, (k, v) => this.hash(k, v)) : null;
   }
@@ -322,6 +324,37 @@ export class Auth {
   }
 
   /**
+   * How groups are shown: the listed ones (RECIPIENT_GROUPS) by their name,
+   * directory groups kept by an opaque id (Entra) by name and mail from the
+   * directory. Anything else, and every failure, stays as it is.
+   * @param {string[]} values recipients as the audit log keeps them
+   * @returns {Promise<Map<string, string>>} value -> what to show
+   */
+  async groupLabels(values) {
+    /** @type {Map<string, string>} */
+    const out = new Map();
+    const dir = this.directory;
+    if (!dir) return out;
+    const todo = [...new Set(values)].filter((v) => typeof v === 'string' && !v.includes('@') && !this.c.groups.list.some((g) => g.name === v));
+    await Promise.all(
+      todo.map(async (v) => {
+        const hit = this.labelCache.get(v);
+        let label = hit && hit.until > Date.now() ? hit.label : null;
+        if (label === null) {
+          label = await dir.groupLabel(v).catch((err) => {
+            console.error(`auth: group lookup failed: ${/** @type {Error} */ (err).message}`);
+            return '';
+          });
+          this.labelCache.set(v, { label, until: Date.now() + 600000 });
+          if (this.labelCache.size > 1000) this.labelCache.delete(this.labelCache.keys().next().value || '');
+        }
+        if (label) out.set(v, label);
+      }),
+    );
+    return out;
+  }
+
+  /**
    * Members of RECIPIENT_USER_GROUP whose name, mail or user name starts
    * with q, at most 10. "user" is the address the person signs in with, so
    * it matches identity(); with ENTRA_SHOW_ADDRESS=mail their mail address
@@ -564,7 +597,8 @@ export class Auth {
       // An app (client credentials) has no user: it may create, not open restricted secrets.
       if (payload.idtyp === 'app' || (!payload.preferred_username && !payload.upn && !payload.email && !payload.unique_name)) {
         if (this.c.provider === 'entra' && String(payload.tid || '').toLowerCase() !== this.c.tenant) return null;
-        return { name: String(payload.azp || payload.appid || 'app'), user: '', ids: [], app: true };
+        // Entra (v1 tokens) names the app; its id only where it does not.
+        return { name: String(payload.app_displayname || payload.azp || payload.appid || 'app'), user: '', ids: [], app: true };
       }
       return await this.identity(payload);
     } catch {

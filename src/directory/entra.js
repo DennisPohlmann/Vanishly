@@ -82,6 +82,19 @@ export class Entra extends Directory {
   }
 
   /**
+   * "Name · mail" of a group by its object id ("Name" without mail); needs no
+   * more than GroupMember.Read.All.
+   * @param {string} id
+   */
+  async groupLabel(id) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return '';
+    const g = await this.graph(`/groups/${id}?$select=displayName,mail`);
+    const name = str(g?.displayName);
+    const mail = str(g?.mail).toLowerCase();
+    return name && mail ? `${name} · ${mail}` : name || mail;
+  }
+
+  /**
    * Graph searches the group itself (also nested groups). "user" is the
    * address the person signs in with: the UPN, for guests (#EXT#) their mail.
    * @param {string} term

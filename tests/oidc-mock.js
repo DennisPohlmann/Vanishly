@@ -42,7 +42,7 @@ export async function startMock(opts) {
     user: {},
     /** @type {Record<string, string[]>} Graph: oid -> group ids */
     memberGroups: {},
-    /** @type {{ id: string, displayName: string }[]} Graph: all groups */
+    /** @type {{ id: string, displayName: string, mail?: string }[]} Graph: all groups */
     groups: [],
     /** @type {Record<string, { displayName: string, mail?: string | null, userPrincipalName: string }[]>} Graph: group id -> users (transitive) */
     members: {},
@@ -174,6 +174,11 @@ export async function startMock(opts) {
         const terms = [...(url.searchParams.get('$search') || '').matchAll(/"(\w+):([^"]*)"/g)];
         const hit = (/** @type {any} */ u) => terms.some(([, f, v]) => String(u[f] || '').toLowerCase().startsWith(v.toLowerCase()));
         return json(res, 200, { value: (mock.members[t[1]] || []).filter(hit) });
+      }
+      const g = /^\/v1\.0\/groups\/([0-9a-f-]{36})$/.exec(p);
+      if (g) {
+        const found = mock.groups.find((x) => x.id === g[1]);
+        return found ? json(res, 200, { displayName: found.displayName, mail: found.mail || null }) : json(res, 404, { error: { code: 'Request_ResourceNotFound' } });
       }
       if (p === '/v1.0/groups') {
         const term = /displayName:([^"]*)/.exec(url.searchParams.get('$search') || '')?.[1]?.toLowerCase() || '';

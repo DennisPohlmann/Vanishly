@@ -371,9 +371,9 @@ test('groups from a fixed list (groups claim)', opts, async () => {
 });
 
 test('RECIPIENT_GROUPS=*: group search and overage via Graph', opts, async () => {
-  const { call, login } = await startApp({ RECIPIENT_GROUPS: '*', ENTRA_GRAPH: 'true' });
+  const { call, login } = await startApp({ RECIPIENT_GROUPS: '*', ENTRA_GRAPH: 'true', AUDIT_LOG: 'true', AUDIT_LOG_REDIS: 'true', AUDIT_LOG_STDOUT: 'false' });
   mock.groups = [
-    { id: IT, displayName: 'IT Admins' },
+    { id: IT, displayName: 'IT Admins', mail: 'it-admins@example.com' },
     { id: HR, displayName: 'HR' },
   ];
   mock.memberGroups[CAROL.oid] = [IT, 'f0000000-0000-0000-0000-000000000000'];
@@ -389,6 +389,9 @@ test('RECIPIENT_GROUPS=*: group search and overage via Graph', opts, async () =>
   const carol = (await login({ ...CAROL, _claim_names: { groups: 'src1' } })).cookie;
   assert.ok(mock.graphCalls > before);
   assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: carol, body: {} })).status, 200);
+  // "My secrets" shows the group by name and mail, never by its object id; Carol still finds it as a member.
+  const mine = await call('/api/v1/me/secrets', { cookie: carol });
+  assert.deepEqual(mine.data.secrets[0].recipients, ['IT Admins · it-admins@example.com']);
 });
 
 test('ENTRA_CLIENT_CERTIFICATE_FILE: sign-in and Graph with a client assertion instead of the secret', opts, async () => {
@@ -529,6 +532,9 @@ test('API bearer tokens: create, open; other tenants and audiences refused', opt
   const app = await mock.sign({ tid: TENANT, idtyp: 'app', azp: 'my-script' }, { aud });
   const byApp = await call('/api/v1/share', { bearer: app, body: { secret: 's' } });
   assert.equal(byApp.status, 201);
+  // The app by its display name (Entra v1 tokens), not by its client id.
+  const named = await mock.sign({ tid: TENANT, idtyp: 'app', azp: '00000000-0000-0000-0000-0000000000aa', app_displayname: 'Backup job' }, { aud });
+  assert.equal((await call('/api/v1/me', { bearer: named })).data.name, 'Backup job');
   // An app has no user: it cannot choose recipients' secrets to open.
   const s2 = await call('/api/v1/share', { bearer: alice, body: { secret: 's', recipients: ['bob@example.com'] } });
   assert.equal((await call('/api/v1/open', { bearer: app, body: { link: s2.data.shareUrl } })).data.error, 'not_recipient');

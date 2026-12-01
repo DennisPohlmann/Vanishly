@@ -102,7 +102,9 @@ token: "Group ID"). The values are the groups' object ids:
 `RECIPIENT_GROUPS=IT Admins=<group object id>,HR=<group object id>`.
 The form searches these groups by name (no Graph needed); with
 `RECIPIENT_GROUPS=*` and `ENTRA_GRAPH=true` it searches all groups of the
-tenant instead.
+tenant instead. Such a group is kept by its object id; with
+`ENTRA_GRAPH=true` "My secrets" and the administration show it by name and
+mail address from Graph instead (looked up once in ten minutes).
 
 Users in more than 200 groups get no `groups` claim. Vanishly then asks
 Microsoft Graph when `ENTRA_GRAPH=true`; otherwise such a user cannot open

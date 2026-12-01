@@ -6308,7 +6308,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Addresses and group names. A group from the directory search (RECIPIENT_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH=true)"
           },
           "comment": {
             "type": "string"
@@ -6557,7 +6558,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Addresses and group names. A group from the directory search (RECIPIENT_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH=true)"
           },
           "responsible": {
             "type": "array",

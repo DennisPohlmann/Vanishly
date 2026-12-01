@@ -472,6 +472,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
   /** The people of a secret, as names for the log. @param {{ users: string[], groups: string[] }} p */
   const people = (p) => ({ users: p.users, groups: p.groups });
+  /**
+   * The pages show directory groups (RECIPIENT_GROUPS=*, kept by id in the
+   * log) by name and mail, never by their id.
+   * @param {{ recipients: string[] }[]} list
+   */
+  const showGroups = async (list) => {
+    const labels = auth ? await auth.groupLabels(list.flatMap((x) => x.recipients)) : new Map();
+    if (labels.size) for (const x of list) x.recipients = x.recipients.map((v) => labels.get(v) || v);
+    return list;
+  };
 
   // API_TOKENS: refused tokens, API_TOKEN_REQUIRED, scopes, the token's rate
   // limit, API_TOKEN_COMMENT; and every token call is logged.
@@ -682,14 +692,14 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * the creator, the responsible people and their names to show.
    * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[] }} resp
    */
-  const statusOf = (res, resp) => {
+  const statusOf = async (res, resp) => {
     const user = userOf(res);
     const creator = user?.user && !user.app ? auth?.hash('u', user.user) || '' : '';
     const show = config.statusAccess === 'signed-in';
     return {
       creator,
       responsible: resp.ids,
-      who: show && (creator || resp.ids.length) ? { creator: creator ? { name: user?.name || '', user: user?.mail || user?.user || '' } : null, responsible: { users: resp.users, groups: resp.groups } } : null,
+      who: show && (creator || resp.ids.length) ? { creator: creator ? { name: user?.name || '', user: user?.mail || user?.user || '' } : null, responsible: { users: resp.users, groups: (await showGroups([{ recipients: resp.groups }]))[0].recipients } } : null,
     };
   };
 
@@ -965,7 +975,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ttl,
       views,
       to,
-      { ...statusOf(res, resp), comment: config.comment.mode !== 'off' ? comment : '' },
+      { ...(await statusOf(res, resp)), comment: config.comment.mode !== 'off' ? comment : '' },
     );
     await createdLogged(req, res, s, {
       recipients: people(rcp),
@@ -1015,7 +1025,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
     const { ttl, views } = options(b);
     const { key, payload } = await encryptSecret(b.secret, pass);
-    const s = await store.create(payload, ttl, views, to, { ...statusOf(res, resp), comment: config.comment.mode !== 'off' ? comment : '' });
+    const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp)), comment: config.comment.mode !== 'off' ? comment : '' });
     await createdLogged(req, res, s, {
       recipients: people(rcp),
       responsible: people(resp),
@@ -1399,7 +1409,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const list = await audit.secrets({ status: secretStatus(req), from: f.from, to: f.to, limit: f.limit, match });
     // Addresses and browsers of who opened it: only for admins.
     for (const s of list) s.views = s.views.map((/** @type {any} */ { ip, userAgent, ...v }) => v);
-    res.json({ count: list.length, details: myDetailsOn, secrets: list });
+    res.json({ count: list.length, details: myDetailsOn, secrets: await showGroups(list) });
   });
 
   /**
@@ -1450,7 +1460,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const status = secretStatus(req);
     await ev(req, res, 'admin.secrets_viewed', { details: { filter: { creator: f.actor, recipient: f.recipient, status } } }, true);
     const list = await audit.secrets({ creator: f.actor || (typeof req.query.creator === 'string' ? sanitizeText(req.query.creator, 200) : ''), recipient: f.recipient, status, from: f.from, to: f.to, limit: f.limit });
-    res.json({ count: list.length, details: adminDetailsOn, secrets: list });
+    res.json({ count: list.length, details: adminDetailsOn, secrets: await showGroups(list) });
   });
 
   // SECRET_DETAILS: an admin opens the status page of any secret, by its ref, as its creator sees it.
@@ -1737,7 +1747,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       res.set('Content-Disposition', `attachment; filename="vanishly-audit-${stamp}.csv"`).type('text/csv; charset=utf-8');
       return void res.send([cols.join(','), ...rows].join('\r\n') + '\r\n');
     }
-    res.json({ source, format: audit.c.format, count: records.length, events: records.map((r) => ({ ...normalize(r), raw: r })) });
+    res.json({ source, format: audit.c.format, count: records.length, events: await showGroups(records.map((r) => ({ ...normalize(r), raw: r }))) });
   });
 
   api.get('/v1/admin/audit/verify', limit('read'), async (req, res) => {
