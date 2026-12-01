@@ -1,0 +1,48 @@
+<section class="card card-wide docs {{ docsClasses }}">
+  <h1>{{ t:docs.title }}</h1>
+  <nav class="docs-nav" aria-label="{{ t:docs.nav }}">
+    <a href="/docs" aria-current="page">{{ t:docs.web }}</a>
+    <a href="/docs/clients">{{ t:docs.clients.title }}</a>
+  </nav>
+  <p class="lead">{{ t:docs.intro }}</p>
+  <h2>{{ t:docs.create.h }}</h2>
+  <p>{{ t:docs.create.text }}</p>
+  <h2>{{ t:docs.share.h }}</h2>
+  <p>{{ t:docs.share.text }}</p>
+  <h2>{{ t:docs.open.h }}</h2>
+  <p>{{ t:docs.open.text }}</p>
+  <div class="docs-passphrase">
+    <h2>{{ t:docs.passphrase.h }}</h2>
+    <p>{{ t:docs.passphrase.text }}</p>
+  </div>
+  <div class="docs-status">
+    <h2>{{ t:docs.status.h }}</h2>
+    <p>{{ t:docs.status.text }}</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th scope="col">{{ t:receipt.state }}</th><th scope="col">{{ t:docs.col.meaning }}</th></tr></thead>
+        <tbody>
+          <tr><td data-label="{{ t:receipt.state }}">{{ t:receipt.state.new }}</td><td data-label="{{ t:docs.col.meaning }}">{{ t:docs.state.new }}</td></tr>
+          <tr><td data-label="{{ t:receipt.state }}">{{ t:receipt.state.viewed }}</td><td data-label="{{ t:docs.col.meaning }}">{{ t:docs.state.viewed }}</td></tr>
+          <tr><td data-label="{{ t:receipt.state }}">{{ t:receipt.state.received }}</td><td data-label="{{ t:docs.col.meaning }}">{{ t:docs.state.received }}</td></tr>
+          <tr><td data-label="{{ t:receipt.state }}">{{ t:receipt.state.burned }}</td><td data-label="{{ t:docs.col.meaning }}">{{ t:docs.state.burned }}</td></tr>
+          <tr><td data-label="{{ t:receipt.state }}">{{ t:receipt.state.expired }}</td><td data-label="{{ t:docs.col.meaning }}">{{ t:docs.state.expired }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="docs-auth">
+    <h2>{{ t:docs.signin.h }}</h2>
+    <p>{{ t:docs.signin.text }}</p>
+  </div>
+  <div class="docs-mysecrets">
+    <h2>{{ t:nav.mySecrets }}</h2>
+    <p>{{ t:docs.mysecrets.text }}</p>
+  </div>
+  <div class="docs-tokens">
+    <h2>{{ t:nav.tokens }}</h2>
+    <p>{{ t:docs.tokens.text }}</p>
+  </div>
+  <h2>{{ t:docs.clients.title }}</h2>
+  <p>{{ t:docs.clients.teaser }} <a href="/docs/clients">{{ t:docs.clients.title }}</a></p>
+</section>

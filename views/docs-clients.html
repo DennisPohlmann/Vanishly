@@ -1,0 +1,64 @@
+<section class="card card-wide docs {{ docsClasses }}">
+  <h1>{{ t:docs.clients.title }}</h1>
+  <nav class="docs-nav" aria-label="{{ t:docs.nav }}">
+    <a href="/docs">{{ t:docs.web }}</a>
+    <a href="/docs/clients" aria-current="page">{{ t:docs.clients.title }}</a>
+  </nav>
+  <p class="lead">{{ t:docs.clients.intro }}</p>
+  <h2>{{ t:downloads.binaries }}</h2>
+  <p class="docs-dl">{{ t:docs.clients.get }} <a href="/downloads">{{ t:downloads.title }}</a></p>
+  <h3>{{ t:downloads.usage }}</h3>
+  <pre class="code" tabindex="0"><code>chmod +x vanishly-linux-amd64 &amp;&amp; mv vanishly-linux-amd64 ~/bin/vanishly
+vanishly share 's3cret' --url {{ origin }} --ttl 3600 --views 1
+vanishly share --url {{ origin }} --secret-file secret.txt
+vanishly share --url {{ origin }}
+vanishly open '{{ origin }}/s/&lt;id&gt;#&lt;key&gt;'
+vanishly help</code></pre>
+  <p class="hint">{{ t:downloads.usageHint }}</p>
+  <h3>{{ t:downloads.passphrase }}</h3>
+  <pre class="code" tabindex="0"><code>vanishly share 's3cret' --url {{ origin }} --ask
+vanishly share --url {{ origin }} --secret-file secret.txt --passphrase-file passphrase.txt
+vanishly open '{{ origin }}/s/&lt;id&gt;#&lt;key&gt;' --ask
+vanishly open '{{ origin }}/s/&lt;id&gt;#&lt;key&gt;' --passphrase-file passphrase.txt</code></pre>
+  <p class="hint">{{ t:downloads.passphraseHint }}</p>
+  <h3>{{ t:docs.clients.more }}</h3>
+  <pre class="code" tabindex="0"><code>export VANISHLY_URL={{ origin }}
+export VANISHLY_TOKEN=vnly_...
+vanishly status '{{ origin }}/r/&lt;receipt id&gt;#&lt;key&gt;'
+vanishly burn '{{ origin }}/r/&lt;receipt id&gt;#&lt;key&gt;'
+vanishly config
+vanishly me
+vanishly downloads
+vanishly share ... --json</code></pre>
+  <p class="hint">{{ t:docs.clients.moreHint }}</p>
+  <h2>{{ t:downloads.libraries }}</h2>
+  <p>{{ t:downloads.librariesText }}</p>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">{{ t:downloads.col.language }}</th><th scope="col">{{ t:downloads.col.install }}</th></tr></thead>
+      <tbody>
+        <tr><td data-label="{{ t:downloads.col.language }}">Python</td><td data-label="{{ t:downloads.col.install }}"><code>pip install vanishly</code></td></tr>
+        <tr><td data-label="{{ t:downloads.col.language }}">JavaScript / TypeScript</td><td data-label="{{ t:downloads.col.install }}"><code>npm install vanishly</code></td></tr>
+        <tr><td data-label="{{ t:downloads.col.language }}">Go</td><td data-label="{{ t:downloads.col.install }}"><code>go get github.com/DennisPohlmann/vanishly/clients/go/v4</code></td></tr>
+        <tr><td data-label="{{ t:downloads.col.language }}">Ruby</td><td data-label="{{ t:downloads.col.install }}"><code>gem install vanishly</code></td></tr>
+        <tr><td data-label="{{ t:downloads.col.language }}">Java</td><td data-label="{{ t:downloads.col.install }}"><code>io.github.dennispohlmann:vanishly</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>{{ t:docs.clients.libText }}</p>
+  <h3>Python</h3>
+  <pre class="code" tabindex="0"><code>from vanishly import Client
+
+c = Client("{{ origin }}", token=None)
+res = c.create("s3cret", passphrase="", ttl=3600, views=1)
+print(res["shareUrl"], res["receiptUrl"])
+print(c.open(res["shareUrl"])["secret"])</code></pre>
+  <h3>JavaScript / TypeScript</h3>
+  <pre class="code" tabindex="0"><code>import { Client } from 'vanishly';
+
+const c = new Client('{{ origin }}', { token: undefined });
+const res = await c.create('s3cret', '', { ttl: 3600, views: 1 });
+console.log(res.shareUrl, res.receiptUrl);
+const { secret, viewsLeft } = await c.open(res.shareUrl);</code></pre>
+  <p class="hint">{{ t:docs.clients.libHint }}</p>
+</section>

@@ -316,9 +316,9 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 .no-new-link .site-nav > a[href="/"] { display: none !important; }
 
 /* API tokens and the audit log: wider pages with tables */
-body[data-page="tokens"] .site-main, body[data-page="admin"] .site-main, body[data-page="mysecrets"] .site-main, body[data-page="downloads"] .site-main { max-width: 72rem; }
+body[data-page="tokens"] .site-main, body[data-page="admin"] .site-main, body[data-page="mysecrets"] .site-main, body[data-page="downloads"] .site-main, body[data-page="docs"] .site-main { max-width: 72rem; }
 /* Download page: commands and checksums */
-.downloads pre.code { margin: 0 0 1rem; padding: .75rem; border: 1px solid var(--border); border-radius: calc(var(--radius) / 1.5); background: var(--surface-2); font-family: var(--font-mono); font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.downloads pre.code, .docs pre.code { margin: 0 0 1rem; padding: .75rem; border: 1px solid var(--border); border-radius: calc(var(--radius) / 1.5); background: var(--surface-2); font-family: var(--font-mono); font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* The files, grouped by operating system. Every file is one grid of three columns
    (name | content | button) that all its rows share, so everything lines up; a checksum
    longer than its box scrolls sideways inside the box, never the page. */
@@ -352,8 +352,14 @@ body[data-page="tokens"] .site-main, body[data-page="admin"] .site-main, body[da
   .dl-sums summary { margin-left: 0; }
   .dl-item .btn-small { width: auto; }
 }
-.downloads pre.code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.downloads pre.code:focus-visible, .docs pre.code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .downloads p.sums a { margin-right: .75rem; }
+/* In-app docs (/docs): page links, and the sections of switched-off features hidden */
+.docs-nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0 0 1rem; }
+.docs-nav a[aria-current="page"] { font-weight: 600; text-decoration: none; }
+.card-wide.docs h2 { margin-top: 1.5rem; }
+.docs.no-auth .docs-auth, .docs.no-mysecrets .docs-mysecrets, .docs.no-tokens .docs-tokens,
+.no-passphrase .docs-passphrase, .no-receipts .docs-status, .no-downloads-link .docs-dl { display: none; }
 .card-wide h2 { margin-top: 0; }
 .table-wrap { overflow-x: auto; margin: 0 0 1rem; border: 1px solid var(--border); border-radius: calc(var(--radius) / 1.5); }
 table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }

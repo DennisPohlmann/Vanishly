@@ -193,7 +193,7 @@ EN 301 549 require. What the code does for it:
 
 `npm run test:a11y` (CI job `check`, step "accessibility") opens every page
 and state (form, error, link ready, reveal, wrong passphrase, revealed,
-status page, gone, 404, downloads) in every built-in template, light and dark, at
+status page, gone, 404, downloads, `/docs`, `/docs/clients`) in every built-in template, light and dark, at
 desktop size and at 320 px, and checks them with
 [axe-core](https://github.com/dequelabs/axe-core) against WCAG 2.0 to 2.2
 A/AA plus best practices, the reflow, the skip link and the focus on

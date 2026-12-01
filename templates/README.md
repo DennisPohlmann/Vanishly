@@ -116,8 +116,9 @@ A template can replace `layout.html`, `home.html`, `secret.html`,
 (API tokens, `API_TOKENS`), `admin.html` (administration), `mysecrets.html`
 ("My secrets", `MY_SECRETS`), `local-login.html` and `password.html` (sign-in
 form and "Change password", `AUTH_PROVIDER=local`), `oauth.html` (the
-consent page of MCP clients, `MCP_OAUTH`) or `downloads.html` (the download
-page of the clients, `ENABLE_DOWNLOADS`) of the app's `views/` folder. Start from the
+consent page of MCP clients, `MCP_OAUTH`), `downloads.html` (the download
+page of the clients, `ENABLE_DOWNLOADS`), `docs.html` or `docs-clients.html`
+(the user documentation at `/docs` and `/docs/clients`) of the app's `views/` folder. Start from the
 original. Placeholders:
 
 - `{{ name }}`: a value, HTML-escaped
@@ -138,7 +139,10 @@ The `ENABLE_*` switches (docs/CONFIG.md) add classes to `<body>`, e.g.
 `no-passphrase no-receipts`, and `public/css/base.css` hides the matching
 parts by their ids: `#passphrase-wrap`, `#views-wrap`, `#receipt-wrap`,
 `.r-log-row`, `#generate`, `.lang-switch`, `#mode-toggle`, `.api-link`,
-`.downloads-link` (`no-downloads-link`: no clients to offer). An
+`.downloads-link` (`no-downloads-link`: no clients to offer). The docs
+pages hide their sections `.docs-passphrase`, `.docs-status`, `.docs-dl` the
+same way, and `.docs-auth`, `.docs-mysecrets`, `.docs-tokens` by the classes
+`no-auth`, `no-mysecrets`, `no-tokens` on their `.docs` card. An
 own `home.html`, `receipt.html` or `layout.html` should keep these ids and
 classes (copy them from `views/`), or hide the parts itself, e.g.
 `.no-generator .my-button { display: none; }`. The server enforces the

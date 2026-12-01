@@ -2422,6 +2422,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     });
   }
 
+  // The user documentation, served by the app itself without external links (works air-gapped).
+  // Sections of switched-off features are hidden by the classes (base.css).
+  const docsClasses = [auth ? '' : 'no-auth', mySecretsOn ? '' : 'no-mysecrets', tokens ? '' : 'no-tokens'].filter(Boolean).join(' ');
+  for (const [path, view, title] of [['/docs', 'docs', 'docs.title'], ['/docs/clients', 'docs-clients', 'docs.clients.title']]) {
+    app.get(path, (req, res) => {
+      const t = theme.strings[lang(res)];
+      res.type('html').send(page(view, req, res, { page: 'docs', title: t[title], origin: origin(req), docsClasses }));
+    });
+  }
+
   app.get('/s/:id', async (req, res) => {
     const id = String(req.params.id);
     const m = validId(id) ? await store.meta(id) : null;

@@ -134,6 +134,31 @@ test('download page, files, checksum files and the API', opts, async () => {
   });
 });
 
+test('in-app docs: /docs and /docs/clients, footer link, no external links', opts, async () => {
+  /** The page content without the layout (the footer's GitHub link is ENABLE_GITHUB_LINK). @param {string} html */
+  const main = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  await withApp({}, async (b) => {
+    assert.match(await (await fetch(`${b}/`)).text(), /<a class="docs-link" href="\/docs">Docs<\/a>/);
+    for (const [path, heading] of [['/docs', 'How to use Vanishly'], ['/docs/clients', 'Clients and libraries']]) {
+      const res = await fetch(`${b}${path}`);
+      assert.equal(res.status, 200, path);
+      const html = await res.text();
+      assert.match(html, /data-page="docs"/);
+      assert.match(html, new RegExp(`<h1>${heading}</h1>`));
+      assert.match(html, /<a class="docs-link" href="\/docs">/);
+      // Air-gapped: every link of the content stays on this server.
+      for (const [, href] of main(html).matchAll(/href="([^"]*)"/g)) assert.match(href, /^\/(?!\/)/, `${path}: ${href}`);
+      assert.doesNotMatch(main(html), /https?:\/\/(?!127\.0\.0\.1)/, path);
+    }
+    const clients = await (await fetch(`${b}/docs/clients`)).text();
+    assert.ok(clients.includes(`vanishly share 's3cret' --url ${b} --ttl 3600 --views 1`));
+    assert.match(clients, /pip install vanishly/);
+    // Without sign-in the sections about it carry the classes that hide them.
+    assert.match(await (await fetch(`${b}/docs`)).text(), /class="card card-wide docs no-auth no-mysecrets no-tokens"/);
+    assert.match(await (await fetch(`${b}/docs?lang=de`)).text(), /<h1>So benutzt du Vanishly<\/h1>/);
+  });
+});
+
 test('CLIENT_MIN_VERSION refuses old clients, CLIENT_RECOMMENDED_VERSION shows a notice', opts, async () => {
   await withApp({ CLIENT_MIN_VERSION: '3.1.0', CLIENT_RECOMMENDED_VERSION: '3.2.0' }, async (b) => {
     const old = await fetch(`${b}/api/v1/config`, { headers: { 'X-Vanishly-Client': 'go/3.0.0' } });

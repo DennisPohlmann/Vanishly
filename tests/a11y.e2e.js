@@ -135,6 +135,10 @@ for (const template of TEMPLATES) {
           problems.push(...(await scan(page, at('404'))));
           await page.goto(`${base}/downloads`);
           problems.push(...(await scan(page, at('downloads'))));
+          for (const docPath of ['docs', 'docs/clients']) {
+            await page.goto(`${base}/${docPath}`);
+            problems.push(...(await scan(page, at(docPath.replace('/', '-')))));
+          }
           await ctx.close();
         }
       }

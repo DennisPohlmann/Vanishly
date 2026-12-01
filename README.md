@@ -39,6 +39,9 @@ Vanishly runs as a small Node.js container next to Redis.
   link previews cannot burn a secret.
 - **Password generator** (in the browser, `crypto.getRandomValues`), with
   configurable length and character classes.
+- **User documentation in the app** (`/docs`, linked in the footer): how to
+  create, share and open secrets and how to use the clients, in every
+  language of the app and without external links, so it works air-gapped.
 - **Clients for scripts and the command line** ([docs/CLIENTS.md](docs/CLIENTS.md)):
   client libraries and the command line client `vanishly` for Windows,
   macOS, Linux and FreeBSD (x86, x86-64, ARM), all end-to-end encrypted
