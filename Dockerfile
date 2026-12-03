@@ -10,7 +10,7 @@
 # Base image (Node.js LTS on Alpine) written out in both FROM lines, pinned by
 # digest, so Dependabot can update it (a new digest behind the same tag is an
 # Alpine or Node patch). Pure JavaScript, no native modules.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -39,7 +39,7 @@ RUN cd clients/go && go mod download && ./build.sh /out "$VERSION"
 FROM scratch AS clients-out
 COPY --from=clients /out /
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="vanishly" \
       org.opencontainers.image.description="Vanishly - one-time secrets, end-to-end encrypted, stored in Redis" \
