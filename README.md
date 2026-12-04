@@ -1,4 +1,4 @@
-<p align="center"><img src="templates/default/assets/logo-wordmark.svg" alt="Vanishly" width="320"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/templates/default/assets/logo-wordmark.svg" alt="Vanishly" width="320"></p>
 
 # Vanishly
 
@@ -31,7 +31,7 @@ Vanishly runs as a small Node.js container next to Redis.
   them after they signed in; others use no view. A secret can also name
   responsible people or groups who look after it (`RESPONSIBLE`). Off by
   default; a Keycloak example with demo users and a test login server for
-  trying it are included ([docker-compose/](docker-compose/)).
+  trying it are included ([docker-compose/](https://github.com/DennisPohlmann/Vanishly/tree/main/docker-compose)).
 - **IP access lists (optional):** which networks may create, read or use
   the admin area (`CREATE_`, `READ_`, `ADMIN_ALLOWED_IPS` / `_DENIED_IPS`),
   set only in the environment; off by default.
@@ -42,7 +42,7 @@ Vanishly runs as a small Node.js container next to Redis.
 - **User documentation in the app** (`/docs`, linked in the footer): how to
   create, share and open secrets and how to use the clients, in every
   language of the app and without external links, so it works air-gapped.
-- **Clients for scripts and the command line** ([docs/CLIENTS.md](docs/CLIENTS.md)):
+- **Clients for scripts and the command line** ([docs/CLIENTS.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CLIENTS.md)):
   client libraries and the command line client `vanishly` for Windows,
   macOS, Linux and FreeBSD (x86, x86-64, ARM), all end-to-end encrypted
   like the web pages.
@@ -103,53 +103,53 @@ Vanishly runs as a small Node.js container next to Redis.
   third-party requests, strict Content Security Policy, `no-store` caching.
 
 How a secret is protected, step by step and with its limits:
-[docs/SECURITY.md](docs/SECURITY.md).
+[docs/SECURITY.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/SECURITY.md).
 
 ## Screenshots
 
 **Create a secret (light)**
 
-![Create a secret](docs/screenshots/desktop-light-1-create.png)
+![Create a secret](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-1-create.png)
 
 **Link ready (dark)**
 
-![Link ready](docs/screenshots/desktop-dark-2-link-ready.png)
+![Link ready](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-dark-2-link-ready.png)
 
 **Receipt for the sender**
 
-![Receipt](docs/screenshots/desktop-light-5-receipt.png)
+![Receipt](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-5-receipt.png)
 
 **Recipient on a phone: passphrase, then the secret**
 
-<img src="docs/screenshots/mobile-light-3-reveal.png" alt="Reveal on a phone" width="280"> <img src="docs/screenshots/mobile-dark-4-revealed.png" alt="Revealed on a phone, dark mode" width="280">
+<img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/mobile-light-3-reveal.png" alt="Reveal on a phone" width="280"> <img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/mobile-dark-4-revealed.png" alt="Revealed on a phone, dark mode" width="280">
 
 **Optional rules: passphrase complexity, confirmation, own expiry choices (phone)**
 
-<img src="docs/screenshots/mobile-rules.png" alt="Form with rules" width="280">
+<img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/mobile-rules.png" alt="Form with rules" width="280">
 
 **With sign-in: only for chosen people, found by the people search**
 
-![Recipients and people search](docs/screenshots/desktop-light-6-recipients.png)
+![Recipients and people search](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-6-recipients.png)
 
 **Personal API tokens (`API_TOKENS=true`)**
 
-![API tokens](docs/screenshots/desktop-light-7-api-tokens.png)
+![API tokens](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-7-api-tokens.png)
 
 **Administration (`ADMIN_USERS`, `ADMIN_GROUPS`): audit log and all API tokens**
 
-![Admin: audit log](docs/screenshots/desktop-light-8-admin-audit.png)
+![Admin: audit log](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-8-admin-audit.png)
 
-![Admin: API tokens](docs/screenshots/desktop-light-9-admin-tokens.png)
+![Admin: API tokens](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-9-admin-tokens.png)
 
 **Built-in design `aurora` (`TEMPLATE=aurora`): light, dark, phone**
 
-![Aurora, light](docs/screenshots/aurora-desktop-light.png)
+![Aurora, light](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/aurora-desktop-light.png)
 
-<img src="docs/screenshots/aurora-desktop-dark.png" alt="Aurora, dark" width="420"> <img src="docs/screenshots/aurora-mobile-light.png" alt="Aurora on a phone, light" width="200"> <img src="docs/screenshots/aurora-mobile-dark.png" alt="Aurora on a phone, dark" width="200">
+<img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/aurora-desktop-dark.png" alt="Aurora, dark" width="420"> <img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/aurora-mobile-light.png" alt="Aurora on a phone, light" width="200"> <img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/aurora-mobile-dark.png" alt="Aurora on a phone, dark" width="200">
 
 **API documentation (`/api/docs`)**
 
-![API docs](docs/screenshots/desktop-api-docs.png)
+![API docs](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-api-docs.png)
 
 ## Requirements
 
@@ -157,7 +157,7 @@ How a secret is protected, step by step and with its limits:
   Linux), or Node.js 24 or newer
 - Redis 7 or newer (included in the Compose files and in the Helm chart), or an
   external one (`REDIS_URL`, also `rediss://` with an own CA)
-- Or Kubernetes 1.25 or newer with Helm: [charts/vanishly](charts/vanishly/README.md)
+- Or Kubernetes 1.25 or newer with Helm: [charts/vanishly](https://github.com/DennisPohlmann/Vanishly/blob/main/charts/vanishly/README.md)
 - A reverse proxy with TLS (nginx, Caddy, Traefik) in front of port 3000
 
 ## Quick start
@@ -169,16 +169,16 @@ curl -fsSL https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docker
 docker compose up -d          # or: podman-compose up -d
 ```
 
-The Compose files live in [`docker-compose/`](docker-compose/) (until 1.2.1
+The Compose files live in [`docker-compose/`](https://github.com/DennisPohlmann/Vanishly/tree/main/docker-compose) (until 1.2.1
 `docker-compose.yml` was at the top of the repository):
 
 | Folder | What |
 |---|---|
-| [`docker-compose/standalone/`](docker-compose/standalone/) | Vanishly with its own Redis; the file above. `docker-compose.build.yml` builds from a checkout, `docker-compose.auth-test.yml` adds a test login server |
-| [`docker-compose/keycloak/`](docker-compose/keycloak/README.md) | Example with Keycloak and demo users: sign-in, recipients, responsible groups, people search |
-| [`docker-compose/entra/`](docker-compose/entra/README.md) | Sign-in through Microsoft Entra ID: app registration, Graph permissions, groups and admins |
-| [`docker-compose/local/`](docker-compose/local/README.md) | Vanishly's own user accounts (`AUTH_PROVIDER=local`): no identity provider, users managed on `/admin` |
-| [`okta/`](docker-compose/okta/README.md), [`auth0/`](docker-compose/auth0/README.md), [`google/`](docker-compose/google/README.md), [`ping/`](docker-compose/ping/README.md), [`jumpcloud/`](docker-compose/jumpcloud/README.md), [`cognito/`](docker-compose/cognito/README.md), [`oidc/`](docker-compose/oidc/README.md) | Sign-in through Okta, Auth0, Google Workspace, PingOne, JumpCloud, Amazon Cognito or any other OpenID Connect provider |
+| [`docker-compose/standalone/`](https://github.com/DennisPohlmann/Vanishly/tree/main/docker-compose/standalone) | Vanishly with its own Redis; the file above. `docker-compose.build.yml` builds from a checkout, `docker-compose.auth-test.yml` adds a test login server |
+| [`docker-compose/keycloak/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/keycloak/README.md) | Example with Keycloak and demo users: sign-in, recipients, responsible groups, people search |
+| [`docker-compose/entra/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/entra/README.md) | Sign-in through Microsoft Entra ID: app registration, Graph permissions, groups and admins |
+| [`docker-compose/local/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/local/README.md) | Vanishly's own user accounts (`AUTH_PROVIDER=local`): no identity provider, users managed on `/admin` |
+| [`okta/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/okta/README.md), [`auth0/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/auth0/README.md), [`google/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/google/README.md), [`ping/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/ping/README.md), [`jumpcloud/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/jumpcloud/README.md), [`cognito/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/cognito/README.md), [`oidc/`](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/oidc/README.md) | Sign-in through Okta, Auth0, Google Workspace, PingOne, JumpCloud, Amazon Cognito or any other OpenID Connect provider |
 
 `docker-compose.yml` pulls the published image, so it needs nothing else
 from the repository but its `.env`. To build from a checkout instead, in
@@ -188,10 +188,10 @@ from the repository but its `.env`. To build from a checkout instead, in
 Then open `http://127.0.0.1:3000`. Every setting is listed with its default
 in `.env`, which `docker-compose.yml` loads; change it there, e.g.
 `TEMPLATE=aurora`, `REQUIRE_PASSPHRASE=true`, `ENABLE_RECEIPTS=false`.
-The full list: [docs/CONFIG.md](docs/CONFIG.md). Every step, the reverse proxy and the
-tar.gz with systemd: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+The full list: [docs/CONFIG.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CONFIG.md). Every step, the reverse proxy and the
+tar.gz with systemd: [docs/INSTALLATION.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/INSTALLATION.md).
 
-On Kubernetes, with the bundled Redis (all values: [charts/vanishly](charts/vanishly/README.md)):
+On Kubernetes, with the bundled Redis (all values: [charts/vanishly](https://github.com/DennisPohlmann/Vanishly/blob/main/charts/vanishly/README.md)):
 
 ```bash
 helm install vanishly oci://ghcr.io/dennispohlmann/charts/vanishly \
@@ -209,22 +209,22 @@ curl -s -X POST http://127.0.0.1:3000/api/v1/share \
 
 | File | Content |
 |------|---------|
-| [docs/README.md](docs/README.md) | index of all documentation |
-| [docs/INSTALLATION.md](docs/INSTALLATION.md) | docker compose, container, tar.gz with systemd, Kubernetes (Helm), reverse proxy, update, troubleshooting, removal |
-| [docs/CONFIG.md](docs/CONFIG.md) | all environment variables, Redis, rate limits, API access, MCP server, languages |
-| [docs/USAGE.md](docs/USAGE.md) | pages, how sharing works, receipts, health and monitoring |
-| [docs/SECURITY.md](docs/SECURITY.md) | how a secret is protected: encryption in the browser, what Redis stores, passphrase, behaviour on Redis errors, limits |
-| [docs/providers/](docs/providers/README.md) | sign-in providers: what each supports, one page per provider (none, Entra ID, Keycloak, Okta, Auth0, Google, PingOne, JumpCloud, Cognito, other OIDC, local accounts) |
-| [docker-compose/](docker-compose/keycloak/README.md) | Compose examples: `standalone` (Vanishly with Redis), `keycloak` (local sign-in demo), `entra` (Microsoft Entra ID), `local` (own user accounts), and one per other provider (`okta`, `auth0`, `google`, `ping`, `jumpcloud`, `cognito`, `oidc`) |
-| [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | accessibility statement: WCAG 2.2 AA target, how it is checked, known limits, feedback |
-| [docs/INTERFACE.md](docs/INTERFACE.md) | REST API (OpenAPI), MCP and its OAuth endpoints, crypto format, Redis keys, audit events |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | local development, tests, CI and releases |
-| [templates/README.md](templates/README.md) | own templates: logo, CSS, pictures, views |
-| [charts/vanishly/README.md](charts/vanishly/README.md) | Helm chart: install from ghcr.io, all values, Redis, own templates, overrides |
-| [openapi/openapi.json](openapi/openapi.json) | the API contract |
-| [CHANGELOG.md](CHANGELOG.md) | changes per version |
-| [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) | how to report bugs and contribute; also the [code of conduct](.github/CODE_OF_CONDUCT.md) and the [security policy](.github/SECURITY.md) |
-| [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) | third-party components and their licenses |
+| [docs/README.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/README.md) | index of all documentation |
+| [docs/INSTALLATION.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/INSTALLATION.md) | docker compose, container, tar.gz with systemd, Kubernetes (Helm), reverse proxy, update, troubleshooting, removal |
+| [docs/CONFIG.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CONFIG.md) | all environment variables, Redis, rate limits, API access, MCP server, languages |
+| [docs/USAGE.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/USAGE.md) | pages, how sharing works, receipts, health and monitoring |
+| [docs/SECURITY.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/SECURITY.md) | how a secret is protected: encryption in the browser, what Redis stores, passphrase, behaviour on Redis errors, limits |
+| [docs/providers/](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/providers/README.md) | sign-in providers: what each supports, one page per provider (none, Entra ID, Keycloak, Okta, Auth0, Google, PingOne, JumpCloud, Cognito, other OIDC, local accounts) |
+| [docker-compose/](https://github.com/DennisPohlmann/Vanishly/blob/main/docker-compose/keycloak/README.md) | Compose examples: `standalone` (Vanishly with Redis), `keycloak` (local sign-in demo), `entra` (Microsoft Entra ID), `local` (own user accounts), and one per other provider (`okta`, `auth0`, `google`, `ping`, `jumpcloud`, `cognito`, `oidc`) |
+| [docs/ACCESSIBILITY.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/ACCESSIBILITY.md) | accessibility statement: WCAG 2.2 AA target, how it is checked, known limits, feedback |
+| [docs/INTERFACE.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/INTERFACE.md) | REST API (OpenAPI), MCP and its OAuth endpoints, crypto format, Redis keys, audit events |
+| [docs/DEVELOPMENT.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/DEVELOPMENT.md) | local development, tests, CI and releases |
+| [templates/README.md](https://github.com/DennisPohlmann/Vanishly/blob/main/templates/README.md) | own templates: logo, CSS, pictures, views |
+| [charts/vanishly/README.md](https://github.com/DennisPohlmann/Vanishly/blob/main/charts/vanishly/README.md) | Helm chart: install from ghcr.io, all values, Redis, own templates, overrides |
+| [openapi/openapi.json](https://github.com/DennisPohlmann/Vanishly/blob/main/openapi/openapi.json) | the API contract |
+| [CHANGELOG.md](https://github.com/DennisPohlmann/Vanishly/blob/main/CHANGELOG.md) | changes per version |
+| [.github/CONTRIBUTING.md](https://github.com/DennisPohlmann/Vanishly/blob/main/.github/CONTRIBUTING.md) | how to report bugs and contribute; also the [code of conduct](https://github.com/DennisPohlmann/Vanishly/blob/main/.github/CODE_OF_CONDUCT.md) and the [security policy](https://github.com/DennisPohlmann/Vanishly/blob/main/.github/SECURITY.md) |
+| [THIRD-PARTY-LICENSES.md](https://github.com/DennisPohlmann/Vanishly/blob/main/THIRD-PARTY-LICENSES.md) | third-party components and their licenses |
 
 ## Building
 
@@ -236,10 +236,10 @@ make image      # local Docker image vanishly:<version>
 make up         # build from this folder and start with Compose
 ```
 
-Local development and the release process: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Local development and the release process: [docs/DEVELOPMENT.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/DEVELOPMENT.md).
 
 ## License
 
 Vanishly is free software under the GNU General Public License, version 3 or
-(at your option) any later version. The full text is in [LICENSE](LICENSE). The third-party packages and their licenses are
-listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+(at your option) any later version. The full text is in [LICENSE](https://github.com/DennisPohlmann/Vanishly/blob/main/LICENSE). The third-party packages and their licenses are
+listed in [THIRD-PARTY-LICENSES.md](https://github.com/DennisPohlmann/Vanishly/blob/main/THIRD-PARTY-LICENSES.md).

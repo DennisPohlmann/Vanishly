@@ -58,7 +58,7 @@ them all.
 
 ## Settings
 
-Every Vanishly setting of [docs/CONFIG.md](../../docs/CONFIG.md) is a key
+Every Vanishly setting of [docs/CONFIG.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CONFIG.md) is a key
 of `config` with the same name; an empty value means the app's default.
 They go into a ConfigMap and reach the pod as environment variables.
 Vanishly checks every value at start and stops with a message on a wrong
@@ -113,7 +113,7 @@ would change on every render.
 Vanishly reads only plain files, and Kubernetes mounts ConfigMaps as
 symbolic links. The chart therefore copies template files into an
 `emptyDir` in an init container and mounts that read-only at
-`TEMPLATES_DIR`. See [templates/README.md](../../templates/README.md) for
+`TEMPLATES_DIR`. See [templates/README.md](https://github.com/DennisPohlmann/Vanishly/blob/main/templates/README.md) for
 the files of a template.
 
 ```yaml
