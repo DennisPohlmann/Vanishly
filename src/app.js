@@ -850,7 +850,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       signatures: {
         repository: `https://github.com/${SIGNER_REPO}`,
         release: tag ? `https://github.com/${SIGNER_REPO}/releases/tag/${tag}` : `https://github.com/${SIGNER_REPO}/releases`,
-        verify: `gh attestation verify <file> --repo ${SIGNER_REPO}`,
+        verify: `gh attestation verify <file> --repo ${SIGNER_REPO} --signer-workflow ${SIGNER_REPO}/.github/workflows/build.yml --source-ref refs/heads/main`,
       },
     };
   };

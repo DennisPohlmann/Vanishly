@@ -89,9 +89,10 @@ test('download page, files, checksum files and the API', opts, async () => {
     assert.match(html, /data-page="downloads"/);
     assert.match(html, /vanishly-windows-arm64\.exe/);
     assert.ok(html.includes(createHash('blake2b512').update('linux binary').digest('hex')));
-    assert.match(html, /gh attestation verify vanishly-linux-amd64 --repo DennisPohlmann\/Vanishly/);
-    // cosign compares the identity case-sensitively with the signing workflow's repository.
-    assert.match(html, /\^https:\/\/github\.com\/DennisPohlmann\/Vanishly\/\\\.github\/workflows\/build/);
+    assert.match(html, /gh attestation verify vanishly-linux-amd64 --repo DennisPohlmann\/Vanishly \\\n  --signer-workflow DennisPohlmann\/Vanishly\/\.github\/workflows\/build\.yml \\\n  --source-ref refs\/heads\/main\n/);
+    // cosign compares the identity case-sensitively, exactly: the release workflow on main only.
+    assert.ok(html.includes('--certificate-identity https://github.com/DennisPohlmann/Vanishly/.github/workflows/build.yml@refs/heads/main \\\n'));
+    assert.doesNotMatch(html, /certificate-identity-regexp/);
     assert.match(html, /releases\/tag\/v3\.4\.5/);
     // The client documentation moved to /docs/clients; the page links there at the bottom.
     assert.match(html, /<a href="\/docs\/clients">Documentation of the clients<\/a><\/p>\s*<\/section>/);
@@ -115,6 +116,7 @@ test('download page, files, checksum files and the API', opts, async () => {
     assert.equal(api.files[1].checksums.sha256, createHash('sha256').update('windows binary').digest('hex'));
     assert.equal(api.checksumFiles.sha3_512, `${b}/downloads/SHA3-512SUMS`);
     assert.equal(api.signatures.release, 'https://github.com/DennisPohlmann/Vanishly/releases/tag/v3.4.5');
+    assert.equal(api.signatures.verify, 'gh attestation verify <file> --repo DennisPohlmann/Vanishly --signer-workflow DennisPohlmann/Vanishly/.github/workflows/build.yml --source-ref refs/heads/main');
     const spec = await (await fetch(`${b}/api/openapi.json`)).json();
     assert.ok(spec.paths['/v1/downloads'] && spec.components.schemas.Downloads);
   });

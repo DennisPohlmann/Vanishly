@@ -328,15 +328,20 @@ signature, which does not depend on the server:
 sha256sum -c --ignore-missing SHA256SUMS
 b2sum -c --ignore-missing B2SUMS
 
-# Built by this repository's GitHub Actions (needs the GitHub CLI):
-gh attestation verify vanishly-linux-amd64 --repo DennisPohlmann/Vanishly
+# Built by this repository's release workflow on main (needs the GitHub CLI):
+gh attestation verify vanishly-linux-amd64 --repo DennisPohlmann/Vanishly \
+  --signer-workflow DennisPohlmann/Vanishly/.github/workflows/build.yml \
+  --source-ref refs/heads/main
 
 # Or with cosign and the bundle from the GitHub release:
 cosign verify-blob vanishly-linux-amd64 \
   --bundle vanishly-linux-amd64.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/DennisPohlmann/Vanishly/\.github/workflows/build\.yml@' \
+  --certificate-identity https://github.com/DennisPohlmann/Vanishly/.github/workflows/build.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
+
+Both pin the signer to `build.yml` run on `main`, where every release is
+made: a file signed by a run of another branch or pull request does not pass.
 
 Both work for a binary from any server, as long as it has not been
 changed: verify the file you downloaded, not the server.

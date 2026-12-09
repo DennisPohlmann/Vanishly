@@ -11,11 +11,13 @@
 b2sum -c --ignore-missing B2SUMS</code></pre>
   <h2>{{ t:downloads.verify }}</h2>
   <p>{{ t:downloads.verifyText }}</p>
-  <pre class="code" tabindex="0"><code>gh attestation verify vanishly-linux-amd64 --repo {{ repo }}
+  <pre class="code" tabindex="0"><code>gh attestation verify vanishly-linux-amd64 --repo {{ repo }} \
+  --signer-workflow {{ repo }}/.github/workflows/build.yml \
+  --source-ref refs/heads/main
 
 cosign verify-blob vanishly-linux-amd64 \
   --bundle vanishly-linux-amd64.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/{{ repo }}/\.github/workflows/build\.yml@' \
+  --certificate-identity https://github.com/{{ repo }}/.github/workflows/build.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre>
   <p class="hint">{{ t:downloads.verifyHint }} <a href="{{ release }}" rel="noopener">{{ t:downloads.release }}</a></p>
   <p class="hint docs-link"><a href="{{ docsClientsHref }}">{{ t:downloads.docs }}</a></p>
