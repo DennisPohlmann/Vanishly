@@ -21,6 +21,14 @@ Note: config.TRUST_PROXY is not set. Behind an ingress controller or a
 gateway, all clients then share the rate limits of one address. Set it to
 the controller's hops or network (e.g. "1" or "10.0.0.0/8").
 {{- end }}
+{{- if and .Values.config.TRUST_PROXY (ne (toString .Values.config.TRUST_PROXY) "false") (not (and .Values.networkPolicy.enabled .Values.networkPolicy.ingress.from)) }}
+
+Warning: config.TRUST_PROXY is set, but {{ if .Values.networkPolicy.enabled }}networkPolicy.ingress.from is
+empty{{ else }}networkPolicy is off{{ end }}: every pod in the trusted range can reach Vanishly and forge its
+client address in X-Forwarded-For (rate limits, IP-bound tokens, admin IP lists).
+Set networkPolicy.enabled=true with ingress.from limited to the ingress
+controller, and keep TRUST_PROXY as narrow as you can.
+{{- end }}
 
 Check it: helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
 Settings: https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CONFIG.md

@@ -246,7 +246,10 @@ with a classic method.
 
 - Rate limits per client IP for creating and for reading
   (`RATE_LIMIT_*`). Behind a reverse proxy set `TRUST_PROXY`, or every
-  visitor counts as the proxy. The counters are in Redis, so all replicas
+  visitor counts as the proxy; set it as narrow as you can, and make sure
+  only the proxy can reach Vanishly (in Kubernetes: `networkPolicy` with
+  `ingress.from` limited to the ingress controller), or anything else in
+  the trusted range can forge its client address. The counters are in Redis, so all replicas
   share them (express-rate-limit with a store on `src/store.js`). With
   sign-in the sign-in pages have their own counter, and every request the
   sign-in check looks at (not static files, `/healthz`) counts against a

@@ -18,8 +18,15 @@ helm install vanishly oci://ghcr.io/dennispohlmann/charts/vanishly \
   --set ingress.enabled=true \
   --set ingress.hosts[0].host=ots.example.com \
   --set ingress.hosts[0].paths[0].path=/ \
-  --set config.TRUST_PROXY=10.0.0.0/8
+  --set config.TRUST_PROXY=10.0.0.0/8 \
+  --set networkPolicy.enabled=true \
+  --set 'networkPolicy.ingress.from[0].namespaceSelector.matchLabels.kubernetes\.io/metadata\.name=ingress-nginx'
 ```
+
+`TRUST_PROXY` believes `X-Forwarded-For` from its whole range: keep it
+narrow, and let only the ingress controller reach Vanishly with
+`networkPolicy` ([Network policies](#network-policies)), else any pod in
+that range can forge its client address.
 
 A specific version: `--version <version>`. Show the values of a version:
 `helm show values oci://ghcr.io/dennispohlmann/charts/vanishly`. Check a
@@ -67,7 +74,7 @@ already checks types, ranges and patterns at `helm install`.
 
 ```yaml
 config:
-  TRUST_PROXY: "10.0.0.0/8"   # behind an ingress controller; otherwise all clients share one rate limit
+  TRUST_PROXY: "10.0.0.0/8"   # behind an ingress controller (otherwise all clients share one rate limit); with networkPolicy, see below
   HSTS: true
   TEMPLATE: aurora
   TTL_OPTIONS: 15m,1h,1d,7d
@@ -194,7 +201,22 @@ networkPolicy:
       - namespaceSelector:
           matchLabels:
             kubernetes.io/metadata.name: ingress-nginx
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ingress-nginx
+      # helm test reaches the Service from the release namespace
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/component: test
 ```
+
+Do this whenever `config.TRUST_PROXY` is set: Vanishly then believes the
+client address in `X-Forwarded-For` from every address in that range, and
+an empty `from` lets every pod of the cluster send one. With a forged
+address a pod dodges the rate limits, IP-bound API tokens and
+`ADMIN_ALLOWED_IPS`. Keep `TRUST_PROXY` to the narrowest range (or hop
+count) of the ingress controller. `helm install` warns in its notes when
+`TRUST_PROXY` is set without such a policy.
 
 With sign-in (`config.AUTH_PROVIDER`), Vanishly also talks to the identity
 provider (and its directory with `ENTRA_GRAPH` or `DIRECTORY_API`, e.g.

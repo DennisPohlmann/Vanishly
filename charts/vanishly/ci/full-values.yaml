@@ -47,6 +47,18 @@ podDisruptionBudget:
   enabled: true
 networkPolicy:
   enabled: true
+  # TRUST_PROXY is set: only the ingress controller (and helm test) may reach Vanishly.
+  ingress:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ingress-nginx
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ingress-nginx
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/component: test
 topologySpreadConstraints:
   - maxSkew: 1
     topologyKey: kubernetes.io/hostname

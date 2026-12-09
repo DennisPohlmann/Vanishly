@@ -156,8 +156,18 @@ helm test vanishly -n vanishly       # /healthz and the start page through the S
 
 ```yaml
 config:
-  TRUST_PROXY: "10.0.0.0/8"   # the network of the ingress controller
+  TRUST_PROXY: "10.0.0.0/8"   # the network of the ingress controller pods, as narrow as you can
   HSTS: true
+networkPolicy:                # with TRUST_PROXY: only the ingress controller may reach Vanishly
+  enabled: true
+  ingress:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ingress-nginx
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ingress-nginx
 ingress:
   enabled: true
   className: nginx
@@ -171,6 +181,15 @@ ingress:
     - secretName: ots-example-com-tls
       hosts: [ots.example.com]
 ```
+
+`TRUST_PROXY` believes `X-Forwarded-For` from every address in its range.
+Without the network policy any pod of the cluster in that range could
+send its own client address past the ingress controller and dodge rate
+limits, IP-bound API tokens and the admin IP lists. So whenever
+`TRUST_PROXY` is set, also set `networkPolicy.enabled=true` with
+`networkPolicy.ingress.from` limited to the ingress controller (its
+namespace and pod labels, as above), and keep `TRUST_PROXY` to the
+narrowest range of the controller pods.
 
 Every setting of [CONFIG.md](CONFIG.md) is a key of `config`; `BASE_URL`
 follows the first ingress host. An external Redis:

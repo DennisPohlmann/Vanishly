@@ -79,6 +79,8 @@ config:
   # Reverse proxies in front: a number of hops (1), loopback, address ranges
   # (10.0.0.0/8), or false. Behind an ingress controller set it, otherwise
   # all clients share one rate limit bucket (the controller's address).
+  # Keep it narrow and enable networkPolicy with ingress.from limited to the
+  # ingress controller: any other pod in the range could forge its address.
   TRUST_PROXY: ""
   # Send Strict-Transport-Security (false); only behind HTTPS.
   HSTS: ""
@@ -681,6 +683,9 @@ networkPolicy:
   # -- Create NetworkPolicies for Vanishly and the bundled Redis.
   enabled: false
   ingress:
+    # With config.TRUST_PROXY limit this to the ingress controller, e.g.
+    #   - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ingress-nginx}}
+    #     podSelector: {matchLabels: {app.kubernetes.io/name: ingress-nginx}}
     # -- Who may reach Vanishly (NetworkPolicyPeer list); empty: everybody. E.g. the ingress controller's namespace.
     from: []
     # -- More ingress rules of the Vanishly pods.
