@@ -713,6 +713,46 @@ test('secrets overview: states from the audit events (open, partly opened, opene
   assert.equal(secretsOverview(events, { creator: 'nobody' }, now).length, 0);
 });
 
+/**
+ * An audit Redis stream in memory, from the lines an Audit wrote to a file;
+ * counts the reads. @param {string[]} lines
+ */
+function memoryStream(lines) {
+  const items = lines.map((e, i) => ({ id: `${i + 1}-0`, message: { e } }));
+  const num = (/** @type {string} */ id) => (id === '+' ? Infinity : Number(id.split('-')[0]));
+  const r = {
+    reads: 0,
+    async xRevRange(/** @type {string} */ _key, /** @type {string} */ end, /** @type {string} */ _start, /** @type {{ COUNT: number }} */ { COUNT }) {
+      r.reads++;
+      await new Promise((ok) => setImmediate(ok));
+      return items.filter((m) => num(m.id) <= num(end)).reverse().slice(0, COUNT);
+    },
+  };
+  return r;
+}
+
+/** Lines of secret.created events (s0, s1, ...) and more, as the Audit class writes them. @param {number} n @param {any[]} [more] */
+async function secretLines(n, more = []) {
+  const file = join(dir, `stream-${Math.random()}.jsonl`);
+  const a = new Audit(/** @type {any} */ ({ format: 'plain', file, fsync: false, stdout: false, redis: false, failClosed: true, ip: 'full', userAgent: true, instance: 'unit', checkpoint: 0 }), { version: 't' });
+  for (let i = 0; i < n; i++) await a.log({ type: 'secret.created', actor: { type: 'user', user: 'alice@example.com' }, secret: { ref: `s${i}` }, details: { max_views: 1 } });
+  for (const e of more) await a.log(e);
+  await a.close();
+  return readFileSync(file, 'utf8').trim().split('\n');
+}
+
+test('secrets overview: the newest events of a stream longer than the window, not the oldest', async () => {
+  const lines = await secretLines(2500, [{ type: 'secret.revealed', actor: { type: 'user', user: 'bob@example.com' }, secret: { ref: 's2495' } }]);
+  const a = new Audit(/** @type {any} */ ({ format: 'plain', redis: true, stdout: false, failClosed: true, instance: 'unit', checkpoint: 0 }), { redis: memoryStream(lines), p: 'x:' });
+  a.streamMax = 1500;
+  const list = await a.secrets({ limit: 5000 });
+  assert.equal(list.length, 1499, 'the newest 1500 events: 1499 secrets and one view');
+  assert.equal(list[0].ref, 's2499');
+  assert.equal(list.at(-1).ref, 's1001');
+  assert.equal(list.find((/** @type {any} */ x) => x.ref === 's2495').status, 'opened', 'a view after its creation counts');
+  assert.ok(!list.some((/** @type {any} */ x) => x.ref === 's0'));
+});
+
 /** An app with the admin interface, technical users and admin tokens. @param {Record<string, string>} [env] */
 const adminApp = (env = {}) => startApp({ API_TOKEN_ADMIN_POLICY: 'true', API_ADMIN_TOKENS: 'true', TRUST_PROXY: 'loopback', ...env });
 

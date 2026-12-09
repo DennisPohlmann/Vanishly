@@ -266,7 +266,7 @@ or an OpenTelemetry Collector: [INSTALLATION.md](INSTALLATION.md#11-audit-log-sh
 | `AUDIT_LOG_FSYNC` | `true` | Flush every event to disk before the action goes on |
 | `AUDIT_LOG_STDOUT` | `true` when no file and no Redis, else `false` | Events on stdout too (Kubernetes / Docker log shipping) |
 | `AUDIT_LOG_REDIS` | `false` | Also into the Redis stream `<prefix>audit`; feeds the admin view across all replicas |
-| `AUDIT_LOG_REDIS_MAXLEN` | `0` | Keep about this many events in the stream (`0`: all; nothing is ever deleted unless set) |
+| `AUDIT_LOG_REDIS_MAXLEN` | `0` | Keep about this many events in the stream (`0`: all; nothing is ever deleted unless set). The secrets overviews ("My secrets", the admin Secrets tab) read the newest 200 000 events of it |
 | `AUDIT_LOG_HMAC_KEY` (`_FILE`) | (none) | At least 32 characters: every event also gets an HMAC signature (`sig`), so a changed log cannot be re-chained without the key. Also keys the secret references and IP hashes (else `AUTH_SECRET`, else a random key per start) |
 | `AUDIT_LOG_FAIL` | `closed` | `closed`: an action whose event cannot be written (file, Redis) is refused or undone (503 `audit_unavailable`; a new secret is deleted again, a secret is not handed out, a sign-in is not completed). `open`: go on, report on stderr |
 | `AUDIT_LOG_IP` | `full` | Source address in events: `full`, `hash` (HMAC) or `off` |

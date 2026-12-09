@@ -793,6 +793,8 @@ export class Audit {
     /** @type {Promise<any>} */ this.queue = Promise.resolve();
     /** @type {Promise<void> | null} */ this.started = null;
     this.sinceCheckpoint = 0;
+    /** Events the secrets overview reads at most (the newest). */
+    this.streamMax = 200000;
     /** @type {Shipper[]} */ this.shippers = [];
     /** @type {(() => void)[]} */ this.closers = [];
     if (cfg.webhook) {
@@ -999,25 +1001,30 @@ export class Audit {
   }
 
   /**
-   * All events in the Redis stream, oldest first, normalized (at most max).
+   * The newest events of the Redis stream (at most max), normalized, oldest
+   * first: read from the end, so new secrets stay visible however long the
+   * stream grows (AUDIT_LOG_REDIS_MAXLEN=0 keeps everything).
    * @param {number} [max]
    */
-  async *streamEvents(max = 200000) {
-    if (!this.redis) return;
-    let start = '-';
+  async streamEvents(max = this.streamMax) {
+    if (!this.redis) return [];
+    const out = [];
+    let end = '+';
     for (let n = 0; n < max; ) {
-      const page = await this.redis.xRange(`${this.p}audit`, start, '+', { COUNT: 1000 });
-      if (!page.length) return;
+      const page = await this.redis.xRevRange(`${this.p}audit`, end, '-', { COUNT: 1000 });
+      if (!page.length) break;
       for (const m of page) {
-        if (m.id === start) continue;
-        n++;
+        if (m.id === end) continue;
+        if (n++ >= max) break;
         try {
-          yield normalize(JSON.parse(m.message.e));
+          out.push(normalize(JSON.parse(m.message.e)));
         } catch {}
       }
-      if (page.length < 1000) return;
-      start = page[page.length - 1].id;
+      if (page.length < 1000) break;
+      end = page[page.length - 1].id;
     }
+    // secretsOverview needs each secret's creation before what happened to it.
+    return out.reverse();
   }
 
   /**
@@ -1025,9 +1032,7 @@ export class Audit {
    * @param {Parameters<typeof secretsOverview>[1]} f
    */
   async secrets(f) {
-    const events = [];
-    for await (const e of this.streamEvents()) events.push(e);
-    return secretsOverview(events, f);
+    return secretsOverview(await this.streamEvents(), f);
   }
 
   /** Checks the chain of the file (admin view). */
