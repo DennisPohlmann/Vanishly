@@ -356,7 +356,7 @@ async function startApp(env = {}, o = {}) {
     mock.user = claims;
     const start = await fetch(`${base}/auth/login?return=/`, { redirect: 'manual' });
     const atProvider = await fetch(String(start.headers.get('location')), { redirect: 'manual' });
-    const done = await fetch(String(atProvider.headers.get('location')), { redirect: 'manual' });
+    const done = await fetch(String(atProvider.headers.get('location')), { redirect: 'manual', headers: { cookie: String(start.headers.get('set-cookie')).split(';')[0] } });
     return String(done.headers.get('set-cookie') || '').split(';')[0];
   };
   /** The audit events so far (file), each as the normalized view plus raw. */

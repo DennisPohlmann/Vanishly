@@ -185,7 +185,7 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | `r:<rid>:o` | set | HMACs of who opened the secret signed in (`STATUS_ACCESS=signed-in`: they may see the status) | like `r:<rid>` |
 | `r:<rid>:v` | list | view times (ms); with `RECEIPT_SHOW_VIEWER` and `STATUS_ACCESS=signed-in` `time<TAB>name<TAB>address` of the signed-in viewer (only the chosen fields) | like the receipt |
 | `sess:<hash>` | hash | a sign-in: `name`, `user`, `mail` (only with `ENTRA_SHOW_ADDRESS=mail` and a mail address other than `user`), `ids` (the recipient hashes of the user's addresses and groups), `created`, with `AUTH_LOGOUT=provider` `it` (the ID token, only sent back to the provider as `id_token_hint` at sign-out); the key is the SHA-256 of the cookie | `AUTH_SESSION_TTL` |
-| `oidc:<state>` | hash | a sign-in in progress: PKCE verifier, nonce, return path | 10 minutes, used once |
+| `oidc:<state>` | hash | a sign-in in progress: PKCE verifier, nonce, return path; the callback also needs the `state` in the cookie `vanishly-login` (`__Secure-vanishly-login` behind HTTPS) of the browser that started it | 10 minutes, used once |
 | `oauth:req:<id>` | hash | an MCP client's sign-in in progress (`MCP_OAUTH`): `c` (client id), `r` (redirect URI), `ch` (PKCE challenge), `st` (state), `sc` (scopes asked) | 10 minutes, used once |
 | `oauth:code:<sha256>` | hash | an authorization code (only its SHA-256 as key): `u`, `n`, `ids` (the person), `c`, `r`, `ch`, `sc` (scopes granted) | 1 minute, used once |
 | `rl:<bucket>:<hash>` | string | request counter per client IP (buckets `create`, `read`, `mcp`, with sign-in `auth`, `all` and `oauth`); the IP is stored only as a truncated HMAC-SHA256 with `RATE_LIMIT_KEY` | `RATE_LIMIT_WINDOW` |

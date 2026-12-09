@@ -118,9 +118,11 @@ async function startApp(env = {}) {
     const atProvider = await fetch(String(start.headers.get('location')), { redirect: 'manual' });
     const callback = String(atProvider.headers.get('location'));
     assert.ok(callback.startsWith(`${base}/auth/callback?`));
-    const done = await fetch(callback, { redirect: 'manual' });
+    // The browser that started the login holds its state in a cookie.
+    const state = String(start.headers.get('set-cookie')).split(';')[0];
+    const done = await fetch(callback, { redirect: 'manual', headers: { cookie: state } });
     const cookie = String(done.headers.get('set-cookie') || '').split(';')[0];
-    return { status: done.status, location: done.headers.get('location'), cookie, callback };
+    return { status: done.status, location: done.headers.get('location'), cookie, callback, state };
   };
   return { base, call, login, config };
 }
@@ -176,8 +178,25 @@ test('login: state, nonce and PKCE; creators must sign in', opts, async () => {
   assert.equal(q.get('code_challenge_method'), 'S256');
   assert.ok(q.get('nonce') && q.get('state'));
   // The state works once.
-  const again = await fetch(a.callback, { redirect: 'manual' });
+  const again = await fetch(a.callback, { redirect: 'manual', headers: { cookie: a.state } });
   assert.equal(again.status, 400);
+  // The state cookie: HttpOnly, SameSite=Lax, only for the callback.
+  assert.match(a.state, /^vanishly-login=[A-Za-z0-9_-]{16,128}$/);
+  // Only the browser that started the login may finish it (login CSRF):
+  // no cookie or another login's cookie is refused, and the state stays usable.
+  mock.user = ALICE;
+  const start = await fetch(`${base}/auth/login?return=%2F`, { redirect: 'manual' });
+  const setState = String(start.headers.get('set-cookie'));
+  assert.match(setState, /HttpOnly/);
+  assert.match(setState, /SameSite=Lax/);
+  assert.match(setState, /Path=\/auth\/callback/);
+  const cb = String((await fetch(String(start.headers.get('location')), { redirect: 'manual' })).headers.get('location'));
+  assert.equal((await fetch(cb, { redirect: 'manual' })).status, 400);
+  assert.equal((await fetch(cb, { redirect: 'manual', headers: { cookie: a.state } })).status, 400);
+  const own = await fetch(cb, { redirect: 'manual', headers: { cookie: setState.split(';')[0] } });
+  assert.equal(own.status, 303);
+  assert.match(String(own.headers.get('set-cookie')), /vanishly-session=[A-Za-z0-9_-]{43}/);
+  assert.match(String(own.headers.get('set-cookie')), /vanishly-login=;/);
   // Unknown state, provider error, open redirect.
   assert.equal((await call('/auth/callback?code=x&state=AAAAAAAAAAAAAAAAAAAAAA')).status, 400);
   assert.equal((await call('/auth/callback?error=access_denied&state=x')).status, 400);
@@ -632,10 +651,12 @@ test('"New secret" hidden while signed out; AUTH_AUTO_LOGIN signs in silently or
   // Nobody signed in at the provider: straight back to the page, no error, no session.
   mock.session = false;
   try {
-    const back = await fetch(String((await fetch(at, { redirect: 'manual' })).headers.get('location')), { redirect: 'manual' });
+    const declined = String((await fetch(at, { redirect: 'manual' })).headers.get('location'));
+    const stateCookie = String(start.headers.get('set-cookie')).split(';')[0];
+    const back = await fetch(declined, { redirect: 'manual', headers: { cookie: stateCookie } });
     assert.equal(back.status, 303);
     assert.equal(back.headers.get('location'), '/s/AAAAAAAAAAAAAAAAAAAAAA');
-    assert.equal(back.headers.get('set-cookie'), null);
+    assert.doesNotMatch(String(back.headers.get('set-cookie')), /vanishly-session=/);
   } finally {
     mock.session = true;
   }
@@ -643,7 +664,7 @@ test('"New secret" hidden while signed out; AUTH_AUTO_LOGIN signs in silently or
   mock.user = ALICE;
   const s2 = await fetch(`${base}/auth/login?silent=1&return=%2F`, { redirect: 'manual' });
   const cb = String((await fetch(String(s2.headers.get('location')), { redirect: 'manual' })).headers.get('location'));
-  const done = await fetch(cb, { redirect: 'manual' });
+  const done = await fetch(cb, { redirect: 'manual', headers: { cookie: String(s2.headers.get('set-cookie')).split(';')[0] } });
   assert.match(String(done.headers.get('set-cookie')), /vanishly-session=/);
   // An unrelated provider error still is an error; silent=1 without the setting is a normal login.
   assert.equal((await fetch(`${base}/auth/callback?error=login_required&state=${'x'.repeat(20)}`, { redirect: 'manual' })).status, 400);

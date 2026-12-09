@@ -63,6 +63,9 @@ export class Auth {
     this.secure = cfg.redirectUri.startsWith('https:');
     // __Host-: only over HTTPS, then the browser binds the cookie to this host and path /.
     this.cookie = this.secure ? '__Host-vanishly-session' : 'vanishly-session';
+    // The login's state, bound to the browser that started it (only sent to the callback).
+    this.stateCookie = this.secure ? '__Secure-vanishly-login' : 'vanishly-login';
+    this.statePath = new URL(cfg.redirectUri).pathname;
     /** @type {Promise<client.Configuration> | null} */
     this.discovered = null;
     /** @type {ReturnType<typeof createRemoteJWKSet> | null} */
@@ -400,15 +403,17 @@ export class Auth {
 
   // ------------------------------------------------------------ login
   /**
-   * Starts a login: remembers state, nonce and PKCE verifier, returns the
-   * provider's address to send the browser to.
+   * Starts a login: remembers state, nonce and PKCE verifier, binds the
+   * state to this browser with a cookie, returns the provider's address to
+   * send the browser to.
+   * @param {import('express').Response} res
    * @param {string} returnTo
    * @param {boolean} [fresh] "another account": the provider asks again
    *   instead of signing in the account it remembers
    * @param {boolean} [silent] AUTH_AUTO_LOGIN: prompt=none, the provider
    *   shows nothing and answers login_required when nobody is signed in there
    */
-  async loginUrl(returnTo, fresh = false, silent = false) {
+  async loginUrl(res, returnTo, fresh = false, silent = false) {
     const cfg = await this.oidc();
     const state = client.randomState();
     const nonce = client.randomNonce();
@@ -419,6 +424,9 @@ export class Auth {
       .hSet(key, { v: verifier, n: nonce, r: RETURN.test(returnTo) ? returnTo : '/' })
       .expire(key, STATE_TTL)
       .exec();
+    // Only this browser may finish the login: a link with someone else's
+    // state (login CSRF, a session fixed on the victim) has no matching cookie.
+    res.cookie(this.stateCookie, state, { httpOnly: true, secure: this.secure, sameSite: 'lax', path: this.statePath, maxAge: STATE_TTL * 1000 });
     // Google: hd preselects the Workspace domain (only a hint; identity() checks it).
     const hd = this.c.provider === 'google' && this.c.allowedDomains.length === 1 ? { hd: this.c.allowedDomains[0] } : {};
     return client.buildAuthorizationUrl(cfg, {
@@ -437,14 +445,17 @@ export class Auth {
 
   /**
    * Finishes a login: checks state, code, nonce and the ID token, creates
-   * the session. The state is used once.
+   * the session. The state is used once, and only by the browser that
+   * started the login.
    * @param {string} search the query string of the callback ("?code=...&state=...")
+   * @param {string} bound the state from this browser's cookie ({@link boundState})
    * @returns {Promise<{ sid: string, returnTo: string, who: User }>}
    */
-  async callback(search) {
+  async callback(search, bound) {
     const params = new URLSearchParams(search);
     const state = params.get('state') || '';
     if (!/^[A-Za-z0-9_-]{16,128}$/.test(state)) throw new Error('missing state');
+    if (state !== bound) throw new Error('the sign-in was started in another browser');
     const key = `${this.p}oidc:${state}`;
     const [saved] = /** @type {[Record<string, string>]} */ (/** @type {unknown} */ (await this.redis.multi().hGetAll(key).del(key).exec()));
     if (!saved?.v) throw new Error('unknown or expired login');
@@ -468,13 +479,14 @@ export class Auth {
    * A silent sign-in the provider declined (nobody signed in there): forgets
    * the login and returns where the visitor came from; null for any other answer.
    * @param {string} search the query string of the callback
+   * @param {string} bound the state from this browser's cookie
    */
-  async silentDeclined(search) {
+  async silentDeclined(search, bound) {
     const params = new URLSearchParams(search);
     const state = params.get('state') || '';
     const error = params.get('error') || '';
     if (!/^(login_required|interaction_required|consent_required|account_selection_required)$/.test(error)) return null;
-    if (!/^[A-Za-z0-9_-]{16,128}$/.test(state)) return null;
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(state) || state !== bound) return null;
     const key = `${this.p}oidc:${state}`;
     const [saved] = /** @type {[Record<string, string>]} */ (/** @type {unknown} */ (await this.redis.multi().hGetAll(key).del(key).exec()));
     return saved?.v && RETURN.test(saved.r || '') ? saved.r : null;
@@ -501,6 +513,17 @@ export class Auth {
   sid(req) {
     const m = new RegExp(`(?:^|;\\s*)${this.cookie.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&')}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(req.headers.cookie || '');
     return m ? m[1] : '';
+  }
+
+  /** The login state this browser holds (set by {@link loginUrl}). @param {import('express').Request} req */
+  boundState(req) {
+    const m = new RegExp(`(?:^|;\\s*)${this.stateCookie}=([A-Za-z0-9_-]{16,128})(?:;|$)`).exec(req.headers.cookie || '');
+    return m ? m[1] : '';
+  }
+
+  /** The state cookie serves one callback only. @param {import('express').Response} res */
+  dropState(res) {
+    res.clearCookie(this.stateCookie, { httpOnly: true, secure: this.secure, sameSite: 'lax', path: this.statePath });
   }
 
   /** @param {import('express').Response} res @param {string} sid */

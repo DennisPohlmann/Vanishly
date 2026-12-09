@@ -2048,7 +2048,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     app.get('/auth/login', authLimit, async (req, res) => {
       const back = typeof req.query.return === 'string' ? req.query.return : '/';
       try {
-        res.redirect(303, await auth.loginUrl(back, req.query.fresh === '1', auth.c.autoLogin && req.query.silent === '1'));
+        res.redirect(303, await auth.loginUrl(res, back, req.query.fresh === '1', auth.c.autoLogin && req.query.silent === '1'));
       } catch (err) {
         console.error(`auth: sign-in provider not reachable: ${/** @type {Error} */ (err).message}`);
         errorPage(req, res, 502, theme.strings[lang(res)]['auth.unavailable']);
@@ -2059,12 +2059,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       const i = req.originalUrl.indexOf('?');
       const search = i < 0 ? '' : req.originalUrl.slice(i);
       const providerError = typeof req.query.error === 'string' ? req.query.error.replace(/[^\w.-]/g, '').slice(0, 40) : '';
+      const bound = auth.boundState(req);
       try {
         // AUTH_AUTO_LOGIN: nobody signed in at the provider, so back to the page, no error.
-        const declined = providerError ? await auth.silentDeclined(search) : null;
-        if (declined) return res.redirect(303, declined);
+        const declined = providerError ? await auth.silentDeclined(search, bound) : null;
+        if (declined) {
+          auth.dropState(res);
+          return res.redirect(303, declined);
+        }
         if (providerError) throw new Error(`the provider answered ${providerError}`);
-        const { sid, returnTo, who } = await auth.callback(search);
+        const { sid, returnTo, who } = await auth.callback(search, bound);
         try {
           await ev(req, res, 'auth.login', { actor: { type: 'user', user: who.user, name: who.name } }, true);
         } catch {
@@ -2075,8 +2079,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         // The user's API tokens act with the groups of this sign-in.
         await tokens?.refresh(who).catch(() => {});
         auth.setCookie(res, sid);
+        auth.dropState(res);
         res.redirect(303, returnTo);
       } catch (err) {
+        // The state cookie stays: a forged callback must not break the browser's own login.
         console.error(`auth: sign-in failed: ${oneLine(/** @type {Error} */ (err).message)}`);
         await ev(req, res, 'auth.failed', { outcome: 'denied', reason: providerError || 'sign_in_failed' });
         errorPage(req, res, 400, theme.strings[lang(res)]['auth.failed']);

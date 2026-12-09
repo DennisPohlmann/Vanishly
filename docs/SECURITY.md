@@ -57,7 +57,10 @@ second lock next to the link, enforced by the server:
   link, not against the server operator.
 - The login uses OpenID Connect with the authorization code flow, PKCE,
   `state` and `nonce` (`openid-client`), checks the ID token and, with
-  Entra, the tenant. The session cookie is `HttpOnly`, `SameSite=Lax`,
+  Entra, the tenant. The `state` is bound to the browser that started the
+  login: a short-lived cookie (`HttpOnly`, `SameSite=Lax`, `Secure` behind
+  HTTPS, path of the callback only) must match it, so a callback link with
+  someone else's login (login CSRF) is refused. The session cookie is `HttpOnly`, `SameSite=Lax`,
   `Secure` with the `__Host-` prefix behind HTTPS; a cookie on a request
   from another site (`Sec-Fetch-Site`, `Origin`) does not count, against
   CSRF. After a login the browser returns only to `/`, `/s/<id>` or
