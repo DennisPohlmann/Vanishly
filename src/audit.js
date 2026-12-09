@@ -768,6 +768,9 @@ function syslogSender(c, instance) {
 // ------------------------------------------------------------------ the log
 export class AuditError extends Error {}
 
+/** How long one read of the audit stream serves the secrets overviews (ms). */
+const OVERVIEW_MS = 3000;
+
 export class Audit {
   /**
    * @param {AuditConfig} cfg
@@ -795,6 +798,9 @@ export class Audit {
     this.sinceCheckpoint = 0;
     /** Events the secrets overview reads at most (the newest). */
     this.streamMax = 200000;
+    /** The events of the secrets overview, shared by calls for a moment ({@link secrets}). @type {{ gen: number, at: number, events: Promise<any[]> } | null} */
+    this.overview = null;
+    this.secretsGen = 0;
     /** @type {Shipper[]} */ this.shippers = [];
     /** @type {(() => void)[]} */ this.closers = [];
     if (cfg.webhook) {
@@ -920,6 +926,8 @@ export class Audit {
         tx.xAdd(`${this.p}audit`, '*', { e: line }, this.c.redisMaxLen ? { TRIM: { strategy: 'MAXLEN', strategyModifier: '~', threshold: this.c.redisMaxLen } } : undefined);
         tx.set(`${this.p}audit:head:${this.service.instance}`, JSON.stringify({ seq, hash }));
         await tx.exec();
+        // The secrets overview read before this event is out of date.
+        if (/^(secret|receipt)\./.test(ev.type)) this.secretsGen++;
       }
       this.failedAt = 0;
     } catch (err) {
@@ -1032,7 +1040,21 @@ export class Audit {
    * @param {Parameters<typeof secretsOverview>[1]} f
    */
   async secrets(f) {
-    return secretsOverview(await this.streamEvents(), f);
+    // One read of the stream serves all calls for OVERVIEW_MS, until this
+    // process logs a secret event (other replicas' events show after OVERVIEW_MS).
+    let c = this.overview;
+    if (!c || c.gen !== this.secretsGen || Date.now() - c.at > OVERVIEW_MS) {
+      const mine = { gen: this.secretsGen, at: Date.now(), events: this.streamEvents() };
+      c = this.overview = mine;
+      mine.events.catch(() => {
+        if (this.overview === mine) this.overview = null;
+      });
+      // Not kept in memory longer than needed.
+      setTimeout(() => {
+        if (this.overview === mine) this.overview = null;
+      }, OVERVIEW_MS).unref();
+    }
+    return secretsOverview(await c.events, f);
   }
 
   /** Checks the chain of the file (admin view). */

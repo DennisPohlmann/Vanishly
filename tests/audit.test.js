@@ -727,6 +727,18 @@ function memoryStream(lines) {
       await new Promise((ok) => setImmediate(ok));
       return items.filter((m) => num(m.id) <= num(end)).reverse().slice(0, COUNT);
     },
+    async get() {
+      return null;
+    },
+    multi() {
+      /** @type {(() => void)[]} */ const ops = [];
+      const tx = {
+        xAdd: (/** @type {string} */ _k, /** @type {string} */ _id, /** @type {{ e: string }} */ m) => (ops.push(() => void items.push({ id: `${items.length + 1}-0`, message: m })), tx),
+        set: () => tx,
+        exec: async () => ops.forEach((f) => f()),
+      };
+      return tx;
+    },
   };
   return r;
 }
@@ -751,6 +763,27 @@ test('secrets overview: the newest events of a stream longer than the window, no
   assert.equal(list.at(-1).ref, 's1001');
   assert.equal(list.find((/** @type {any} */ x) => x.ref === 's2495').status, 'opened', 'a view after its creation counts');
   assert.ok(!list.some((/** @type {any} */ x) => x.ref === 's0'));
+});
+
+test('secrets overview: concurrent and repeated calls share one read of the stream until a secret event', async () => {
+  const stream = memoryStream(await secretLines(3));
+  const a = new Audit(/** @type {any} */ ({ format: 'plain', redis: true, stdout: false, failClosed: true, instance: 'unit', checkpoint: 0 }), { redis: stream, p: 'x:' });
+  const lists = await Promise.all([a.secrets({}), a.secrets({ limit: 1 }), a.secrets({ status: 'open' })]);
+  assert.equal(stream.reads, 1, 'one read for three concurrent calls');
+  assert.deepEqual(lists.map((l) => l.length), [3, 1, 3]);
+  // Each call gets its own objects: a caller's changes do not reach the next one.
+  lists[0][0].views = ['changed'];
+  assert.deepEqual((await a.secrets({}))[0].views, []);
+  assert.equal(stream.reads, 1, 'a repeated call within the moment reads nothing');
+  // A secret event of this process: the next call reads again and sees it.
+  await a.log({ type: 'secret.created', actor: { type: 'user', user: 'alice@example.com' }, secret: { ref: 'new' }, details: { max_views: 1 } });
+  assert.equal((await a.secrets({}))[0].ref, 'new');
+  assert.equal(stream.reads, 2);
+  // Other events do not drop it.
+  await a.log({ type: 'auth.login', actor: { type: 'user', user: 'alice@example.com' } });
+  await a.secrets({});
+  assert.equal(stream.reads, 2);
+  await a.close();
 });
 
 /** An app with the admin interface, technical users and admin tokens. @param {Record<string, string>} [env] */
