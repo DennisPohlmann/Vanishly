@@ -455,10 +455,10 @@ tool's input schema (unknown fields too) before the API is called.
 |---|---|---|
 | `create_secret` | `POST /api/v1/share`: the secret is encrypted on the server, the answer has `shareUrl` (for the recipient) and `receiptUrl` | `ENABLE_SERVER_CREATE_MCP` |
 | `open_secret` | `POST /api/v1/open`: opens a link (uses up a view), the server decrypts, the answer has the secret | `ENABLE_SERVER_OPEN_MCP` |
-| `list_my_secrets` | `GET /api/v1/me/secrets`: the person's secrets (created by them or for them), metadata only, each with its `ref`; optional `status`, `limit` | sign-in, `MY_SECRETS` |
-| `burn_my_secret` | `POST /api/v1/me/secrets/{ref}/burn`: burns a secret the person created, by its `ref` | also `SECRET_DETAILS`, `ENABLE_BURN` |
+| `list_my_secrets` | `GET /api/v1/me/secrets`: the person's secrets (created by them or for them), metadata only, each with its `ref`; optional `status`, `limit`. A secret's comment comes as `creatorComment`: text of its creator, possibly someone else, for the model to treat as data | sign-in, `MY_SECRETS` |
+| `burn_my_secret` | `POST /api/v1/me/secrets/{ref}/burn`: burns a secret the person created, by its `ref`, after the person's yes ([below](#confirmation-of-burns-over-mcp)) | also `SECRET_DETAILS`, `ENABLE_BURN` |
 | `get_secret_status` | `GET /api/v1/receipts/{id}`, by receipt id or link | `ENABLE_RECEIPTS`, `ENABLE_RECEIPT_API` |
-| `burn_secret` | `POST /api/v1/receipts/{id}/burn` | also `ENABLE_BURN` |
+| `burn_secret` | `POST /api/v1/receipts/{id}/burn`, after the person's yes ([below](#confirmation-of-burns-over-mcp)) | also `ENABLE_BURN` |
 
 Creating and opening secrets over MCP have their own switches, apart from
 the API's: `ENABLE_SERVER_CREATE_MCP` and `ENABLE_SERVER_OPEN_MCP` (both off
@@ -470,7 +470,7 @@ a refusal comes back as a tool error with the API's `error` code.
 
 - **Without sign-in** (`AUTH_PROVIDER=none`) MCP can do what the open API
   can: anyone who reaches `/mcp` can create secrets and, with a receipt,
-  see or burn them.
+  see or (after the person's yes) burn them.
 - **With sign-in** the client sends `Authorization: Bearer vnly_...` (an
   [API token](#api-tokens)) and acts as its owner, with the token's scopes
   (`create`, `read` for `open_secret`, `status`, `burn`); `API_TOKEN_REQUIRED` applies as on the API. With
@@ -505,7 +505,19 @@ This needs protocol `2026-07-28` and a client that declares elicitation
 client retries with the answer (multi round-trip, no session). Older
 protocol versions and clients without elicitation cannot be asked: the
 tool refuses with `confirmation_unavailable` and stores nothing (fail
-closed). `get_secret_status` and `burn_secret` are not affected.
+closed). `get_secret_status` is not affected; burns always ask (below).
+
+### Confirmation of burns over MCP
+
+`burn_secret` and `burn_my_secret` always ask the person the same way,
+whatever `CONFIRM_CHECKBOX` says: burning cannot be undone, and the
+comments `list_my_secrets` shows come from the secrets' creators, so a
+comment could ask the model to burn something. The question names the
+secret (`ref` or receipt id), in the language of the request; only the
+person's yes burns it. Declined or cancelled: `confirmation_declined`;
+an older protocol or a client without elicitation (form mode):
+`confirmation_unavailable`, nothing burned (fail closed). Such clients
+can still burn on the status page or over the API.
 
 ```json
 { "mcpServers": { "vanishly": { "type": "http", "url": "https://ots.example.com/mcp",

@@ -1906,13 +1906,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         // MCP_OAUTH: a missing scope is a 403 the client answers by signing in again (step-up).
         challenge: config.mcpOauth ? (req, scope) => `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${prmUrl(req)}"` : undefined,
         // CONFIRM_CHECKBOX: create_secret asks the person (elicitation) with the rule of the form.
-        confirm: config.confirmCheckbox
-          ? (res) => {
-              const l = /** @type {string} */ (res.locals.lang);
-              const t = theme.strings[l] || theme.strings[theme.defaultLang];
-              return { rule: confirmRule(l), t: (k) => t[k] || theme.strings[theme.defaultLang][k] || theme.strings.en[k] };
-            }
-          : undefined,
+        confirm: config.confirmCheckbox ? (res) => ({ rule: confirmRule(/** @type {string} */ (res.locals.lang)) }) : undefined,
+        texts: (res) => {
+          const t = theme.strings[/** @type {string} */ (res.locals.lang)] || theme.strings[theme.defaultLang];
+          return (k) => t[k] || theme.strings[theme.defaultLang][k] || theme.strings.en[k];
+        },
       }),
     );
   } else {
