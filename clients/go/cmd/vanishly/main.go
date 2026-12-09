@@ -109,6 +109,11 @@ func (g *global) make(base string) (*vanishly.Client, error) {
 	if base == "" {
 		return nil, fmt.Errorf("no server: use --url or VANISHLY_URL")
 	}
+	// The token belongs to the configured server only: a link to another
+	// server (whoever sent it) must never receive it.
+	if g.token != "" && server(base) != server(g.url) {
+		return nil, fmt.Errorf("the link belongs to %s, not to the configured server %s; refusing to send the token there", base, g.url)
+	}
 	c, err := vanishly.New(base, g.token)
 	if err != nil {
 		return nil, err
@@ -117,6 +122,18 @@ func (g *global) make(base string) (*vanishly.Client, error) {
 	c.RunID, c.Comment, c.OnBehalfOf = g.runID, g.comment, g.onBehalf
 	g.client = c
 	return c, nil
+}
+
+// server normalizes a base URL for comparison: scheme and host in lower
+// case, without the default port and the trailing slash.
+func server(base string) string {
+	u, err := url.Parse(strings.TrimSpace(base))
+	if err != nil || u.Host == "" {
+		return "invalid:" + base
+	}
+	scheme, host := strings.ToLower(u.Scheme), strings.ToLower(u.Host)
+	host = strings.TrimSuffix(host, map[string]string{"http": ":80", "https": ":443"}[scheme])
+	return scheme + "://" + host + strings.TrimRight(u.EscapedPath(), "/")
 }
 
 func (g *global) print(v any, text string) {

@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import urlsplit
 
 from . import __version__
 from .client import ApiError, Client, parse_link
@@ -126,6 +127,15 @@ def _base_and_id(ref: str, pattern: re.Pattern, url: str | None):
     raise ValueError(f"not a link or id: {ref}")
 
 
+def _server(base: str | None) -> str:
+    """A base URL for comparison: scheme and host in lower case, without the
+    default port and the trailing slash."""
+    u = urlsplit((base or "").strip())
+    scheme, host = u.scheme.lower(), u.netloc.lower()
+    host = host.removesuffix({"http": ":80", "https": ":443"}.get(scheme, "\0"))
+    return f"{scheme}://{host}{u.path.rstrip('/')}"
+
+
 def _out(args, data, text=None):
     if args.json or text is None:
         print(json.dumps(data, indent=2, ensure_ascii=False) if not isinstance(data, str) else data)
@@ -149,6 +159,11 @@ def run(argv=None) -> int:
             nonlocal client
             if not url:
                 raise ValueError("no server: use --url or VANISHLY_URL")
+            # The token belongs to the configured server only: a link to
+            # another server (whoever sent it) must never receive it.
+            if args.token and _server(url) != _server(args.url):
+                raise ValueError(f"the link belongs to {url}, not to the configured server {args.url}; "
+                                 "refusing to send the token there")
             client = Client(url, args.token, run_id=args.run_id, comment=args.audit_comment, on_behalf_of=args.on_behalf_of)
             return client
 

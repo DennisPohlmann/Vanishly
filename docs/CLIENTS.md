@@ -254,7 +254,7 @@ The Python package (`pip install vanishly`) installs the same `vanishly` command
 | Flag | For | Meaning |
 |---|---|---|
 | `--url URL` | all | the server (`VANISHLY_URL`) |
-| `--token TOKEN` | all | API token `vnly_...` (`VANISHLY_TOKEN`) |
+| `--token TOKEN` | all | API token `vnly_...` (`VANISHLY_TOKEN`); sent only to the `--url` server: a link to another server is refused while a token is set |
 | `--json` | all | prints the whole answer as JSON |
 | `--run-id ID`, `--audit-comment TEXT`, `--on-behalf-of WHO` | all | headers for the audit log |
 | `--secret-file FILE` | `share` | reads the secret from a file |

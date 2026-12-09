@@ -28,5 +28,46 @@ class GlobalFlags(unittest.TestCase):
             self.assertIn(text, out.getvalue())
 
 
+class TokenStaysWithConfiguredServer(unittest.TestCase):
+    """A link to another server never receives the configured token."""
+
+    def test_foreign_link_gets_no_token(self):
+        import contextlib, io, threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from vanishly.cli import run
+        hits = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def _reply(self):
+                hits.append((self.server.server_port, self.headers.get("Authorization")))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"{}")
+            do_GET = do_POST = _reply
+
+            def log_message(self, *a):
+                pass
+
+        servers = [HTTPServer(("127.0.0.1", 0), Handler) for _ in range(2)]
+        for srv in servers:
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            self.addCleanup(srv.server_close)
+            self.addCleanup(srv.shutdown)
+        a, b = (f"http://127.0.0.1:{srv.server_port}" for srv in servers)
+        sid, key = "A" * 22, "A" * 43
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, {"VANISHLY_URL": a, "VANISHLY_TOKEN": "vnly_x"}), \
+                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            for argv in (["open", f"{b}/s/{sid}#{key}"], ["meta", f"{b}/s/{sid}"],
+                         ["status", f"{b}/r/{sid}"], ["burn", f"{b}/r/{sid}"]):
+                self.assertEqual(run(argv), 2, argv)
+            self.assertEqual(hits, [])
+            self.assertIn("not to the configured server", err.getvalue())
+            # The configured server itself (here with a trailing slash) still gets it.
+            self.assertEqual(run(["status", f"{a}/r/{sid}", "--url", a + "/"]), 0)
+        self.assertEqual(hits, [(servers[0].server_port, "Bearer vnly_x")])
+
+
 if __name__ == "__main__":
     unittest.main()
