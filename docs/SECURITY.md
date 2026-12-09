@@ -328,7 +328,9 @@ Optional (`AUDIT_LOG`, `API_TOKENS`, see [CONFIG.md](CONFIG.md#audit-log)).
   another admin token, bound to IP networks and for at most 90 days by
   default, and every call needs a comment. Set
   `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false` (or `API_ADMIN_TOKENS=false`) to
-  keep admin tokens in the hands of signed-in admins. The admin interface
+  keep admin tokens in the hands of signed-in admins; then an admin token
+  also cannot create or promote a local admin account or set an admin's
+  password (`admin_scope_not_allowed`, logged as `api.scope_denied`). The admin interface
   shows secrets' metadata only, never content or keys; with `ADMIN_BURN`
   (default on) an admin can burn a secret that is not opened yet (it never
   sees its content), logged as `secret.burned` with reason `admin`.

@@ -415,7 +415,7 @@ config:
   API_ADMIN_TOKEN_REQUIRE_IP: ""
   # Longest lifetime of an admin token (90d).
   API_ADMIN_TOKEN_MAX_EXPIRY: ""
-  # An admin token may issue further admin tokens (true).
+  # An admin token may issue further admin tokens and create or promote local admins (true).
   API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: ""
   # Comment (X-Audit-Comment) on every admin API call with a token: required or optional (required).
   API_ADMIN_COMMENT: ""

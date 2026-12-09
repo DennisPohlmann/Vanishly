@@ -248,6 +248,36 @@ test('admin API: users, last admin, self, disabled and new passwords end session
   assert.match(all, /"auth.failed"/);
 });
 
+test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no promotion, no admin password resets', opts, async () => {
+  const { base, call, login, users } = await startApp({ API_TOKENS: 'true', API_TOKEN_ADMIN_POLICY: 'true', API_ADMIN_TOKENS: 'true', API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: 'false', ADMIN_GROUPS: 'ops-admins' });
+  const admin = (await login(ADMIN, PW)).cookie;
+  assert.equal((await call('/api/v1/admin/service-accounts', { cookie: admin, body: { name: 'ops' } })).status, 201);
+  const adm = (await call('/api/v1/admin/service-accounts/ops/tokens', { cookie: admin, body: { name: 'adm', scopes: ['admin'], ips: ['127.0.0.1/32'], expires: '30d' } })).data.token;
+  /** @param {string} path @param {any} body */
+  const byToken = async (path, body) => {
+    const res = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adm}`, 'X-Audit-Comment': 'probe' }, body: JSON.stringify(body) });
+    return { status: res.status, data: await res.json() };
+  };
+  const denied = (/** @type {any} */ r) => assert.deepEqual([r.status, r.data.error], [403, 'admin_scope_not_allowed']);
+  denied(await byToken('/api/v1/admin/users', { user: 'mallory@example.com', password: 'mallorys-password-1', role: 'admin' }));
+  denied(await byToken('/api/v1/admin/users', { user: 'mallory@example.com', password: 'mallorys-password-1', groups: ['ops-admins'] }));
+  assert.equal(await users.get('mallory@example.com'), null);
+  // Ordinary users: still fine; making one an admin is not.
+  assert.equal((await byToken('/api/v1/admin/users', { user: 'dave@example.com', password: 'daves-password-12' })).status, 201);
+  denied(await byToken('/api/v1/admin/users/dave@example.com', { role: 'admin' }));
+  denied(await byToken('/api/v1/admin/users/dave@example.com', { groups: ['ops-admins'] }));
+  assert.equal((await byToken('/api/v1/admin/users/dave@example.com', { name: 'Dave' })).status, 200);
+  assert.equal((await users.get('dave@example.com'))?.role, 'user');
+  // Passwords: a user's yes, an admin's no.
+  assert.equal((await byToken('/api/v1/admin/users/dave@example.com/password', { password: 'daves-new-password' })).status, 200);
+  denied(await byToken(`/api/v1/admin/users/${ADMIN}/password`, { password: 'taken-over-password' }));
+  assert.equal((await login(ADMIN, PW)).status, 303, 'the admin password is unchanged');
+  const audit = await call('/api/v1/admin/audit?type=api.scope_denied', { cookie: admin });
+  assert.ok(audit.data.events.some((/** @type {any} */ e) => e.reason === 'admin_issues_admin'));
+  // A signed-in admin still may.
+  assert.equal((await call('/api/v1/admin/users/dave@example.com', { cookie: admin, body: { role: 'admin' } })).status, 200);
+});
+
 test('own password: current one needed, other sessions end, this one goes on; groups open secrets', opts, async () => {
   const { form, login, call, users } = await startApp({ RECIPIENT_GROUPS: 'Finance=finance' });
   await users.create({ user: 'dave@example.com', password: 'daves-password-123', groups: ['finance'] });

@@ -1514,6 +1514,28 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return done;
   };
 
+  /**
+   * API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: an admin token may not make a
+   * local account an admin (role, ADMIN_USERS, ADMIN_GROUPS) or set an
+   * admin's password, else it could sign in as that admin and mint admin tokens.
+   * @param {import('express').Request} req @param {import('express').Response} res
+   * @param {{ token: boolean }} admin @param {import('./users.js').LocalUser | null} before @param {import('./users.js').LocalUser} after
+   */
+  const noAdminByToken = async (req, res, admin, before, after) => {
+    if (!admin.token || tokens?.c.adminTokens.canIssueAdmin || !users) return;
+    const isAdmin = (/** @type {import('./users.js').LocalUser} */ u) => Boolean(auth?.isAdmin(/** @type {any} */ (users).identity(u)));
+    // before === after: a password reset, refused for any admin; else only a new admin.
+    if (!isAdmin(after) || (before !== after && before && isAdmin(before))) return;
+    await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: 'admin_issues_admin', details: { scope: ADMIN_SCOPE, user: after.user } });
+    throw new ApiError(403, 'admin_scope_not_allowed', 'An admin token may not create or promote admins or set their passwords (API_ADMIN_TOKEN_CAN_ISSUE_ADMIN)');
+  };
+  /** The account as it would be with these fields. @param {any} b @param {import('./users.js').LocalUser} u */
+  const withFields = (b, u) => ({
+    ...u,
+    role: b.role === 'admin' || b.role === 'user' ? b.role : u.role,
+    groups: Array.isArray(b.groups) ? b.groups.map((/** @type {unknown} */ g) => String(g).trim()) : u.groups,
+  });
+
   api.get('/v1/admin/users', limit('read'), async (req, res) => {
     if (!usersOn || !users) throw disabled();
     const admin = await adminActor(req, res);
@@ -1523,9 +1545,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   api.post('/v1/admin/users', limit('create'), async (req, res) => {
     if (!usersOn || !users) throw disabled();
-    await adminActor(req, res);
+    const admin = await adminActor(req, res);
     auditReady();
-    const r = await users.create(req.body || {});
+    const b = req.body || {};
+    const user = typeof b.user === 'string' ? b.user.trim().toLowerCase() : '';
+    await noAdminByToken(req, res, admin, null, withFields(b, /** @type {any} */ ({ user, name: user, role: 'user', groups: [] })));
+    const r = await users.create(b);
     if ('error' in r) throw usersError(r);
     await ev(req, res, 'admin.user_created', { details: { user: r.user.user, new: Users.view(r.user) }, comment: commentOf(req, req.body) }, true);
     res.status(201).json({ user: Users.view(r.user) });
@@ -1538,6 +1563,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const b = req.body || {};
     const target = await localUserOf(req);
     if (target.user === admin.user && (b.disabled === true || b.role === 'user')) throw new ApiError(409, 'self', 'You cannot disable or demote yourself');
+    await noAdminByToken(req, res, admin, target, withFields(b, target));
     const r = await users.update(target.user, b);
     if ('error' in r) throw usersError(r);
     const toggled = r.old.disabled !== r.new.disabled;
@@ -1551,9 +1577,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   api.post('/v1/admin/users/:user/password', limit('create'), async (req, res) => {
     if (!usersOn || !users) throw disabled();
-    await adminActor(req, res);
+    const admin = await adminActor(req, res);
     auditReady();
     const target = await localUserOf(req);
+    await noAdminByToken(req, res, admin, target, target);
     const r = await users.setPassword(target.user, req.body?.password);
     if ('error' in r) throw usersError(r);
     await ev(req, res, 'admin.user_password_reset', { details: { user: target.user }, comment: commentOf(req, req.body) }, true);

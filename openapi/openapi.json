@@ -4784,7 +4784,7 @@
             }
           },
           "403": {
-            "description": "`not_admin` (session), `insufficient_scope` (a token without `admin`, or a personal token), `ip_not_allowed`; `ip_denied`: this client IP may not use the admin area (ADMIN_ALLOWED_IPS / ADMIN_DENIED_IPS)",
+            "description": "`not_admin` (session), `insufficient_scope` (a token without `admin`, or a personal token), `ip_not_allowed`; `ip_denied`: this client IP may not use the admin area (ADMIN_ALLOWED_IPS / ADMIN_DENIED_IPS); `admin_scope_not_allowed`: an admin token may not create an admin (role `admin` or a group in ADMIN_GROUPS) with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false",
             "content": {
               "application/json": {
                 "schema": {
@@ -4981,7 +4981,7 @@
             }
           },
           "403": {
-            "description": "`not_admin` (session), `insufficient_scope` (a token without `admin`, or a personal token), `ip_not_allowed`; `ip_denied`: this client IP may not use the admin area (ADMIN_ALLOWED_IPS / ADMIN_DENIED_IPS)",
+            "description": "`not_admin` (session), `insufficient_scope` (a token without `admin`, or a personal token), `ip_not_allowed`; `ip_denied`: this client IP may not use the admin area (ADMIN_ALLOWED_IPS / ADMIN_DENIED_IPS); `admin_scope_not_allowed`: an admin token may not make the user an admin (role `admin` or a group in ADMIN_GROUPS) with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false",
             "content": {
               "application/json": {
                 "schema": {
@@ -5134,7 +5134,7 @@
             }
           },
           "403": {
-            "description": "`not_admin` (session), `insufficient_scope` (a token without `admin`, or a personal token), `ip_not_allowed`; `ip_denied`: this client IP may not use the admin area (ADMIN_ALLOWED_IPS / ADMIN_DENIED_IPS)",
+            "description": "`not_admin` (session), `insufficient_scope` (a token without `admin`, or a personal token), `ip_not_allowed`; `ip_denied`: this client IP may not use the admin area (ADMIN_ALLOWED_IPS / ADMIN_DENIED_IPS); `admin_scope_not_allowed`: an admin token may not set an admin's password with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false",
             "content": {
               "application/json": {
                 "schema": {

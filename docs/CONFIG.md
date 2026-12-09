@@ -314,7 +314,7 @@ Need sign-in. See [API tokens](#api-tokens) below.
 | `API_ADMIN_TOKENS` | `true` (with admins) | The scope `admin` for technical users' tokens: every admin function over the API. Only a signed-in admin can give it. Needs `API_SERVICE_ACCOUNTS`, admins and `ADMIN_UI`: unset it is off without them, an explicit `true` is an error |
 | `API_ADMIN_TOKEN_REQUIRE_IP` | `true` | Admin tokens must name the IP networks they work from |
 | `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`d`, `w`, `mo`, `y`; [durations](#durations)) |
-| `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens (`false`: only a signed-in admin) |
+| `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens and, with `AUTH_PROVIDER=local`, create or promote admin accounts and set their passwords (`false`: only a signed-in admin) |
 | `API_ADMIN_COMMENT` | `required` | Every admin API call with a token needs `X-Audit-Comment` (`optional`: not) |
 
 The container sets `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000` and
@@ -877,7 +877,9 @@ signed-in admin issues a technical user a token with the scope `admin`
 (bound to networks, at most 90 days by default). It can do every admin
 function over the API, each call with `X-Audit-Comment`, and by default
 issue further admin tokens (`API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`: it
-cannot). Personal tokens never get `admin`.
+cannot, and with local accounts it can neither create or promote an admin
+nor set an admin's password, which would be a way to sign in as one).
+Personal tokens never get `admin`.
 
 **Burning as admin** (`ADMIN_BURN`): the Secrets tab shows "Burn" for every
 secret that is not opened, expired or burned yet; after a confirmation the
