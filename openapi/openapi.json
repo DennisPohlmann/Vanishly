@@ -5720,6 +5720,25 @@
             },
             "description": "STATUS_ACCESS=signed-in: the responsible people and groups"
           },
+          "recipientNames": {
+            "type": "object",
+            "properties": {
+              "users": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "group names"
+              }
+            },
+            "description": "STATUS_ACCESS=signed-in: the recipients (addresses and groups) by name; empty otherwise and for receipts from before this field (recipients keeps the count)"
+          },
           "mayBurn": {
             "type": "boolean",
             "description": "Whether the caller may burn it (STATUS_ACCESS=signed-in: the creator and the responsible people; an API token also needs the scope `burn`)"

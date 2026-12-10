@@ -75,8 +75,8 @@ contains the key too, so it can show the share link again. With
 `STATUS_ACCESS=signed-in` (the default with sign-in) the page asks for a
 sign-in and shows the status only to you (the creator), the responsible
 people and those who opened the secret; only you and the responsible
-people may burn it. It then also shows who created it and who is
-responsible, and to you and the responsible people the name and address
+people may burn it. It then also shows who created it, who is
+responsible and the recipients by name, and to you and the responsible people the name and address
 of each person who opened it (`RECEIPT_SHOW_VIEWER`). Details: [CONFIG.md](CONFIG.md#status-page).
 
 ## Receipt states

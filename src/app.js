@@ -689,17 +689,24 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', mode: config.responsible, code: 'responsible', what: 'responsible person', required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
   /**
    * What the receipt keeps for the status page (STATUS_ACCESS=signed-in):
-   * the creator, the responsible people and their names to show.
-   * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[] }} resp
+   * the creator, the responsible people, the recipients and their names to show.
+   * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[] }} resp @param {{ ids: string[], users: string[], groups: string[] }} rcp
    */
-  const statusOf = async (res, resp) => {
+  const statusOf = async (res, resp, rcp) => {
     const user = userOf(res);
     const creator = user?.user && !user.app ? auth?.hash('u', user.user) || '' : '';
     const show = config.statusAccess === 'signed-in';
     return {
       creator,
       responsible: resp.ids,
-      who: show && (creator || resp.ids.length) ? { creator: creator ? { name: user?.name || '', user: user?.mail || user?.user || '' } : null, responsible: { users: resp.users, groups: (await showGroups([{ recipients: resp.groups }]))[0].recipients } } : null,
+      who:
+        show && (creator || resp.ids.length || rcp.ids.length)
+          ? {
+              creator: creator ? { name: user?.name || '', user: user?.mail || user?.user || '' } : null,
+              responsible: { users: resp.users, groups: (await showGroups([{ recipients: resp.groups }]))[0].recipients },
+              recipients: { users: rcp.users, groups: (await showGroups([{ recipients: rcp.groups }]))[0].recipients },
+            }
+          : null,
     };
   };
 
@@ -975,7 +982,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ttl,
       views,
       to,
-      { ...(await statusOf(res, resp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' },
+      { ...(await statusOf(res, resp, rcp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' },
     );
     await createdLogged(req, res, s, {
       recipients: people(rcp),
@@ -1025,7 +1032,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
     const { ttl, views } = options(b);
     const { key, payload } = await encryptSecret(b.secret, pass);
-    const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' });
+    const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp, rcp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' });
     await createdLogged(req, res, s, {
       recipients: people(rcp),
       responsible: people(resp),
@@ -1143,9 +1150,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       viewedBy: config.features.viewLog ? r.viewers.map((n) => (f?.name && n) || null) : [],
       // And the address of each signed-in viewer.
       viewedByUser: config.features.viewLog ? r.viewerUsers.map((u) => (f?.email && u) || null) : [],
-      // STATUS_ACCESS=signed-in: who created it and who is responsible.
+      // STATUS_ACCESS=signed-in: who created it, who is responsible and who gets it.
       creator: signedIn ? r.who?.creator || null : null,
       responsible: signedIn && r.who ? r.who.responsible : { users: [], groups: [] },
+      // And the recipients by name (receipts from before keep only the count).
+      recipientNames: signedIn && r.who?.recipients ? r.who.recipients : { users: [], groups: [] },
       // A token also needs the scope "burn".
       mayBurn: config.features.burn && may.burn && (userOf(res)?.token?.scopes.includes('burn') ?? true),
       ...(config.comment.mode !== 'off' && r.comment ? { comment: r.comment } : {}),

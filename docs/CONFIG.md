@@ -704,7 +704,8 @@ page asks for a sign-in and shows the status only to:
 | anybody else | no (`403 not_allowed`) | no |
 | not signed in | no (`401 login_required`, the page shows "Sign in") | no |
 
-The page then also shows who created it and who is responsible. Only the
+The page then also shows who created it, who is responsible and the
+recipients (addresses and groups) by name. Only the
 creator and the responsible people also see who opened it, with the fields
 of `RECEIPT_SHOW_VIEWER` (default: name and address), as a history; those
 who opened it see only the times. From where (IP address) and with what

@@ -747,7 +747,8 @@ async function initReceipt() {
     for (const el of document.querySelectorAll('.r-views-row')) /** @type {HTMLElement} */ (el).hidden = data.maxViews === 1;
     $('r-pass').textContent = data.passphrase ? t('receipt.yes') : t('receipt.no');
     for (const el of document.querySelectorAll('.r-recipients-row')) /** @type {HTMLElement} */ (el).hidden = !data.recipients;
-    if ($('r-recipients')) $('r-recipients').textContent = String(data.recipients || 0);
+    const names = [...(data.recipientNames?.users || []), ...(data.recipientNames?.groups || [])];
+    if ($('r-recipients')) $('r-recipients').textContent = String(data.recipients || 0) + (names.length ? ` · ${names.join(', ')}` : '');
     for (const el of document.querySelectorAll('.r-comment-row')) /** @type {HTMLElement} */ (el).hidden = !data.comment;
     if ($('r-comment')) $('r-comment').textContent = data.comment || '';
     const log = $('r-log');

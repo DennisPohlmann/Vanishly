@@ -750,7 +750,7 @@ test('STATUS_ACCESS=signed-in: creator, responsible and openers see the status; 
   const bob = (await login(BOB)).cookie;
   const carol = (await login({ ...CAROL, groups: [HR] })).cookie; // in Finance, responsible through the group
   const dave = (await login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com' })).cookie;
-  const c = await create(call, alice, { recipients: ['bob@example.com'], responsibleGroups: [HR], views: 2 });
+  const c = await create(call, alice, { recipients: ['bob@example.com'], recipientGroups: [HR], responsibleGroups: [HR], views: 2 });
   assert.equal(c.status, 201);
   const rid = c.data.receiptId;
   // Nobody signed in: 401; somebody else: 403.
@@ -762,6 +762,7 @@ test('STATUS_ACCESS=signed-in: creator, responsible and openers see the status; 
   assert.equal(ra.status, 200);
   assert.deepEqual(ra.data.creator, { name: 'Alice Example', user: 'alice@example.com' });
   assert.deepEqual(ra.data.responsible, { users: [], groups: ['Finance'] });
+  assert.deepEqual([ra.data.recipients, ra.data.recipientNames], [2, { users: ['bob@example.com'], groups: ['Finance'] }]);
   assert.equal(ra.data.mayBurn, true);
   assert.equal((await call(`/api/v1/receipts/${rid}`, { cookie: carol })).data.mayBurn, true);
   // Bob opens it: now he sees the status, but no names (only creator and responsible) and may not burn.
@@ -783,10 +784,10 @@ test('STATUS_ACCESS=signed-in: creator, responsible and openers see the status; 
 test('STATUS_ACCESS: link keeps the old behaviour; anonymous secrets keep link access under signed-in', opts, async () => {
   const link = await startApp({ STATUS_ACCESS: 'link' });
   const a = (await link.login(ALICE)).cookie;
-  const c = await create(link.call, a);
+  const c = await create(link.call, a, { recipients: ['bob@example.com'] });
   const r = await link.call(`/api/v1/receipts/${c.data.receiptId}`);
   assert.equal(r.status, 200);
-  assert.deepEqual([r.data.creator, r.data.responsible], [null, { users: [], groups: [] }]);
+  assert.deepEqual([r.data.creator, r.data.responsible, r.data.recipientNames], [null, { users: [], groups: [] }, { users: [], groups: [] }]);
   assert.equal((await link.call(`/api/v1/receipts/${c.data.receiptId}/burn`, { body: {} })).status, 200);
   const anyone = await startApp({ AUTH_CREATE: 'anyone' });
   const anon = await anyone.call('/api/v1/share', { body: { secret: 'x' } });
