@@ -525,6 +525,8 @@ test('UPN and mail both work as recipient; RECIPIENTS_DIRECTORY_ONLY refuses unk
   const byMail = await create(call, alice, { recipients: ['bob.example@example.com'] });
   assert.equal(byUpn.status, 201);
   assert.equal(byMail.status, 201);
+  // One person, two directory addresses: the receipt counts one recipient.
+  assert.equal((await call(`/api/v1/receipts/${byUpn.data.receiptId}`, { cookie: alice })).data.recipients, 1);
   // Bob signs in once without a mail in Graph: the mail entered still matches (its UPN was stored too).
   delete mock.mail[BOB.oid];
   const bob = (await login(BOB)).cookie;

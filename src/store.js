@@ -6,7 +6,7 @@
 //               to = the hashed recipients (src/auth.js), space-separated
 //   r:<rid>     hash  sid created expires maxViews viewsLeft state pass burned [rc] [cm]
 //               the creator's receipt; kept RECEIPT_KEEP seconds longer;
-//               rc = number of recipients; cm = the comment (AUDIT_COMMENT)
+//               rc = number of recipients (people and groups chosen); cm = the comment (AUDIT_COMMENT)
 //   r:<rid>:v   list  times of the views (no IPs, no user agents); with
 //               RECEIPT_SHOW_VIEWER "time<TAB>name<TAB>address" of the signed-in viewer
 //   rl:<bucket>:<ip-hmac>  counter for the rate limits
@@ -161,9 +161,10 @@ export class Store {
    * @param {number} ttl seconds
    * @param {number} views
    * @param {string[]} [to] hashed recipients; empty = anyone with the link
-   * @param {{ creator?: string, responsible?: string[], who?: any, comment?: string }} [status] for the status page
+   * @param {{ creator?: string, responsible?: string[], who?: any, recipients?: number, comment?: string }} [status] for the status page
    *   (STATUS_ACCESS=signed-in): the creator's hash, the hashed responsible people and groups, and
-   *   names to show (creator, responsible), kept only with the receipt; the comment (AUDIT_COMMENT)
+   *   names to show (creator, responsible), kept only with the receipt; the number of people and
+   *   groups chosen (default: to.length); the comment (AUDIT_COMMENT)
    */
   async create(payload, ttl, views, to = [], status = {}) {
     const id = newId();
@@ -198,7 +199,7 @@ export class Store {
         viewsLeft: String(views),
         state: 'new',
         pass: String(pass),
-        ...(to.length ? { rc: String(to.length) } : {}),
+        ...((status.recipients ?? to.length) > 0 ? { rc: String(status.recipients ?? to.length) } : {}),
         ...(status.creator ? { cr: status.creator } : {}),
         ...(status.responsible?.length ? { rs: status.responsible.join(' ') } : {}),
         ...(status.who ? { who: JSON.stringify(status.who) } : {}),

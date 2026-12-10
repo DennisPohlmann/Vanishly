@@ -676,7 +676,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ids.add(auth.hash('g', auth.c.provider === 'entra' ? g.toLowerCase() : g));
       groupNames.push(auth.c.groups.list.find((x) => x.id === g)?.name || g);
     }
-    return { ids: [...ids], users: names, groups: groupNames };
+    return { ids: [...ids], users: [...new Set(names)], groups: [...new Set(groupNames)] };
   };
   /** "recipients" (addresses) and "recipientGroups": who may open it. @param {any} b @param {import('express').Response} res */
   const recipientsOf = (b, res) =>
@@ -975,7 +975,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ttl,
       views,
       to,
-      { ...(await statusOf(res, resp)), comment: config.comment.mode !== 'off' ? comment : '' },
+      { ...(await statusOf(res, resp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' },
     );
     await createdLogged(req, res, s, {
       recipients: people(rcp),
@@ -1025,7 +1025,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
     const { ttl, views } = options(b);
     const { key, payload } = await encryptSecret(b.secret, pass);
-    const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp)), comment: config.comment.mode !== 'off' ? comment : '' });
+    const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' });
     await createdLogged(req, res, s, {
       recipients: people(rcp),
       responsible: people(resp),
