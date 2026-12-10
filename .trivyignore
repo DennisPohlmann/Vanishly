@@ -4,3 +4,7 @@
 #
 #   # libfoo in the base image, not reachable from Vanishly; Debian fix pending
 #   CVE-2026-12345 exp:2026-12-31
+
+# busybox httpd in the upstream redis:8-alpine image (Compose examples), not
+# used by Redis or Vanishly; fixed in Alpine (1.37.0-r31), image rebuild pending
+CVE-2026-140044 exp:2026-12-31
