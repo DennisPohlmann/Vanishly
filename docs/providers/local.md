@@ -48,7 +48,7 @@ the users have no expiry. `/admin` warns when Redis has no persistence.
 ## Users
 
 On `/admin` → **Users** (admins only; the API is `/api/v1/admin/users`,
-see `/api/docs`): create (e-mail address, display name, role `user` or
+see `/api`): create (e-mail address, display name, role `user` or
 `admin`, groups, password), change name, role and groups, disable and
 enable, reset the password, delete.
 

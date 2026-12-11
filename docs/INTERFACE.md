@@ -4,7 +4,7 @@
 
 The contract is [openapi/openapi.json](../openapi/openapi.json) (OpenAPI
 3.1); a running instance serves it at `/api/openapi.json` and as an API
-reference ([Scalar](https://github.com/scalar/scalar)) at `/api/docs`. All endpoints are below `/api`, take and return JSON and are
+reference ([Scalar](https://github.com/scalar/scalar)) at `/api` (for a browser; API clients get the JSON index there). All endpoints are below `/api`, take and return JSON and are
 rate-limited per client IP (`429` with `Retry-After`). Without sign-in
 (`AUTH_PROVIDER=none`, the default) they need no authentication: the link
 is the permission. With sign-in, creating may need a signed-in user, and a
@@ -23,7 +23,7 @@ and `rule` give the rule of the form's checkbox in the language of the request:
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api`, `GET /api/v1` | index: name, version, `api: "v1"`, docs and OpenAPI links and the endpoints switched on; a browser goes to `/api/docs` |
+| `GET /api`, `GET /api/v1` | index: name, version, `api: "v1"`, docs and OpenAPI links and the endpoints switched on; a browser gets the API reference on `/api` and is sent there from `/api/v1` |
 | `GET /api/v1/config` | limits and options of this server (`ENABLE_CONFIG_API`) |
 | `POST /api/v1/secrets` | store a secret encrypted by the client |
 | `POST /api/v1/share` | encrypt on the server and store (for scripts; off by default, `ENABLE_SERVER_CREATE_API`) |

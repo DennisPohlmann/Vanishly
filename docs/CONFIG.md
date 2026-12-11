@@ -123,7 +123,7 @@ tools); the old names now stop the start. When you upgrade and scripts use
 | `ENABLE_API` | No public API: every API endpoint and `/api/openapi.json` answer 404, except the calls of this server's own pages; also switches off `ENABLE_API_DOCS`, `ENABLE_SERVER_CREATE_API`, `ENABLE_SERVER_OPEN_API`, `ENABLE_MCP` and the footer link ([details](#api-access)) |
 | `ENABLE_MCP` | The MCP server at `/mcp` (on by default, off with `ENABLE_API=false`); `false`: it answers 404, the API stays. `ENABLE_MCP=true` with `ENABLE_API=false` stops the start. Its tools `create_secret` and `open_secret` need `ENABLE_SERVER_CREATE_MCP` / `ENABLE_SERVER_OPEN_MCP`; without them it lists, shows and burns secrets only ([details](#mcp-server)) |
 | `MCP_OAUTH` | No browser sign-in for MCP clients: they need an API token made by hand, and `/mcp` works without one as far as the API does. On by default with sign-in, `API_TOKENS=true` and MCP; `MCP_OAUTH=true` without them stops the start ([details](#sign-in-of-mcp-clients-mcp_oauth)) |
-| `ENABLE_API_DOCS` | No API reference page at `/api/docs` (up to version 3 also `API_DOCS`, which now stops the start) |
+| `ENABLE_API_DOCS` | No API reference page at `/api` (browsers then get the JSON index there; up to version 3 also `API_DOCS`, which now stops the start) |
 | `ENABLE_API_LINK` | No "API" link in the footer; the API itself stays |
 | `ENABLE_SERVER_CREATE_API` | **Off by default.** `true`: `POST /api/v1/share` (the server encrypts, for scripts that cannot, e.g. curl); off it answers 404. The [clients](CLIENTS.md) encrypt themselves and do not need it |
 | `ENABLE_SERVER_OPEN_API` | **Off by default.** `true`: `POST /api/v1/open` (the server opens a link with its key and passphrase); off it answers 404. The clients decrypt themselves |
@@ -154,15 +154,15 @@ tools); the old names now stop the start. When you upgrade and scripts use
 `/api/v1/share`, `/api/v1/open` and `/mcp`. A switched-off
 endpoint answers `404 {"error": "endpoint_disabled", ...}` (a wrong path:
 `not_found`); the answer does not name the variable. The served
-`/api/openapi.json`, the API reference (`/api/docs`) and the index (`/api`)
+`/api/openapi.json`, the API reference and the index (both `/api`)
 list only the endpoints that are on. Endpoints the web pages need are, when
 switched off, still answered for this server's own pages (the browser's
 `Sec-Fetch-Site` header; a guard against casual use, no access control).
 
 | Endpoint | Switch | Off |
 |---|---|---|
-| `GET /api`, `GET /api/v1` | `ENABLE_API_INDEX` | 404 |
-| `GET /api/openapi.json`, `/api/docs` | `ENABLE_API_DOCS` (docs page), `ENABLE_API` (everything) | 404 |
+| `GET /api`, `GET /api/v1` | `ENABLE_API_INDEX` (JSON index; a browser still gets the API reference on `/api`) | 404 |
+| `GET /api/openapi.json`, `/api` (browser) | `ENABLE_API_DOCS` (docs page), `ENABLE_API` (everything) | 404 |
 | `GET /api/v1/config` | `ENABLE_CONFIG_API` | 404 |
 | `POST /api/v1/secrets` | `ENABLE_CREATE_API` | 404 for scripts, the form keeps working |
 | `POST /api/v1/share` | `ENABLE_SERVER_CREATE_API` (off by default) | 404 |

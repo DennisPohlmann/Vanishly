@@ -411,7 +411,7 @@ those points are listed once as **Operator**. Status words as in the
 
 | Recommendation | Status | How |
 |---|---|---|
-| 1.1.1-1.1.8 Documentation | Pass | one OpenAPI 3.1 document ([openapi.json](../openapi/openapi.json)) for every endpoint, method, parameter, model, error and rate limit, linted in CI; served reduced to the switched-on endpoints at `/api/openapi.json` and `/api/docs`; [INTERFACE.md](INTERFACE.md#rest-api) |
+| 1.1.1-1.1.8 Documentation | Pass | one OpenAPI 3.1 document ([openapi.json](../openapi/openapi.json)) for every endpoint, method, parameter, model, error and rate limit, linted in CI; served reduced to the switched-on endpoints at `/api/openapi.json` and `/api`; [INTERFACE.md](INTERFACE.md#rest-api) |
 | 1.1.5 Automation-friendly format | Pass | OpenAPI; a contract test checks the answers of the main endpoints against their schemas (`tests/api.test.js`) |
 | 1.1.9, 3.2.4 Communicate changes | Pass | `CHANGELOG.md` and the GitHub release notes for every release |
 | 1.2.1-1.2.5, 2.1.1-2.1.5 Roles and access | Pass | see the table above; RBAC (admins, groups) plus per-token scopes; the recipient check (`mayOpen`) runs before the passphrase check and the view count |

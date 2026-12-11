@@ -10,7 +10,7 @@
 | `/downloads` | The command line clients for every platform, with their checksums and how to check the signature (`ENABLE_DOWNLOADS`, [CLIENTS.md](CLIENTS.md)); linked in the footer when the server has binaries; links to `/docs/clients` at the bottom |
 | `/docs` | The user documentation, linked as "Docs" in the footer: creating, sharing and opening a secret, passphrase, status page and its states, and, only where the server has them, sign-in and recipients, "My secrets" and API tokens. Served by the app in every language, without external links (works air-gapped); `ENABLE_DOCS=false` switches it off, `DOCS_URL` points the link to your own documentation |
 | `/docs/clients` | How to use the command line client (with this server's address filled in) and the client libraries; the link to `/downloads` only when the server offers binaries |
-| `/api/docs` | API documentation (Scalar API reference) |
+| `/api` | API documentation (Scalar API reference) in a browser; the JSON index for API clients |
 | `/api/openapi.json` | OpenAPI 3.1 document |
 | `/healthz` | `ok` (200) when Redis answers and accepts writes, otherwise 503 |
 | `/auth/login`, `/auth/logout`, `/auth/logged-out` | Sign in and out; `/auth/logged-out` is where the provider returns after a sign-out (only with `AUTH_PROVIDER`). With `AUTH_PROVIDER=local` `/auth/login` is a form for e-mail address and password |

@@ -49,7 +49,7 @@ Vanishly runs as a small Node.js container next to Redis.
   The server offers the binaries on `/downloads` with five checksums each,
   signed in the GitHub release (Sigstore, artifact attestations, reproducible
   builds); it can recommend or require a minimum client version.
-- **OpenAPI 3.1 API** (`/api/openapi.json`, API reference at `/api/docs`,
+- **OpenAPI 3.1 API** (`/api/openapi.json`, API reference at `/api`,
   linked in the footer). For `curl` alone, `POST /api/v1/share` and
   `POST /api/v1/open` encrypt and open on the server; they are off by
   default (`ENABLE_SERVER_CREATE_API`, `ENABLE_SERVER_OPEN_API`). Every endpoint can be
@@ -147,7 +147,7 @@ How a secret is protected, step by step and with its limits:
 
 <img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/aurora-desktop-dark.png" alt="Aurora, dark" width="420"> <img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/aurora-mobile-light.png" alt="Aurora on a phone, light" width="200"> <img src="https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/aurora-mobile-dark.png" alt="Aurora on a phone, dark" width="200">
 
-**API documentation (`/api/docs`)**
+**API documentation (`/api`)**
 
 ![API docs](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-api-docs.png)
 

@@ -56,7 +56,7 @@
         ],
         "operationId": "apiIndex",
         "summary": "API index",
-        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) is sent to /api/docs when the docs are on. ENABLE_API_INDEX=false: 404.",
+        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) gets the API reference page instead when the docs are on (ENABLE_API_DOCS), also with ENABLE_API_INDEX=false; the JSON index then answers 404.",
         "responses": {
           "200": {
             "description": "The index",
@@ -65,11 +65,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/ApiIndex"
                 }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "The API reference page (browser, docs on)"
+                }
               }
             }
-          },
-          "302": {
-            "description": "Browser: to /api/docs"
           }
         }
       }
@@ -81,7 +84,7 @@
         ],
         "operationId": "apiIndexV1",
         "summary": "API index",
-        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) is sent to /api/docs when the docs are on. ENABLE_API_INDEX=false: 404.",
+        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) is sent to /api when the docs are on. ENABLE_API_INDEX=false: 404.",
         "responses": {
           "200": {
             "description": "The index",
@@ -94,7 +97,7 @@
             }
           },
           "302": {
-            "description": "Browser: to /api/docs"
+            "description": "Browser on /api/v1: to /api"
           }
         }
       }

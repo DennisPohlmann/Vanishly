@@ -212,10 +212,12 @@ test('headers, health, OpenAPI document, static files', opts, async () => {
   for (const p of ['/v1/secrets', '/v1/share', '/v1/secrets/{id}', '/v1/secrets/{id}/reveal', '/v1/receipts/{id}', '/v1/receipts/{id}/burn', '/v1/config']) {
     assert.ok(spec.paths[p], p);
   }
-  const docs = await fetch(`${base}/api/docs`);
+  const docs = await fetch(`${base}/api`, { headers: { Accept: 'text/html' } });
   assert.equal(docs.status, 200);
+  assert.match(await docs.text(), /\/api\/assets\/scalar\.js/);
   assert.match(docs.headers.get('content-security-policy') ?? '', /script-src 'self';/);
-  const scalar = await fetch(`${base}/api/docs/assets/scalar.js`);
+  assert.equal((await fetch(`${base}/api/docs`, { headers: { Accept: 'text/html' } })).status, 404); // old path is gone
+  const scalar = await fetch(`${base}/api/assets/scalar.js`);
   assert.equal(scalar.status, 200);
   // No URL in the bundle points to the font host (compared as host name).
   const hosts = new Set([...(await scalar.text()).matchAll(/(?:https?:)?\/\/([\w.-]+)/g)].map((m) => m[1].toLowerCase()));
@@ -327,8 +329,8 @@ test('switched-off features', opts, async () => {
     assert.equal((await fetch(`${b}/api/v1/config`)).status, 404);
     assert.equal((await post('/api/v1/open', { link: 'x' })).status, 404);
     assert.equal((await fetch(`${b}/api/openapi.json`)).status, 404);
-    assert.equal((await fetch(`${b}/api/docs`)).status, 404);
-    assert.equal((await fetch(`${b}/api/docs/assets/scalar.js`)).status, 404);
+    assert.equal((await fetch(`${b}/api`, { headers: { Accept: 'text/html' } })).status, 404);
+    assert.equal((await fetch(`${b}/api/assets/scalar.js`)).status, 404);
     assert.equal((await post('/api/v1/secrets', (await encryptSecret('hi', 'pass')).payload)).data.error, 'passphrase_disabled');
     assert.equal((await post('/api/v1/secrets', { ...(await encryptSecret('hi')).payload, views: 2 })).data.error, 'invalid_views');
     const { key, payload } = await encryptSecret('hi');
@@ -547,11 +549,16 @@ test('GET /api and /api/v1: an index of the switched-on endpoints, browsers to t
       const r = await fetch(b + p, { redirect: 'manual' });
       assert.equal(r.status, 200, p);
       const j = await r.json();
-      assert.deepEqual([j.name, j.version, j.api, j.docs, j.openapi], ['Vanishly API', 'test', 'v1', '/api/docs', '/api/openapi.json'], p);
+      assert.deepEqual([j.name, j.version, j.api, j.docs, j.openapi], ['Vanishly API', 'test', 'v1', '/api', '/api/openapi.json'], p);
       assert.ok(j.endpoints.includes('POST /api/v1/secrets') && j.endpoints.includes('GET /api/v1/secrets/{id}'));
     }
-    const html = await fetch(`${b}/api`, { headers: { Accept: 'text/html,application/xhtml+xml' }, redirect: 'manual' });
-    assert.deepEqual([html.status, html.headers.get('location')], [302, '/api/docs']);
+    for (const p of ['/api', '/api/']) {
+      const html = await fetch(b + p, { headers: { Accept: 'text/html,application/xhtml+xml' }, redirect: 'manual' });
+      assert.equal(html.status, 200, p);
+      assert.match(await html.text(), /<div id="docs">/, p);
+    }
+    const v1 = await fetch(`${b}/api/v1`, { headers: { Accept: 'text/html' }, redirect: 'manual' });
+    assert.deepEqual([v1.status, v1.headers.get('location')], [302, '/api']);
     const spec = await (await fetch(`${b}/api/openapi.json`)).json();
     assert.ok(spec.paths['/'] && spec.paths['/v1']);
   });
@@ -612,6 +619,8 @@ test('ENABLE_CREATE_API / REVEAL / RECEIPT / API_INDEX=false: 404 for scripts, t
     /** @param {string} p @param {Record<string, string>} h @param {any} [body] */
     const call = (p, h, body) => fetch(b + p, { method: body === undefined ? 'GET' : 'POST', headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
     assert.equal((await call('/api/v1/secrets', script, payload)).status, 404);
+    assert.equal((await call('/api', script)).status, 404);
+    assert.equal((await call('/api', { Accept: 'text/html' })).status, 200); // the docs page does not need the index
     const c = await (await call('/api/v1/secrets', page, payload)).json();
     assert.ok(c.id);
     assert.equal((await call(`/api/v1/receipts/${c.receiptId}`, script)).status, 404);

@@ -4,7 +4,7 @@
 
 ```bash
 npm ci
-npm run vendor                                # vendor/scalar.js for /api/docs
+npm run vendor                                # vendor/scalar.js for /api
 redis-server --save "" --appendonly no &      # or: docker run -p 6379:6379 redis:8-alpine
 npm run dev                                   # node --watch, http://localhost:3000
 ```
@@ -199,7 +199,7 @@ desktop size and at 320 px, and checks them with
 A/AA plus best practices, the reflow, the skip link and the focus on
 errors. Automated tests find about half of all problems; a formal BITV
 check also needs a person with a screen reader (NVDA, VoiceOver). The
-API reference (Scalar) at `/api/docs` is a third-party page for developers and not part
+API reference (Scalar) at `/api` is a third-party page for developers and not part
 of this check. Own templates: keep the contrast and check them with
 `TEMPLATES_DIR=/path/to/templates A11Y_TEMPLATES=my-brand npm run test:a11y`.
 

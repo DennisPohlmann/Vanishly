@@ -1,5 +1,5 @@
 // Vanishly - copies the browser bundle of the API reference (Scalar) to
-// vendor/scalar.js, served at /api/docs/assets/scalar.js. The @font-face
+// vendor/scalar.js, served at /api/assets/scalar.js. The @font-face
 // rules for fonts.scalar.com are taken out: the page loads nothing from other
 // servers (the Content Security Policy would block them anyway).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

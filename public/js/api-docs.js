@@ -1,4 +1,4 @@
-// Vanishly - starts the API reference (Scalar) on /api/docs with the OpenAPI
+// Vanishly - starts the API reference (Scalar) on /api with the OpenAPI
 // document. Everything comes from this server: no web fonts, no proxy, no AI
 // agent; light or dark follows the visitor's choice on the other pages.
 let dark = matchMedia('(prefers-color-scheme: dark)').matches;

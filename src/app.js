@@ -146,7 +146,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   // Security headers on everything; no caching of pages or API answers.
   app.use((req, res, next) => {
     res.set({
-      'Content-Security-Policy': req.path.startsWith('/api/docs') ? CSP_DOCS : auth ? auth.csp(CSP) : CSP,
+      'Content-Security-Policy': /^\/api\/?$/.test(req.path) ? CSP_DOCS : auth ? auth.csp(CSP) : CSP,
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
@@ -156,7 +156,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       'X-Robots-Tag': 'noindex, nofollow',
     });
     if (config.hsts) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-    if (!req.path.startsWith('/static/') && !req.path.startsWith('/theme/') && !req.path.startsWith('/api/docs')) {
+    if (!req.path.startsWith('/static/') && !req.path.startsWith('/theme/')) {
       res.set('Cache-Control', 'no-store');
     }
     next();
@@ -1799,26 +1799,27 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   if (config.apiDocs) {
-    api.get('/docs', (_req, res) => {
-      res.set('Cache-Control', 'public, max-age=300').type('html').send(docsHtml);
-    });
-    api.get('/docs/assets/scalar.js', (_req, res, next) => {
+    api.get('/assets/scalar.js', (_req, res, next) => {
       if (!scalarJs) return next();
       res.set({ 'Cache-Control': 'public, max-age=3600', ETag: scalarJs.etag }).type('js').send(scalarJs.body);
     });
   }
 
   // GET /api and /api/v1: a small index instead of 404, with the endpoints
-  // that are switched on. A browser goes to the docs page if there is one.
+  // that are switched on. A browser gets the docs page on /api if there is one.
   /** @type {import('express').RequestHandler} */
   const index = (req, res) => {
+    if (config.apiDocs && req.accepts(['json', 'html']) === 'html') {
+      // no-store stays: the same URL answers JSON to API clients.
+      if (req.path !== '/') return void res.redirect(302, '/api');
+      return void res.vary('Accept').type('html').send(docsHtml);
+    }
     switchedOff(config.features.apiIndex);
-    if (config.apiDocs && req.accepts(['json', 'html']) === 'html') return void res.redirect(302, '/api/docs');
     res.json({
       name: 'Vanishly API',
       version,
       api: 'v1',
-      ...(config.apiDocs ? { docs: '/api/docs' } : {}),
+      ...(config.apiDocs ? { docs: '/api' } : {}),
       openapi: '/api/openapi.json',
       endpoints: endpointsOn.map(([method, path]) => `${method} /api${path}`),
     });

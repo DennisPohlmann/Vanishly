@@ -213,7 +213,7 @@ export function loadTheme(config, version) {
     .filter(([enabled]) => enabled === false)
     .map(([, cls]) => cls)
     .join(' ');
-  const apiHref = config.apiDocs === false ? '/api/openapi.json' : '/api/docs';
+  const apiHref = config.apiDocs === false ? '/api/openapi.json' : '/api';
 
   // DEFAULT_MODE, otherwise the template's defaultMode, otherwise the system.
   const mode = [config.defaultMode, meta.defaultMode].find((m) => ['light', 'dark', 'auto'].includes(m)) || 'auto';
