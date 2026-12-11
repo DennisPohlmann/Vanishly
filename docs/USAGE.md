@@ -51,6 +51,13 @@ for the audit log and all API tokens (`desktop-light-8-admin-audit.png`,
    deletes it. The browser decrypts and removes the key from the address
    bar.
 
+A long secret (a config file, a key) is easier to read **large**: the button
+in the corner of the secret's field, on the create and on the reveal page,
+opens the text in a dialog over the page, without wrapping and with line
+numbers. On the create page your edits go back to the field and "Generate
+password" works there too; on the reveal page the dialog is read-only and has
+a copy button.
+
 With a **passphrase** the key is mixed with a PBKDF2 hash of the
 passphrase, so the link alone is not enough. Send the passphrase on another
 channel (phone, other messenger). The server checks a verifier derived from
