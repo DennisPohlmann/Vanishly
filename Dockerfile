@@ -10,7 +10,7 @@
 # Base image (Node.js LTS on Alpine) written out in both FROM lines, pinned by
 # digest, so Dependabot can update it (a new digest behind the same tag is an
 # Alpine or Node patch). Pure JavaScript, no native modules.
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
+FROM node:26-alpine@sha256:1901ffc4729c63a7d7da13cd16ed929906263dae22d7f6dad02bdbb0dd4ecad8 AS build
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -26,7 +26,7 @@ RUN npm ci --ignore-scripts \
 # reproducibly: the same version and Go release give the same bytes, so the
 # files in the image have the checksums of the ones build.yml signs for the
 # GitHub release (and that job checks it). Pinned by digest like Node.
-FROM golang:1.27-alpine@sha256:cf2fc05a29c7c40e7e14c6528ed5ca016d2b82daa1104c8004d9679589c7ed4d AS clients
+FROM golang:1.27-alpine@sha256:8880bf9b77fb0f31eaf36b526f5a11eeaa808318e3d54468af6ec8771f2229fb AS clients
 ARG VERSION=dev
 WORKDIR /src
 COPY VERSION ./
@@ -39,7 +39,7 @@ RUN cd clients/go && go mod download && ./build.sh /out "$VERSION"
 FROM scratch AS clients-out
 COPY --from=clients /out /
 
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+FROM node:26-alpine@sha256:1901ffc4729c63a7d7da13cd16ed929906263dae22d7f6dad02bdbb0dd4ecad8
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="vanishly" \
       org.opencontainers.image.description="Vanishly - one-time secrets, end-to-end encrypted, stored in Redis" \
