@@ -49,6 +49,122 @@ function forgetOnLeave(panel, fields) {
   });
 }
 
+/**
+ * The secret's field opens large over the page: a button in its corner shows
+ * a modal dialog with the same text and line numbers (no wrapping, so a
+ * number is a line). The field itself is not resizable (base.css), so the
+ * form keeps its layout. Edits go back to the field; the copy in the dialog
+ * is cleared when it closes and when the page is left.
+ * @param {HTMLTextAreaElement | null} field
+ */
+function expandable(field) {
+  if (!field || typeof HTMLDialogElement !== 'function') return;
+  const title = document.querySelector(`label[for="${field.id}"]`)?.textContent?.trim() || '';
+  const wrap = document.createElement('div');
+  wrap.className = 'expand-wrap';
+  field.replaceWith(wrap);
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'expand-btn';
+  open.id = `${field.id}-expand`;
+  open.title = t('home.expand');
+  open.setAttribute('aria-label', t('home.expand'));
+  open.setAttribute('aria-haspopup', 'dialog');
+  open.textContent = '\u2922';
+  wrap.append(field, open);
+
+  const dlg = document.createElement('dialog');
+  dlg.className = 'expand-dialog';
+  dlg.id = `${field.id}-dialog`;
+  const head = document.createElement('div');
+  head.className = 'expand-head';
+  const h = document.createElement('h2');
+  h.id = `${field.id}-dialog-title`;
+  h.textContent = title;
+  dlg.setAttribute('aria-labelledby', h.id);
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'btn btn-small';
+  close.textContent = t('home.expandClose');
+  const actions = document.createElement('div');
+  actions.className = 'expand-actions';
+  // The create form's generator, also from here (it fills the field; the dialog follows).
+  const gen = /** @type {HTMLButtonElement | null} */ (document.getElementById('generate'));
+  if (gen && !field.readOnly && !off('generator')) {
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'btn btn-small';
+    again.id = `${field.id}-generate`;
+    again.textContent = gen.textContent?.trim() || t('home.generate');
+    again.addEventListener('click', () => {
+      gen.click();
+      big.value = field.value;
+      number();
+      big.focus();
+    });
+    actions.append(again);
+  }
+  // Reading a secret: copy it from here (the page's copy handler, data-copy).
+  if (field.readOnly) {
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'btn btn-small btn-primary';
+    copy.id = `${field.id}-copy`;
+    copy.dataset.copy = field.id;
+    copy.textContent = t('created.copy');
+    actions.append(copy);
+  }
+  actions.append(close);
+  head.append(h, actions);
+  const editor = document.createElement('div');
+  editor.className = 'expand-editor';
+  const lines = document.createElement('pre');
+  lines.className = 'expand-lines';
+  lines.setAttribute('aria-hidden', 'true');
+  const big = document.createElement('textarea');
+  big.className = 'expand-text';
+  big.id = `${field.id}-large`;
+  big.wrap = 'off';
+  big.spellcheck = false;
+  big.readOnly = field.readOnly;
+  if (field.maxLength > 0) big.maxLength = field.maxLength;
+  big.setAttribute('aria-label', title);
+  editor.append(lines, big);
+  dlg.append(head, editor);
+  document.body.append(dlg);
+
+  const number = () => {
+    const n = big.value.split('\n').length;
+    lines.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
+    lines.scrollTop = big.scrollTop;
+  };
+  big.addEventListener('input', () => {
+    field.value = big.value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    number();
+  });
+  big.addEventListener('scroll', () => (lines.scrollTop = big.scrollTop));
+  open.addEventListener('click', () => {
+    big.value = field.value;
+    number();
+    dlg.showModal();
+    // Start at the top, not at the end of a long text.
+    big.setSelectionRange(0, 0);
+    big.focus();
+    big.scrollTop = 0;
+    number();
+  });
+  close.addEventListener('click', () => dlg.close());
+  // A click on the backdrop (outside the dialog's box) closes it too.
+  dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
+  dlg.addEventListener('close', () => {
+    big.value = '';
+    lines.textContent = '';
+    open.focus();
+  });
+  addEventListener('pagehide', () => dlg.open && dlg.close());
+}
+
 /** Tells screen readers about a change that has no visible message (e.g. "Copied"). @param {string} text */
 function announce(text) {
   const s = $('sr-status');
@@ -465,6 +581,7 @@ function initHome() {
   const responsible = initRecipients('responsible');
   const secret = $('secret');
   const count = $('char-count');
+  expandable(secret);
   const err = $('create-error');
   // Passphrase required: always ('1'), or while no recipient is chosen
   // ('unless-recipients'); label and aria-required follow.
@@ -596,6 +713,7 @@ function initHome() {
 
 function initSecret() {
   const card = $('reveal-card');
+  expandable($('revealed-secret'));
   const id = card.dataset.id;
   const needsPass = card.dataset.passphrase === '1';
   // Back from the sign-in: the key was kept in sessionStorage (see remember()).

@@ -131,6 +131,21 @@ input[type="text"], input[type="password"], input[type="email"], input[type="sea
   padding: .6rem .7rem;
 }
 textarea { resize: vertical; font-family: var(--font-mono); min-height: 8rem; }
+/* The secret's field: fixed size, a button in its corner opens it large (app.js expandable) */
+.expand-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; }
+.expand-wrap > textarea { flex: 1 1 auto; resize: none; padding-right: 2.75rem; }
+.expand-btn { position: absolute; right: .4rem; bottom: .4rem; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 1rem; line-height: 1; cursor: pointer; }
+.expand-btn:hover { border-color: var(--accent); }
+.expand-dialog { width: min(92vw, 72rem); height: min(88vh, 52rem); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.expand-dialog[open] { display: flex; flex-direction: column; }
+.expand-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.expand-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--border); }
+.expand-head h2 { margin: 0; font-size: 1.1rem; }
+.expand-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.expand-editor { display: flex; flex: 1 1 auto; min-height: 0; }
+.expand-dialog .expand-lines, .expand-dialog .expand-text { margin: 0; font-family: var(--font-mono); font-size: .9rem; line-height: 1.5; padding-top: .75rem; }
+.expand-dialog .expand-lines { min-width: 3.5rem; padding: .75rem .6rem 2rem; overflow: hidden; border-right: 1px solid var(--border); background: var(--surface-2); color: var(--muted); text-align: right; user-select: none; }
+.expand-dialog .expand-text { flex: 1 1 auto; min-height: 0; height: auto; padding: .75rem 1rem; border: 0; border-radius: 0; box-shadow: none; background: var(--input-bg); color: var(--text); white-space: pre; overflow: auto; resize: none; }
 input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

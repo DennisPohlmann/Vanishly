@@ -100,6 +100,23 @@ for (const template of TEMPLATES) {
           if (!(await page.evaluate(() => document.activeElement?.classList.contains('skip-link')))) {
             problems.push(`${at('home')}: keyboard: the first Tab does not reach the skip link`);
           }
+          // The secret opens large over the form, with line numbers; edits go back to the field.
+          await page.click('#secret-expand');
+          await page.waitForSelector('#secret-dialog[open]');
+          await page.fill('#secret-large', 'correct horse\nbattery staple');
+          assert.equal(await page.textContent('#secret-dialog .expand-lines'), '1\n2');
+          // The generator works from the dialog too: field and dialog get the same new password.
+          await page.click('#secret-generate');
+          const generated = await page.inputValue('#secret-large');
+          assert.ok(generated.length >= 12);
+          assert.equal(await page.inputValue('#secret'), generated);
+          await page.fill('#secret-large', 'correct horse\nbattery staple');
+          problems.push(...(await scan(page, at('home-expanded'))));
+          await page.keyboard.press('Escape');
+          await page.waitForSelector('#secret-dialog:not([open])', { state: 'attached' });
+          assert.equal(await page.inputValue('#secret'), 'correct horse\nbattery staple');
+          assert.equal(await page.inputValue('#secret-large'), '');
+          assert.equal(await page.evaluate(() => document.activeElement?.id), 'secret-expand');
           // error state: weak passphrase, box not ticked
           await page.fill('#secret', 'correct horse battery staple');
           await page.fill('#passphrase', 'weak');
@@ -267,6 +284,17 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         await page.click('#reveal-submit');
         await page.waitForFunction(() => !document.getElementById('revealed')?.hidden);
         assert.equal(await page.inputValue('#revealed-secret'), 'only for bob');
+        // Read large: the same text, read-only, with a copy button; no generator here.
+        await page.click('#revealed-secret-expand');
+        await page.waitForSelector('#revealed-secret-dialog[open]');
+        assert.equal(await page.inputValue('#revealed-secret-large'), 'only for bob');
+        assert.equal(await page.getAttribute('#revealed-secret-large', 'readonly'), '');
+        assert.equal(await page.locator('#revealed-secret-generate').count(), 0);
+        await page.click('#revealed-secret-copy');
+        await page.waitForFunction(() => document.getElementById('revealed-secret-copy')?.textContent === 'Copied');
+        problems.push(...(await scan(page, at('revealed-expanded'))));
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#revealed-secret-dialog:not([open])', { state: 'attached' });
         await page.goto(receipt);
         await page.waitForFunction(() => !document.getElementById('receipt-facts')?.hidden);
         // Bob opened it: he sees the status, but the names only the creator and responsible.
