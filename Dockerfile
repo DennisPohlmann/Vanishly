@@ -26,7 +26,7 @@ RUN npm ci --ignore-scripts \
 # reproducibly: the same version and Go release give the same bytes, so the
 # files in the image have the checksums of the ones build.yml signs for the
 # GitHub release (and that job checks it). Pinned by digest like Node.
-FROM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS clients
+FROM golang:1.27-alpine@sha256:cf2fc05a29c7c40e7e14c6528ed5ca016d2b82daa1104c8004d9679589c7ed4d AS clients
 ARG VERSION=dev
 WORKDIR /src
 COPY VERSION ./
