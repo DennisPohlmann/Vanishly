@@ -17,18 +17,18 @@
   },
   "dependencies": {
     "express": "^5.1.0",
-    "express-rate-limit": "8.7.5",
-    "jose": "^6.2.19",
+    "express-rate-limit": "8.7.6",
+    "jose": "^6.3.1",
     "openid-client": "^6.9.0",
     "redis": "^6.3.1"
   },
   "devDependencies": {
-    "@scalar/api-reference": "^1.86.1",
+    "@scalar/api-reference": "^1.88.0",
     "@types/express": "^5.0.3",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "axe-core": "^4.14.1",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.0",
     "typescript": "^7.0.2"
   },
   "engines": {
