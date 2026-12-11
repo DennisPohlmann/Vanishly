@@ -134,8 +134,8 @@ for (const template of TEMPLATES) {
           problems.push(...(await scan(page, at('home-expanded'))));
           await page.keyboard.press('Escape');
           await page.waitForSelector('#secret-dialog:not([open])', { state: 'attached' });
-          // The close event comes as a task after [open] is gone; its handler moves the focus back.
-          await page.waitForFunction(() => document.activeElement?.id === 'secret-expand');
+          // The close event comes as a task after [open] is gone; wait for its handler to clear the copy.
+          await page.waitForFunction(() => /** @type {HTMLTextAreaElement} */ (document.getElementById('secret-large')).value === '');
           assert.equal(await page.inputValue('#secret'), 'correct horse\nbattery staple');
           assert.equal(await page.inputValue('#secret-large'), '');
           assert.equal(await page.evaluate(() => document.activeElement?.id), 'secret-expand');
