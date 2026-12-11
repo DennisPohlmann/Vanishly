@@ -38,7 +38,8 @@ Vanishly runs as a small Node.js container next to Redis.
 - **Click to reveal:** opening the link shows nothing yet, so chat and mail
   link previews cannot burn a secret.
 - **Password generator** (in the browser, `crypto.getRandomValues`), with
-  configurable length and character classes.
+  configurable length and character classes; "Generate specific password"
+  in the large view of the secret offers the options of `pwgen`.
 - **User documentation in the app** (`/docs`, linked in the footer): how to
   create, share and open secrets and how to use the clients, in every
   language of the app and without external links, so it works air-gapped.

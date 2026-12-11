@@ -445,3 +445,10 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 .tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #svc-form, #svc-token-form, #svc-detail { margin-top: 1.5rem; }
 #svc-form h3, #svc-token-form h3, #svc-detail h3 { margin: 0 0 .75rem; }
+/* "Generate specific password": the options over the large dialog (app.js pwgenDialog) */
+.pwgen-dialog { width: min(92vw, 30rem); padding: 1.25rem 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.pwgen-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.pwgen-dialog h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+.pwgen-dialog form { display: grid; gap: .6rem; }
+.pwgen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.pwgen-actions { justify-content: flex-end; margin-top: .5rem; }

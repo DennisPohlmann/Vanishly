@@ -4,6 +4,7 @@
 
 import { decryptSecret, encryptSecret, unlockKey, verifierFor } from './vanishly-crypto.js';
 import { missingClasses } from './rules.js';
+import { MAX_COUNT, MAX_LENGTH, pwgen } from './pwgen.js';
 
 /** @type {Record<string, string>} */
 const T = JSON.parse(document.getElementById('i18n')?.textContent || '{}');
@@ -103,6 +104,22 @@ function expandable(field) {
       big.focus();
     });
     actions.append(again);
+    // "Generate specific password": a small dialog with the options of pwgen.
+    const special = document.createElement('button');
+    special.type = 'button';
+    special.className = 'btn btn-small';
+    special.id = `${field.id}-pwgen`;
+    special.textContent = t('home.pwgen');
+    special.setAttribute('aria-haspopup', 'dialog');
+    const options = pwgenDialog(Number(gen.dataset.length || 20), (/** @type {string[]} */ pws) => {
+      big.value = pws.join('\n');
+      field.value = big.value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      number();
+      big.focus();
+    });
+    special.addEventListener('click', () => options.showModal());
+    actions.append(special);
   }
   // Reading a secret: copy it from here (the page's copy handler, data-copy).
   if (field.readOnly) {
@@ -163,6 +180,94 @@ function expandable(field) {
     open.focus();
   });
   addEventListener('pagehide', () => dlg.open && dlg.close());
+}
+
+/**
+ * The options dialog of "Generate specific password" (public/js/pwgen.js):
+ * length, how many, capitals, numerals, symbols, completely random or
+ * easier to pronounce, no ambiguous characters, no vowels, characters to
+ * leave out. Hands the passwords to done and closes.
+ * @param {number} length the default length (GENERATOR_LENGTH)
+ * @param {(pws: string[]) => void} done
+ */
+function pwgenDialog(length, done) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'pwgen-dialog';
+  dlg.id = 'pwgen-dialog';
+  dlg.setAttribute('aria-labelledby', 'pwgen-title');
+  const form = document.createElement('form');
+  form.noValidate = true;
+  const h = document.createElement('h2');
+  h.id = 'pwgen-title';
+  h.textContent = t('home.pwgenTitle');
+  /** @param {string} id @param {string} label @param {number} value @param {number} max */
+  const num = (id, label, value, max) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    const l = Object.assign(document.createElement('label'), { htmlFor: id, textContent: label });
+    const i = Object.assign(document.createElement('input'), { type: 'text', id, value: String(value), required: true, maxLength: String(max).length, autocomplete: 'off' });
+    i.inputMode = 'numeric';
+    wrap.append(l, i);
+    return { wrap, input: i };
+  };
+  /** @param {string} id @param {string} label @param {boolean} on */
+  const box = (id, label, on) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'check';
+    const i = Object.assign(document.createElement('input'), { type: 'checkbox', id, checked: on });
+    wrap.append(i, Object.assign(document.createElement('label'), { htmlFor: id, textContent: label }));
+    return { wrap, input: i };
+  };
+  const len = num('pwgen-length', t('home.pwgenLength'), Math.min(Math.max(length, 1), MAX_LENGTH), MAX_LENGTH);
+  const cnt = num('pwgen-count', t('home.pwgenCount'), 1, MAX_COUNT);
+  const row = document.createElement('div');
+  row.className = 'pwgen-row';
+  row.append(len.wrap, cnt.wrap);
+  const upper = box('pwgen-upper', t('home.pwgenUpper'), true);
+  const digits = box('pwgen-digits', t('home.pwgenDigits'), true);
+  const symbols = box('pwgen-symbols', t('home.pwgenSymbols'), true);
+  const secure = box('pwgen-secure', t('home.pwgenSecure'), true);
+  const ambiguous = box('pwgen-ambiguous', t('home.pwgenAmbiguous'), false);
+  const vowels = box('pwgen-vowels', t('home.pwgenVowels'), false);
+  const remove = document.createElement('div');
+  remove.className = 'field';
+  const removeInput = Object.assign(document.createElement('input'), { type: 'text', id: 'pwgen-remove', maxLength: 200, spellcheck: false, autocomplete: 'off' });
+  remove.append(Object.assign(document.createElement('label'), { htmlFor: 'pwgen-remove', textContent: t('home.pwgenRemove') }), removeInput);
+  const err = Object.assign(document.createElement('p'), { className: 'notice notice-error', id: 'pwgen-error', hidden: true });
+  err.setAttribute('role', 'alert');
+  const buttons = document.createElement('div');
+  buttons.className = 'expand-actions pwgen-actions';
+  const cancel = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: t('home.pwgenCancel') });
+  const go = Object.assign(document.createElement('button'), { type: 'submit', className: 'btn btn-primary', id: 'pwgen-go', textContent: t('home.pwgenGo') });
+  buttons.append(cancel, go);
+  form.append(h, row, upper.wrap, digits.wrap, symbols.wrap, secure.wrap, ambiguous.wrap, vowels.wrap, remove, err, buttons);
+  dlg.append(form);
+  document.body.append(dlg);
+  cancel.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
+  dlg.addEventListener('close', () => showError(err, ''));
+  form.addEventListener('submit', (/** @type {Event} */ e) => {
+    e.preventDefault();
+    let pws;
+    try {
+      pws = pwgen({
+        length: Number(len.input.value),
+        count: Number(cnt.input.value),
+        capitalize: upper.input.checked,
+        numerals: digits.input.checked,
+        symbols: symbols.input.checked,
+        secure: secure.input.checked,
+        ambiguous: ambiguous.input.checked,
+        noVowels: vowels.input.checked,
+        remove: removeInput.value,
+      });
+    } catch {
+      return showError(err, t('home.pwgenError'), len.input);
+    }
+    dlg.close();
+    done(pws);
+  });
+  return dlg;
 }
 
 /** Tells screen readers about a change that has no visible message (e.g. "Copied"). @param {string} text */

@@ -133,7 +133,8 @@ Keep the element ids the page script uses (`create-form`, `secret`,
 `reveal-card`, ...) and do not add inline `<script>` or `style=""`: the
 Content Security Policy blocks them. Extra CSS goes into `theme.css`; the
 large view of the secret, which the page script adds to `#secret` and
-`#revealed-secret`, is styled with `.expand-btn` and `.expand-dialog`.
+`#revealed-secret`, is styled with `.expand-btn` and `.expand-dialog`, its password options
+(`#pwgen-dialog`) with `.pwgen-dialog`.
 
 ## Own views and the switches
 

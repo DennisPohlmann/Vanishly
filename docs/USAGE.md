@@ -55,8 +55,11 @@ A long secret (a config file, a key) is easier to read **large**: the button
 in the corner of the secret's field, on the create and on the reveal page,
 opens the text in a dialog over the page, without wrapping and with line
 numbers. On the create page your edits go back to the field and "Generate
-password" works there too; on the reveal page the dialog is read-only and has
-a copy button.
+password" works there too, as does "Generate specific password": a small
+dialog with the options of `pwgen` (length, how many passwords, one per line,
+at least one capital, number or symbol or none, completely random or easier to
+pronounce, no ambiguous characters, no vowels, characters to leave out). On the reveal page the dialog is read-only and has a
+copy button.
 
 With a **passphrase** the key is mixed with a PBKDF2 hash of the
 passphrase, so the link alone is not enough. Send the passphrase on another

@@ -110,6 +110,26 @@ for (const template of TEMPLATES) {
           const generated = await page.inputValue('#secret-large');
           assert.ok(generated.length >= 12);
           assert.equal(await page.inputValue('#secret'), generated);
+          // "Generate specific password": the pwgen options, here 3 passwords of 16 without symbols.
+          await page.click('#secret-pwgen');
+          await page.waitForSelector('#pwgen-dialog[open]');
+          problems.push(...(await scan(page, at('home-pwgen'))));
+          await page.fill('#pwgen-length', '16');
+          await page.fill('#pwgen-count', '3');
+          await page.uncheck('#pwgen-symbols');
+          await page.click('#pwgen-go');
+          await page.waitForSelector('#pwgen-dialog:not([open])', { state: 'attached' });
+          const lines = (await page.inputValue('#secret-large')).split('\n');
+          assert.equal(lines.length, 3);
+          for (const l of lines) assert.match(l, /^(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9]{16}$/);
+          assert.equal(await page.inputValue('#secret'), lines.join('\n'));
+          // Settings that cannot work show an error and keep the dialog open.
+          await page.click('#secret-pwgen');
+          await page.fill('#pwgen-length', '1');
+          await page.click('#pwgen-go');
+          await page.waitForSelector('#pwgen-error:not([hidden])');
+          await page.click('#pwgen-dialog .btn:not(.btn-primary)');
+          await page.waitForSelector('#pwgen-dialog:not([open])', { state: 'attached' });
           await page.fill('#secret-large', 'correct horse\nbattery staple');
           problems.push(...(await scan(page, at('home-expanded'))));
           await page.keyboard.press('Escape');
