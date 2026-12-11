@@ -55,7 +55,7 @@ The container then does not come up (`docker compose logs vanishly`).
 | `CONFIRM_CHECKBOX` | `false` | `true`: the sender must tick a confirmation before creating the link; the API then needs `"confirmed": true` and otherwise answers `confirmation_required` with the same text as the checkbox. Over MCP the person confirms each secret in the AI client, never the model ([details](#confirmation-over-mcp-confirm_checkbox)) |
 | `CONFIRM_TEXT_<CODE>`, e.g. `CONFIRM_TEXT_EN`, `CONFIRM_TEXT_DE`, `CONFIRM_TEXT_PL` | (built-in text) | Own text of the confirmation in one language. Works for every language code, also for one added in `TRANSLATIONS_DIR` (`sv.json` → `CONFIRM_TEXT_SV`); a code without a translation stops the start. `CONFIRM_TEXT` is the text for all languages without their own. Default: "I confirm that this secret contains only one password: not several passwords, no user name and no links that together give access to a whole system." |
 | `PASSPHRASE_ATTEMPTS` | `5` | Wrong passphrases before the secret is destroyed |
-| `GENERATOR_LENGTH` | `20` | Length of the password of the "Generate" button (8 to 128) |
+| `GENERATOR_LENGTH` | `20` | Length of the password of the "Generate" button (8 to 128); also the starting length in "Generate specific password" |
 | `GENERATOR_COMPLEXITY` | `all` | Character classes of the generated password: `upper`, `lower`, `digit`, `symbol` or `all`; each chosen class appears at least once. Look-alikes (0/O, 1/l/I) are left out |
 | `RECEIPT_KEEP` | `7d` | How long a receipt (the status page) stays after its secret expired, `0` to `1y`, e.g. `1m`, `30d`, `6mo`, `1y` ([durations](#durations)); `0`: it goes with the secret |
 | `RATE_LIMIT_CREATE` | `30` | New secrets per client IP and window; `0` = off |
@@ -144,7 +144,7 @@ tools); the old names now stop the start. When you upgrade and scripts use
 | `ENABLE_BURN` | No "Burn now" button; the burn endpoint answers 404 |
 | `ENABLE_VIEW_LOG` | The status page shows no view times, and none are stored |
 | `ENABLE_RECEIPT_SHARE_LINK` | The status page does not offer the share link again, and the receipt link no longer carries the key |
-| `ENABLE_GENERATOR` | No "Generate" button |
+| `ENABLE_GENERATOR` | No "Generate" button and no "Generate specific password" |
 | `ENABLE_LANG_SWITCH` | No language link in the header; `?lang=` and the `lang` cookie no longer count, the browser language and `DEFAULT_LANG` still decide. To serve one language only, use `LANGUAGES` |
 | `ENABLE_THEME_TOGGLE` | No light/dark button; the template's `defaultMode` or the system setting decides |
 | `ENABLE_GITHUB_LINK` | No "Powered by Vanishly" link to GitHub in the footer |
