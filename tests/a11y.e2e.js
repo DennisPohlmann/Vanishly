@@ -248,6 +248,12 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         problems.push(...(await scan(page, at('created'))));
         const link = await page.inputValue('#share-link');
         const receipt = await page.inputValue('#receipt-link');
+        // The creator sees the recipients as a list: one entry per person and group.
+        await page.goto(receipt);
+        await page.waitForFunction(() => !document.getElementById('receipt-facts')?.hidden);
+        assert.equal(await page.locator('#r-recipients .r-user').count(), 1);
+        assert.equal(await page.locator('#r-recipients .r-group').count(), 1);
+        assert.equal(await page.textContent('#r-recipients .r-count'), '2');
         // Alice is signed in but not a recipient.
         await page.goto(link);
         await page.waitForSelector('#locked:not([hidden])');

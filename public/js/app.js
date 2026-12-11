@@ -747,8 +747,24 @@ async function initReceipt() {
     for (const el of document.querySelectorAll('.r-views-row')) /** @type {HTMLElement} */ (el).hidden = data.maxViews === 1;
     $('r-pass').textContent = data.passphrase ? t('receipt.yes') : t('receipt.no');
     for (const el of document.querySelectorAll('.r-recipients-row')) /** @type {HTMLElement} */ (el).hidden = !data.recipients;
-    const names = [...(data.recipientNames?.users || []), ...(data.recipientNames?.groups || [])];
-    if ($('r-recipients')) $('r-recipients').textContent = String(data.recipients || 0) + (names.length ? ` · ${names.join(', ')}` : '');
+    // The count, and for the creator one entry per person or group (a long comma line is hard to read).
+    const rec = $('r-recipients');
+    if (rec) {
+      const count = document.createElement('span');
+      count.className = 'r-count';
+      count.textContent = String(data.recipients || 0);
+      const list = document.createElement('ul');
+      list.className = 'plain r-list';
+      for (const [kind, names] of [['user', data.recipientNames?.users || []], ['group', data.recipientNames?.groups || []]]) {
+        for (const name of names) {
+          const li = document.createElement('li');
+          li.className = `r-entry r-${kind}`;
+          li.textContent = name;
+          list.append(li);
+        }
+      }
+      rec.replaceChildren(count, ...(list.children.length ? [list] : []));
+    }
     for (const el of document.querySelectorAll('.r-comment-row')) /** @type {HTMLElement} */ (el).hidden = !data.comment;
     if ($('r-comment')) $('r-comment').textContent = data.comment || '';
     const log = $('r-log');

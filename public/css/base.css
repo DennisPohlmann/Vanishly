@@ -244,6 +244,10 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 .badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .85rem; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); }
 .badge-new, .badge-viewed { border-color: var(--good); background: var(--good-bg); }
 .badge-received, .badge-burned, .badge-expired { border-color: var(--bad); background: var(--bad-bg); }
+/* Status page: the recipients as a wrapping list of pills, groups dashed */
+.r-list { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.r-entry { padding: .1rem .65rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); font-size: .875rem; overflow-wrap: anywhere; }
+.r-group { border-style: dashed; }
 
 /* Responsible (RESPONSIBLE): a folded section with the same picker */
 .responsible-box { border: 1px solid var(--border); border-radius: calc(var(--radius) / 1.5); padding: .6rem .8rem; }
