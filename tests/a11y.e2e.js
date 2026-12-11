@@ -114,8 +114,17 @@ for (const template of TEMPLATES) {
           await page.click('#secret-pwgen');
           await page.waitForSelector('#pwgen-dialog[open]');
           problems.push(...(await scan(page, at('home-pwgen'))));
-          await page.fill('#pwgen-length', '16');
-          await page.fill('#pwgen-count', '3');
+          // The stepper buttons and arrow keys change the numbers within their limits.
+          await page.fill('#pwgen-length', '15');
+          await page.click('#pwgen-length-up');
+          assert.equal(await page.inputValue('#pwgen-length'), '16');
+          await page.fill('#pwgen-count', '1');
+          await page.click('#pwgen-count-down');
+          assert.equal(await page.inputValue('#pwgen-count'), '1');
+          await page.focus('#pwgen-count');
+          await page.keyboard.press('ArrowUp');
+          await page.keyboard.press('ArrowUp');
+          assert.equal(await page.inputValue('#pwgen-count'), '3');
           await page.uncheck('#pwgen-symbols');
           await page.click('#pwgen-go');
           await page.waitForSelector('#pwgen-dialog:not([open])', { state: 'attached' });

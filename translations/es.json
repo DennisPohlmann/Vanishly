@@ -30,6 +30,8 @@
   "home.pwgenGo": "Generar",
   "home.pwgenError": "Con estos ajustes no se puede crear una contraseña: revisa la longitud y los caracteres.",
   "home.pwgenRange": "Longitud de 1 a {length}, cantidad de 1 a {count}.",
+  "home.pwgenMore": "{field}: más",
+  "home.pwgenLess": "{field}: menos",
   "home.passphrase": "Frase de contraseña (opcional)",
   "home.passphraseHint": "El destinatario también la necesita. Envíala por otro canal.",
   "home.expires": "Caduca después de",

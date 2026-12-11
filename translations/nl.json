@@ -30,6 +30,8 @@
   "home.pwgenGo": "Genereren",
   "home.pwgenError": "Met deze instellingen kan geen wachtwoord worden gemaakt: controleer de lengte en de tekens.",
   "home.pwgenRange": "Lengte 1 tot {length}, aantal 1 tot {count}.",
+  "home.pwgenMore": "{field}: meer",
+  "home.pwgenLess": "{field}: minder",
   "home.passphrase": "Wachtzin (optioneel)",
   "home.passphraseHint": "De ontvanger heeft die ook nodig. Stuur hem via een ander kanaal.",
   "home.expires": "Verloopt na",

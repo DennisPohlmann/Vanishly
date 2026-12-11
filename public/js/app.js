@@ -207,7 +207,29 @@ function pwgenDialog(length, done) {
     const l = Object.assign(document.createElement('label'), { htmlFor: id, textContent: label });
     const i = Object.assign(document.createElement('input'), { type: 'text', id, value: String(value), required: true, maxLength: String(max).length, autocomplete: 'off' });
     i.inputMode = 'numeric';
-    wrap.append(l, i);
+    // Up/down buttons (and the arrow keys) step the number within 1..max.
+    /** @param {number} d */
+    const step = (d) => {
+      const n = Math.trunc(Number(i.value));
+      i.value = String(Math.min(max, Math.max(1, (Number.isFinite(n) ? n : 0) + d)));
+    };
+    i.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      step(e.key === 'ArrowUp' ? 1 : -1);
+    });
+    const stepper = document.createElement('div');
+    stepper.className = 'pwgen-stepper';
+    for (const [d, sign, key] of /** @type {[number, string, string][]} */ ([[1, '\u25B2', 'home.pwgenMore'], [-1, '\u25BC', 'home.pwgenLess']])) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pwgen-step', id: `${id}-${d > 0 ? 'up' : 'down'}`, textContent: sign });
+      b.setAttribute('aria-label', t(key, { field: label }));
+      b.addEventListener('click', () => step(d));
+      stepper.append(b);
+    }
+    const box = document.createElement('div');
+    box.className = 'pwgen-number';
+    box.append(i, stepper);
+    wrap.append(l, box);
     return { wrap, input: i };
   };
   /** @param {string} id @param {string} label @param {boolean} on */
