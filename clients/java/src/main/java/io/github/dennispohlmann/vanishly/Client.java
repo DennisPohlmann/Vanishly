@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * method per API endpoint. Answers are JSON maps (see {@link Json}).
  */
 public class Client {
-  public static final String VERSION = "4.2.0";
+  public static final String VERSION = "4.3.0";
   private static final Pattern LINK = Pattern.compile("^(https?://[^#]+?)/s/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$");
 
   public final String baseUrl;

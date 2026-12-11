@@ -1,6 +1,6 @@
 {
   "name": "vanishly",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "Client for Vanishly: end-to-end encrypted one-time secrets and the whole API (browsers, Node.js 20+, Deno, Bun)",
   "license": "GPL-3.0-or-later",
   "type": "module",
