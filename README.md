@@ -116,7 +116,13 @@ How a secret is protected, step by step and with its limits:
 
 ![Link ready](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-dark-2-link-ready.png)
 
-**Receipt for the sender**
+**Large window with line numbers, and the password generator with pwgen options**
+
+![Secret in the large window](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-10-secret-large.png)
+
+![Generate specific password](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-11-pwgen.png)
+
+**Status page for the sender: recipients, who opened it, history**
 
 ![Receipt](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-5-receipt.png)
 

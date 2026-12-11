@@ -35,7 +35,9 @@ Screenshots of these pages, in English and in both built-in templates, are
 in the [README](../README.md#screenshots) and in [screenshots/](screenshots/):
 the API tokens page (`desktop-light-7-api-tokens.png`) and the admin tabs
 for the audit log and all API tokens (`desktop-light-8-admin-audit.png`,
-`desktop-light-9-admin-tokens.png`).
+`desktop-light-9-admin-tokens.png`), the secret in the large window with
+line numbers (`desktop-light-10-secret-large.png`) and the password
+generator with its pwgen options (`desktop-light-11-pwgen.png`).
 
 ## How sharing works
 
