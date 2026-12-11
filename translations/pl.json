@@ -29,6 +29,7 @@
   "home.pwgenCancel": "Anuluj",
   "home.pwgenGo": "Generuj",
   "home.pwgenError": "Z tymi ustawieniami nie da się utworzyć hasła: sprawdź długość i znaki.",
+  "home.pwgenRange": "Długość od 1 do {length}, liczba od 1 do {count}.",
   "home.passphrase": "Fraza dostępu (opcjonalnie)",
   "home.passphraseHint": "Odbiorca też jej potrzebuje. Wyślij ją innym kanałem.",
   "home.expires": "Wygasa po",

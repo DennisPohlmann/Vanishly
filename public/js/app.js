@@ -261,7 +261,12 @@ function pwgenDialog(length, done) {
         noVowels: vowels.input.checked,
         remove: removeInput.value,
       });
-    } catch {
+    } catch (e) {
+      // Say which limit was hit (length 1-128, count 1-50) rather than the generic message.
+      if (/** @type {any} */ (e).code === 'pwgen_range') {
+        const badLen = !(Number(len.input.value) >= 1 && Number(len.input.value) <= MAX_LENGTH);
+        return showError(err, t('home.pwgenRange', { length: MAX_LENGTH, count: MAX_COUNT }), badLen ? len.input : cnt.input);
+      }
       return showError(err, t('home.pwgenError'), len.input);
     }
     dlg.close();

@@ -29,6 +29,7 @@
   "home.pwgenCancel": "Cancel",
   "home.pwgenGo": "Generate",
   "home.pwgenError": "These settings cannot make a password: check the length and the characters.",
+  "home.pwgenRange": "Length 1 to {length}, how many 1 to {count}.",
   "home.passphrase": "Passphrase (optional)",
   "home.passphraseHint": "The recipient needs it as well. Send it on another channel.",
   "home.expires": "Expires after",

@@ -29,6 +29,7 @@
   "home.pwgenCancel": "Abbrechen",
   "home.pwgenGo": "Generieren",
   "home.pwgenError": "Mit diesen Einstellungen geht kein Passwort: Länge und Zeichen prüfen.",
+  "home.pwgenRange": "Länge 1 bis {length}, Anzahl 1 bis {count}.",
   "home.passphrase": "Passphrase (optional)",
   "home.passphraseHint": "Der Empfänger braucht sie auch. Schicke sie über einen anderen Weg.",
   "home.expires": "Läuft ab nach",

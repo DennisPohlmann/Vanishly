@@ -29,6 +29,7 @@
   "home.pwgenCancel": "Cancelar",
   "home.pwgenGo": "Gerar",
   "home.pwgenError": "Com estas definições não é possível gerar uma palavra-passe: verifique o comprimento e os caracteres.",
+  "home.pwgenRange": "Comprimento de 1 a {length}, quantidade de 1 a {count}.",
   "home.passphrase": "Frase-passe (opcional)",
   "home.passphraseHint": "O destinatário também precisa dela. Envie-a por outro canal.",
   "home.expires": "Expira após",

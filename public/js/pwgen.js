@@ -47,7 +47,7 @@ export function randomIndex(n) {
 export function pwgen(o, rand = randomIndex) {
   const length = Math.trunc(Number(o.length));
   const count = Math.trunc(Number(o.count ?? 1));
-  if (!(length >= 1 && length <= MAX_LENGTH) || !(count >= 1 && count <= MAX_COUNT)) throw impossible();
+  if (!(length >= 1 && length <= MAX_LENGTH) || !(count >= 1 && count <= MAX_COUNT)) throw Object.assign(new Error('pwgen_range'), { code: 'pwgen_range' });
   const drop = new Set([...(o.remove || ''), ...(o.ambiguous ? AMBIGUOUS : ''), ...(o.noVowels ? VOWELS : '')]);
   /** @param {string} s */
   const keep = (s) => [...s].filter((c) => !drop.has(c)).join('');

@@ -29,6 +29,7 @@
   "home.pwgenCancel": "Annulla",
   "home.pwgenGo": "Genera",
   "home.pwgenError": "Con queste impostazioni non si può creare una password: controlla la lunghezza e i caratteri.",
+  "home.pwgenRange": "Lunghezza da 1 a {length}, quantità da 1 a {count}.",
   "home.passphrase": "Passphrase (facoltativa)",
   "home.passphraseHint": "Serve anche al destinatario. Inviala attraverso un altro canale.",
   "home.expires": "Scade dopo",

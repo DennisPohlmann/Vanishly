@@ -128,6 +128,10 @@ for (const template of TEMPLATES) {
           await page.fill('#pwgen-length', '1');
           await page.click('#pwgen-go');
           await page.waitForSelector('#pwgen-error:not([hidden])');
+          // Too long: the error names the limits.
+          await page.fill('#pwgen-length', '999');
+          await page.click('#pwgen-go');
+          await page.waitForFunction(() => document.getElementById('pwgen-error')?.textContent?.includes('128'));
           await page.click('#pwgen-dialog .btn:not(.btn-primary)');
           await page.waitForSelector('#pwgen-dialog:not([open])', { state: 'attached' });
           await page.fill('#secret-large', 'correct horse\nbattery staple');

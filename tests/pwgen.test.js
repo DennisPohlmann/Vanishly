@@ -38,7 +38,9 @@ test('pwgen: settings that cannot make a password are refused', () => {
   const no = (/** @type {any} */ o) => assert.throws(() => pwgen(o), { code: 'pwgen_impossible' });
   no({ length: 2, capitalize: true, numerals: true, symbols: true });
   no({ length: 10, numerals: true, remove: DIGITS });
-  no({ length: 0 });
-  no({ length: 129 });
-  no({ length: 8, count: 51 });
+  const range = (/** @type {any} */ o) => assert.throws(() => pwgen(o), { code: 'pwgen_range' });
+  range({ length: 0 });
+  range({ length: 129 });
+  range({ length: 999 });
+  range({ length: 8, count: 51 });
 });

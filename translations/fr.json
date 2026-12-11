@@ -29,6 +29,7 @@
   "home.pwgenCancel": "Annuler",
   "home.pwgenGo": "Générer",
   "home.pwgenError": "Ces réglages ne permettent aucun mot de passe : vérifiez la longueur et les caractères.",
+  "home.pwgenRange": "Longueur de 1 à {length}, nombre de 1 à {count}.",
   "home.passphrase": "Phrase secrète (facultative)",
   "home.passphraseHint": "Le destinataire en a aussi besoin. Envoyez-la par un autre canal.",
   "home.expires": "Expire après",
