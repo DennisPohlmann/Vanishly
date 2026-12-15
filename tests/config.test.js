@@ -198,6 +198,23 @@ test('feature switches', () => {
   assert.equal(loadConfig({}).features.generatorExtended, true);
   assert.deepEqual([loadConfig({ ENABLE_GENERATOR: 'false' }).features.generatorExtended, loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }).features.generator], [true, true]);
   assert.equal(loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }).features.generatorExtended, false);
+  // GENERATOR_EXTENDED_*: starting values of the dialog; unset they follow the "Generate" button.
+  assert.deepEqual(loadConfig({ GENERATOR_LENGTH: '12', GENERATOR_COMPLEXITY: 'lower,digit' }).generatorExtended, {
+    length: 12, count: 1, classes: ['lower', 'digit'], pronounceable: false, noAmbiguous: true, noVowels: false, exclude: '',
+  });
+  assert.deepEqual(loadConfig({
+    GENERATOR_EXTENDED_LENGTH: '128', GENERATOR_EXTENDED_COUNT: '50', GENERATOR_EXTENDED_COMPLEXITY: 'upper', GENERATOR_EXTENDED_PRONOUNCEABLE: 'true',
+    GENERATOR_EXTENDED_NO_AMBIGUOUS: 'false', GENERATOR_EXTENDED_NO_VOWELS: 'yes', GENERATOR_EXTENDED_EXCLUDE: 'xyz',
+  }).generatorExtended, { length: 128, count: 50, classes: ['upper'], pronounceable: true, noAmbiguous: false, noVowels: true, exclude: 'xyz' });
+  // Shorter than the "Generate" button allows (8) is fine: only the dialog's bounds count.
+  assert.equal(loadConfig({ GENERATOR_EXTENDED_LENGTH: '1', GENERATOR_EXTENDED_COMPLEXITY: 'lower' }).generatorExtended.length, 1);
+  for (const [k, v] of [['GENERATOR_EXTENDED_LENGTH', '0'], ['GENERATOR_EXTENDED_LENGTH', '129'], ['GENERATOR_EXTENDED_COUNT', '0'], ['GENERATOR_EXTENDED_COUNT', '51'],
+    ['GENERATOR_EXTENDED_COMPLEXITY', 'emoji'], ['GENERATOR_EXTENDED_NO_VOWELS', 'maybe'], ['GENERATOR_EXTENDED_EXCLUDE', 'x'.repeat(201)], ['GENERATOR_EXTENDED_EXCLUDE', 'a\tb']]) {
+    assert.throws(() => loadConfig({ [k]: v }), new RegExp(k));
+  }
+  // Starting values that cannot make a password stop the start.
+  assert.throws(() => loadConfig({ GENERATOR_EXTENDED_LENGTH: '2' }), /GENERATOR_EXTENDED_\*: these starting values cannot make a password/);
+  assert.throws(() => loadConfig({ GENERATOR_EXTENDED_COMPLEXITY: 'lower', GENERATOR_EXTENDED_EXCLUDE: 'abcdefghijklmnopqrstuvwxyz' }), /cannot make a password/);
   assert.throws(() => loadConfig({ ENABLE_PASSPHRASE: 'false', REQUIRE_PASSPHRASE: 'true' }), /REQUIRE_PASSPHRASE/);
   const c = loadConfig({ ENABLE_API: 'false' });
   assert.deepEqual([c.api, c.apiDocs, c.features.shareApi, c.features.apiLink], [false, false, false, false]);

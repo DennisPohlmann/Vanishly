@@ -508,6 +508,12 @@ test('"Generate specific password": own switch, generator settings only as defau
       [await page.isChecked('#pwgen-upper'), await page.isChecked('#pwgen-digits'), await page.isChecked('#pwgen-symbols')],
       [false, true, false],
     );
+    // The other options start like the "Generate" button: one password, completely random, no look-alikes.
+    assert.equal(await page.inputValue('#pwgen-count'), '1');
+    assert.deepEqual(
+      [await page.isChecked('#pwgen-secure'), await page.isChecked('#pwgen-ambiguous'), await page.isChecked('#pwgen-vowels'), await page.inputValue('#pwgen-remove')],
+      [true, true, false, ''],
+    );
     await page.fill('#pwgen-length', '100');
     await page.fill('#pwgen-count', '2');
     await page.check('#pwgen-upper');
@@ -517,6 +523,24 @@ test('"Generate specific password": own switch, generator settings only as defau
     const pws = (await page.inputValue('#secret')).split('\n');
     assert.deepEqual(pws.map((p) => p.length), [100, 100]);
     assert.ok(pws.every((p) => /[A-Z]/.test(p) && /[^A-Za-z0-9]/.test(p)));
+  } finally {
+    await s.close();
+  }
+  // GENERATOR_EXTENDED_*: the dialog starts from them.
+  s = await serve({
+    GENERATOR_EXTENDED_LENGTH: '33', GENERATOR_EXTENDED_COUNT: '4', GENERATOR_EXTENDED_COMPLEXITY: 'upper,symbol', GENERATOR_EXTENDED_PRONOUNCEABLE: 'true',
+    GENERATOR_EXTENDED_NO_AMBIGUOUS: 'false', GENERATOR_EXTENDED_NO_VOWELS: 'true', GENERATOR_EXTENDED_EXCLUDE: '<x>"&',
+  });
+  try {
+    await page.goto(`${s.base}/`);
+    await page.click('#secret-expand');
+    await page.click('#secret-pwgen');
+    await page.waitForSelector('#pwgen-dialog[open]');
+    assert.deepEqual([await page.inputValue('#pwgen-length'), await page.inputValue('#pwgen-count'), await page.inputValue('#pwgen-remove')], ['33', '4', '<x>"&']);
+    assert.deepEqual(
+      await Promise.all(['upper', 'digits', 'symbols', 'secure', 'ambiguous', 'vowels'].map((id) => page.isChecked(`#pwgen-${id}`))),
+      [true, false, true, false, false, true],
+    );
   } finally {
     await s.close();
   }

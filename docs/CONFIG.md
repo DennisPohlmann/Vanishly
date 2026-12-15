@@ -55,8 +55,15 @@ The container then does not come up (`docker compose logs vanishly`).
 | `CONFIRM_CHECKBOX` | `false` | `true`: the sender must tick a confirmation before creating the link; the API then needs `"confirmed": true` and otherwise answers `confirmation_required` with the same text as the checkbox. Over MCP the person confirms each secret in the AI client, never the model ([details](#confirmation-over-mcp-confirm_checkbox)) |
 | `CONFIRM_TEXT_<CODE>`, e.g. `CONFIRM_TEXT_EN`, `CONFIRM_TEXT_DE`, `CONFIRM_TEXT_PL` | (built-in text) | Own text of the confirmation in one language. Works for every language code, also for one added in `TRANSLATIONS_DIR` (`sv.json` → `CONFIRM_TEXT_SV`); a code without a translation stops the start. `CONFIRM_TEXT` is the text for all languages without their own. Default: "I confirm that this secret contains only one password: not several passwords, no user name and no links that together give access to a whole system." |
 | `PASSPHRASE_ATTEMPTS` | `5` | Wrong passphrases before the secret is destroyed |
-| `GENERATOR_LENGTH` | `20` | Length of the password of the "Generate" button (8 to 128); also the starting length in "Generate specific password", which allows any length from 1 to 128 |
-| `GENERATOR_COMPLEXITY` | `all` | Character classes of the generated password: `upper`, `lower`, `digit`, `symbol` or `all`; each chosen class appears at least once. Look-alikes (0/O, 1/l/I) are left out. Also the starting choice of capitals, numbers and symbols in "Generate specific password", where every option can be changed |
+| `GENERATOR_LENGTH` | `20` | Length of the password of the "Generate" button (8 to 128); also the starting length in "Generate specific password" unless `GENERATOR_EXTENDED_LENGTH` is set |
+| `GENERATOR_COMPLEXITY` | `all` | Character classes of the generated password: `upper`, `lower`, `digit`, `symbol` or `all`; each chosen class appears at least once. Look-alikes (0/O, 1/l/I) are left out. Also the starting choice of capitals, numbers and symbols in "Generate specific password" unless `GENERATOR_EXTENDED_COMPLEXITY` is set |
+| `GENERATOR_EXTENDED_LENGTH` | (`GENERATOR_LENGTH`) | Starting length in "Generate specific password" (`ENABLE_GENERATOR_EXTENDED`), 1 to 128. All `GENERATOR_EXTENDED_*` are only where the dialog starts: every option can still be changed there, within 1 to 128 characters and 1 to 50 passwords. Unset, each follows the "Generate" button. Values that cannot make a password stop the start |
+| `GENERATOR_EXTENDED_COUNT` | `1` | Starting number of passwords (one per line), 1 to 50 |
+| `GENERATOR_EXTENDED_COMPLEXITY` | (`GENERATOR_COMPLEXITY`) | Starting character classes: `upper`, `lower`, `digit`, `symbol` or `all`; ticks "at least one capital / number / symbol" (small letters are always used) |
+| `GENERATOR_EXTENDED_PRONOUNCEABLE` | `false` | `true`: starts with "easier to pronounce" instead of "completely random" (the "Generate" button is completely random) |
+| `GENERATOR_EXTENDED_NO_AMBIGUOUS` | `true` | Starts with "no ambiguous characters" ticked, like the "Generate" button, which leaves out look-alikes |
+| `GENERATOR_EXTENDED_NO_VOWELS` | `false` | `true`: starts with "no vowels" ticked |
+| `GENERATOR_EXTENDED_EXCLUDE` | (none) | Starting "leave out these characters", at most 200 characters |
 | `RECEIPT_KEEP` | `7d` | How long a receipt (the status page) stays after its secret expired, `0` to `1y`, e.g. `1m`, `30d`, `6mo`, `1y` ([durations](#durations)); `0`: it goes with the secret |
 | `RATE_LIMIT_CREATE` | `30` | New secrets per client IP and window; `0` = off |
 | `RATE_LIMIT_READ` | `120` | Reads, reveals, receipts and burns per client IP and window; with sign-in also `/auth/login` and `/auth/callback` (own counter), with `MCP_OAUTH` also `/oauth/*` (own counter), with MCP also `/mcp` (own counter). With sign-in, all requests of one client IP together (not static files, `/healthz`) may reach 10 × the larger of `RATE_LIMIT_READ` and `RATE_LIMIT_CREATE` per window. `0` = off |
@@ -145,7 +152,7 @@ tools); the old names now stop the start. When you upgrade and scripts use
 | `ENABLE_VIEW_LOG` | The status page shows no view times, and none are stored |
 | `ENABLE_RECEIPT_SHARE_LINK` | The status page does not offer the share link again, and the receipt link no longer carries the key |
 | `ENABLE_GENERATOR` | No "Generate" button. "Generate specific password" has its own switch, `ENABLE_GENERATOR_EXTENDED` |
-| `ENABLE_GENERATOR_EXTENDED` | No "Generate specific password" (the dialog with length, how many and which characters). On its own, apart from `ENABLE_GENERATOR`; `GENERATOR_LENGTH` and `GENERATOR_COMPLEXITY` are only its starting values |
+| `ENABLE_GENERATOR_EXTENDED` | No "Generate specific password" (the dialog with length, how many and which characters). On its own, apart from `ENABLE_GENERATOR`; its starting values are the `GENERATOR_EXTENDED_*` settings |
 | `ENABLE_LANG_SWITCH` | No language link in the header; `?lang=` and the `lang` cookie no longer count, the browser language and `DEFAULT_LANG` still decide. To serve one language only, use `LANGUAGES` |
 | `ENABLE_THEME_TOGGLE` | No light/dark button; the template's `defaultMode` or the system setting decides |
 | `ENABLE_GITHUB_LINK` | No "Powered by Vanishly" link to GitHub in the footer |

@@ -144,6 +144,21 @@ config:
   GENERATOR_LENGTH: ""
   # upper,lower,digit,symbol or all (all).
   GENERATOR_COMPLEXITY: ""
+  # == "Generate specific password": starting values only (unset: like "Generate")
+  # Length, 1-128 (GENERATOR_LENGTH).
+  GENERATOR_EXTENDED_LENGTH: ""
+  # Passwords, 1-50 (1).
+  GENERATOR_EXTENDED_COUNT: ""
+  # upper,lower,digit,symbol or all (GENERATOR_COMPLEXITY).
+  GENERATOR_EXTENDED_COMPLEXITY: ""
+  # Easier to pronounce (false).
+  GENERATOR_EXTENDED_PRONOUNCEABLE: ""
+  # No ambiguous characters (true).
+  GENERATOR_EXTENDED_NO_AMBIGUOUS: ""
+  # No vowels (false).
+  GENERATOR_EXTENDED_NO_VOWELS: ""
+  # Characters to leave out, at most 200 (none).
+  GENERATOR_EXTENDED_EXCLUDE: ""
   # == Rate limits per client IP and window; 0 switches one off
   # Creations per window (30).
   RATE_LIMIT_CREATE: ""

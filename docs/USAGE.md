@@ -61,8 +61,8 @@ password" works there too, as does "Generate specific password": a small
 dialog with the options of `pwgen` (length, how many passwords, one per line,
 at least one capital, number or symbol or none, completely random or easier to
 pronounce, no ambiguous characters, no vowels, characters to leave out). Every
-option can be changed freely there; the server's generator settings only set
-the starting values. Each button has its own switch (`ENABLE_GENERATOR`,
+option can be changed freely there; the server's settings
+(`GENERATOR_EXTENDED_*`) only set the starting values. Each button has its own switch (`ENABLE_GENERATOR`,
 `ENABLE_GENERATOR_EXTENDED`). On the reveal page the dialog is read-only and has a
 copy button.
 

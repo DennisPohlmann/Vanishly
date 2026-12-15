@@ -2395,6 +2395,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           passClasses: config.passphraseClasses.join(','),
           genLength: config.generatorLength,
           genSets: config.generatorClasses.join(','),
+          // GENERATOR_EXTENDED_*: the starting values of "Generate specific password" (escaped by the template).
+          genExtended: JSON.stringify(config.generatorExtended),
           passRule: [
             config.minPassphraseLength > 0 ? t['home.minChars'].replace('{n}', String(config.minPassphraseLength)) : '',
             config.passphraseClasses.length

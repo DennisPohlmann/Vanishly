@@ -4,6 +4,7 @@ import { createHash, createPrivateKey, X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { compareVersions, parseVersion } from './downloads.js';
+import { MAX_COUNT, MAX_LENGTH, pwgen } from '../public/js/pwgen.js';
 
 /**
  * @param {string | undefined} v
@@ -259,6 +260,15 @@ export function viewerFields(v) {
 }
 
 /**
+ * The pwgen options (public/js/pwgen.js) of the "Generate specific password" starting values.
+ * @param {{ length: number, count: number, classes: string[] | null, pronounceable: boolean, noAmbiguous: boolean, noVowels: boolean, exclude: string }} g
+ */
+function pwgenOptions(g) {
+  const c = g.classes || [];
+  return { length: g.length, count: g.count, capitalize: c.includes('upper'), numerals: c.includes('digit'), symbols: c.includes('symbol'), secure: !g.pronounceable, ambiguous: g.noAmbiguous, noVowels: g.noVowels, remove: g.exclude };
+}
+
+/**
  * "upper,lower,digit,symbol" (any subset) to a list; "all" = all four.
  * @param {string} v
  */
@@ -282,7 +292,9 @@ export const SETTINGS = [
   'TTL_OPTIONS', 'DEFAULT_TTL', 'MAX_TTL', 'MAX_VIEWS', 'MAX_SECRET_CHARS', 'MIN_SECRET_CHARS',
   'MIN_PASSPHRASE_LENGTH', 'PASSPHRASE_COMPLEXITY', 'REQUIRE_PASSPHRASE', 'PASSPHRASE_ATTEMPTS',
   'CONFIRM_CHECKBOX', 'CONFIRM_TEXT', 'CONFIRM_TEXT_EN', 'CONFIRM_TEXT_DE',
-  'GENERATOR_LENGTH', 'GENERATOR_COMPLEXITY', 'RECEIPT_KEEP',
+  'GENERATOR_LENGTH', 'GENERATOR_COMPLEXITY',
+  'GENERATOR_EXTENDED_LENGTH', 'GENERATOR_EXTENDED_COUNT', 'GENERATOR_EXTENDED_COMPLEXITY', 'GENERATOR_EXTENDED_PRONOUNCEABLE',
+  'GENERATOR_EXTENDED_NO_AMBIGUOUS', 'GENERATOR_EXTENDED_NO_VOWELS', 'GENERATOR_EXTENDED_EXCLUDE', 'RECEIPT_KEEP',
   'RATE_LIMIT_CREATE', 'RATE_LIMIT_READ', 'RATE_LIMIT_WINDOW', 'RATE_LIMIT_KEY', 'RATE_LIMIT_KEY_FILE',
   'CREATE_ALLOWED_IPS', 'CREATE_DENIED_IPS', 'READ_ALLOWED_IPS', 'READ_DENIED_IPS', 'ADMIN_ALLOWED_IPS', 'ADMIN_DENIED_IPS',
   'ACCESS_LOG',
@@ -1171,6 +1183,17 @@ export function loadConfig(env = process.env) {
     // The "Generate" button: length and character classes (empty = all four).
     generatorLength: num('GENERATOR_LENGTH', 20, 8, 128),
     generatorClasses: named('GENERATOR_COMPLEXITY', () => classes(env.GENERATOR_COMPLEXITY || 'all')),
+    // "Generate specific password": only its starting values; unset = like the "Generate" button
+    // (length 0 / classes null: GENERATOR_LENGTH / _COMPLEXITY, filled in below).
+    generatorExtended: {
+      length: num('GENERATOR_EXTENDED_LENGTH', 0, 1, MAX_LENGTH),
+      count: num('GENERATOR_EXTENDED_COUNT', 1, 1, MAX_COUNT),
+      classes: named('GENERATOR_EXTENDED_COMPLEXITY', () => (env.GENERATOR_EXTENDED_COMPLEXITY ? classes(env.GENERATOR_EXTENDED_COMPLEXITY) : null)),
+      pronounceable: sw('GENERATOR_EXTENDED_PRONOUNCEABLE', false),
+      noAmbiguous: sw('GENERATOR_EXTENDED_NO_AMBIGUOUS', true),
+      noVowels: sw('GENERATOR_EXTENDED_NO_VOWELS', false),
+      exclude: str('GENERATOR_EXTENDED_EXCLUDE', /^[^\x00-\x1f\x7f]{1,200}$/, '', 'at most 200 characters, no control characters'),
+    },
     receiptKeep: named('RECEIPT_KEEP', () => seconds(env.RECEIPT_KEEP, 7 * 86400, 0, 365 * 86400)),
     rateCreate: num('RATE_LIMIT_CREATE', 30, 0, 100000),
     rateRead: num('RATE_LIMIT_READ', 120, 0, 100000),
@@ -1278,6 +1301,14 @@ export function loadConfig(env = process.env) {
     }
   }
   if (config.generatorLength < config.generatorClasses.length) throw new Error('GENERATOR_LENGTH is too short for GENERATOR_COMPLEXITY');
+  const ge = config.generatorExtended;
+  ge.length ||= config.generatorLength;
+  ge.classes ??= config.generatorClasses;
+  try {
+    pwgen(pwgenOptions(ge));
+  } catch {
+    throw new Error('GENERATOR_EXTENDED_*: these starting values cannot make a password (check the length and the characters left out)');
+  }
   if (!config.features.receipts) config.features.burn = config.features.viewLog = config.features.receiptShareLink = false;
   if (!config.features.views) config.maxViews = 1;
   if (!config.auth && config.responsible !== 'off') throw new Error('RESPONSIBLE needs sign-in (AUTH_PROVIDER)');

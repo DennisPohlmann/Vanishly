@@ -114,7 +114,13 @@ function expandable(field) {
     special.id = `${field.id}-pwgen`;
     special.textContent = t('home.pwgen');
     special.setAttribute('aria-haspopup', 'dialog');
-    const options = pwgenDialog(Number(gen.dataset.length || 20), (gen.dataset.sets || '').split(',').filter(Boolean), (/** @type {string[]} */ pws) => {
+    /** @type {Partial<PwgenStart>} the GENERATOR_EXTENDED_* starting values (an own home.html may lack them) */
+    let start = {};
+    try {
+      start = JSON.parse(gen.dataset.extended || '{}');
+    } catch {}
+    const sets = (gen.dataset.sets || '').split(',').filter(Boolean);
+    const options = pwgenDialog({ length: Number(gen.dataset.length || 20), count: 1, classes: sets, pronounceable: false, noAmbiguous: true, noVowels: false, exclude: '', ...start }, (/** @type {string[]} */ pws) => {
       big.value = pws.join('\n');
       field.value = big.value;
       field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -186,17 +192,27 @@ function expandable(field) {
 }
 
 /**
+ * @typedef {object} PwgenStart
+ * @property {number} length
+ * @property {number} count
+ * @property {string[]} classes
+ * @property {boolean} pronounceable
+ * @property {boolean} noAmbiguous
+ * @property {boolean} noVowels
+ * @property {string} exclude
+ */
+
+/**
  * The options dialog of "Generate specific password" (public/js/pwgen.js):
  * length, how many, capitals, numerals, symbols, completely random or
  * easier to pronounce, no ambiguous characters, no vowels, characters to
  * leave out. Hands the passwords to done and closes.
- * @param {number} length the starting length (GENERATOR_LENGTH)
- * @param {string[]} sets the starting character classes (GENERATOR_COMPLEXITY; empty: all)
+ * @param {PwgenStart} start the starting values (GENERATOR_EXTENDED_*); the user may change every one
  * @param {(pws: string[]) => void} done
  */
-function pwgenDialog(length, sets, done) {
+function pwgenDialog(start, done) {
   /** @param {string} c */
-  const has = (c) => !sets.length || sets.includes(c);
+  const has = (c) => !start.classes.length || start.classes.includes(c);
   const dlg = document.createElement('dialog');
   dlg.className = 'pwgen-dialog';
   dlg.id = 'pwgen-dialog';
@@ -246,20 +262,20 @@ function pwgenDialog(length, sets, done) {
     wrap.append(i, Object.assign(document.createElement('label'), { htmlFor: id, textContent: label }));
     return { wrap, input: i };
   };
-  const len = num('pwgen-length', t('home.pwgenLength'), Math.min(Math.max(length, 1), MAX_LENGTH), MAX_LENGTH);
-  const cnt = num('pwgen-count', t('home.pwgenCount'), 1, MAX_COUNT);
+  const len = num('pwgen-length', t('home.pwgenLength'), Math.min(Math.max(start.length, 1), MAX_LENGTH), MAX_LENGTH);
+  const cnt = num('pwgen-count', t('home.pwgenCount'), Math.min(Math.max(start.count, 1), MAX_COUNT), MAX_COUNT);
   const row = document.createElement('div');
   row.className = 'pwgen-row';
   row.append(len.wrap, cnt.wrap);
   const upper = box('pwgen-upper', t('home.pwgenUpper'), has('upper'));
   const digits = box('pwgen-digits', t('home.pwgenDigits'), has('digit'));
   const symbols = box('pwgen-symbols', t('home.pwgenSymbols'), has('symbol'));
-  const secure = box('pwgen-secure', t('home.pwgenSecure'), true);
-  const ambiguous = box('pwgen-ambiguous', t('home.pwgenAmbiguous'), false);
-  const vowels = box('pwgen-vowels', t('home.pwgenVowels'), false);
+  const secure = box('pwgen-secure', t('home.pwgenSecure'), !start.pronounceable);
+  const ambiguous = box('pwgen-ambiguous', t('home.pwgenAmbiguous'), start.noAmbiguous);
+  const vowels = box('pwgen-vowels', t('home.pwgenVowels'), start.noVowels);
   const remove = document.createElement('div');
   remove.className = 'field';
-  const removeInput = Object.assign(document.createElement('input'), { type: 'text', id: 'pwgen-remove', maxLength: 200, spellcheck: false, autocomplete: 'off' });
+  const removeInput = Object.assign(document.createElement('input'), { type: 'text', id: 'pwgen-remove', value: start.exclude, maxLength: 200, spellcheck: false, autocomplete: 'off' });
   remove.append(Object.assign(document.createElement('label'), { htmlFor: 'pwgen-remove', textContent: t('home.pwgenRemove') }), removeInput);
   const err = Object.assign(document.createElement('p'), { className: 'notice notice-error', id: 'pwgen-error', hidden: true });
   err.setAttribute('role', 'alert');

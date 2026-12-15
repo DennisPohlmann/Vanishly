@@ -5,7 +5,7 @@
     <div class="field">
       <div class="field-head">
         <label for="secret">{{ t:home.secret }}</label>
-        <button type="button" class="btn btn-small btn-ghost" id="generate" data-length="{{ genLength }}" data-sets="{{ genSets }}">{{ t:home.generate }}</button>
+        <button type="button" class="btn btn-small btn-ghost" id="generate" data-length="{{ genLength }}" data-sets="{{ genSets }}" data-extended="{{ genExtended }}">{{ t:home.generate }}</button>
       </div>
       <textarea id="secret" name="secret" rows="7" maxlength="{{ maxChars }}" required aria-describedby="secret-hint" spellcheck="false"
         placeholder="{{ t:home.secretPlaceholder }}"></textarea>
