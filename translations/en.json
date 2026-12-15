@@ -490,5 +490,7 @@
   "docs.clients.more": "More commands",
   "docs.clients.moreHint": "VANISHLY_URL and VANISHLY_TOKEN replace --url and --token (a token from \"API tokens\", needed when the server uses sign-in). status and burn take the status link. The secret link goes to standard output, the status link to standard error; --json prints the whole answer. Exit codes: 0 done, 1 refused or failed, 2 wrong usage.",
   "docs.clients.libText": "Every library has create (encrypts here and returns the share link and the status link), open (takes one view and decrypts here) and one method per API endpoint. An API token is the second argument when the server uses sign-in.",
-  "docs.clients.libHint": "The whole API is described on the API page linked in the footer."
+  "docs.clients.libHint": "The whole API is described on the API page linked in the footer.",
+  "dialog.ok": "OK",
+  "dialog.cancel": "Cancel"
 }

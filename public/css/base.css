@@ -455,6 +455,9 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 .pwgen-dialog form { display: grid; gap: .6rem; }
 .pwgen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .pwgen-actions { justify-content: flex-end; margin-top: .5rem; }
+/* app.js ask(): the in-app confirm / prompt */
+.app-dialog p { margin: 0 0 1rem; }
+.app-dialog input { width: 100%; margin-bottom: .5rem; }
 .pwgen-number { display: flex; align-items: stretch; gap: .35rem; }
 .pwgen-number input { flex: 1 1 auto; min-width: 0; }
 .pwgen-stepper { display: flex; gap: .25rem; }

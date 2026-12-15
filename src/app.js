@@ -470,8 +470,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (config.comment.mode === 'required' && !c) throw new ApiError(400, 'comment_required', 'This server requires a comment (what the secret is for)');
     return c;
   };
-  /** The people of a secret, as names for the log. @param {{ users: string[], groups: string[] }} p */
-  const people = (p) => ({ users: p.users, groups: p.groups });
+  /**
+   * The people of a secret, as names for the log and the status page; names:
+   * the full name of each of users ("" unknown), only when one is known.
+   * @param {{ users: string[], groups: string[], names?: string[] }} p
+   */
+  const people = (p) => ({ users: p.users, groups: p.groups, ...(p.names?.some(Boolean) ? { names: p.names } : {}) });
   /**
    * The pages show directory groups (RECIPIENT_GROUPS=*, kept by id in the
    * log) by name and mail, never by their id.
@@ -634,7 +638,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
     if (!users.length && !groups.length) {
       if (k.mode === 'required') throw new ApiError(400, `${k.code}s_required`, k.required);
-      return { ids: [], users: [], groups: [] };
+      return { ids: [], users: [], groups: [], names: [] };
     }
     if (!auth || k.mode === 'off') throw new ApiError(400, `${k.code}s_disabled`, `${k.what[0].toUpperCase()}${k.what.slice(1)}s are switched off on this server`);
     if (!userOf(res)) throw new ApiError(401, 'login_required', `Sign in to choose ${k.what}s`);
@@ -676,7 +680,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ids.add(auth.hash('g', auth.c.provider === 'entra' ? g.toLowerCase() : g));
       groupNames.push(auth.c.groups.list.find((x) => x.id === g)?.name || g);
     }
-    return { ids: [...ids], users: [...new Set(names)], groups: [...new Set(groupNames)] };
+    const list = [...new Set(names)];
+    // Their full names to show next to the address (RECIPIENT_USER_GROUP).
+    return { ids: [...ids], users: list, groups: [...new Set(groupNames)], names: await Promise.all(list.map((u) => auth.nameOf(u))) };
   };
   /** "recipients" (addresses) and "recipientGroups": who may open it. @param {any} b @param {import('express').Response} res */
   const recipientsOf = (b, res) =>
@@ -690,7 +696,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /**
    * What the receipt keeps for the status page (STATUS_ACCESS=signed-in):
    * the creator, the responsible people, the recipients and their names to show.
-   * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[] }} resp @param {{ ids: string[], users: string[], groups: string[] }} rcp
+   * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[], names: string[] }} resp @param {{ ids: string[], users: string[], groups: string[], names: string[] }} rcp
    */
   const statusOf = async (res, resp, rcp) => {
     const user = userOf(res);
@@ -703,8 +709,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         show && (creator || resp.ids.length || rcp.ids.length)
           ? {
               creator: creator ? { name: user?.name || '', user: user?.mail || user?.user || '' } : null,
-              responsible: { users: resp.users, groups: (await showGroups([{ recipients: resp.groups }]))[0].recipients },
-              recipients: { users: rcp.users, groups: (await showGroups([{ recipients: rcp.groups }]))[0].recipients },
+              responsible: { ...people(resp), groups: (await showGroups([{ recipients: resp.groups }]))[0].recipients },
+              recipients: { ...people(rcp), groups: (await showGroups([{ recipients: rcp.groups }]))[0].recipients },
             }
           : null,
     };
@@ -1941,7 +1947,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /** @param {import('express').Response} res */
   const lang = (res) => /** @type {string} */ (res.locals.lang);
 
-  const COMMON = ['theme', 'created', 'error', 'reveal', 'receipt', 'gone', 'views', 'rule', 'home', 'a11y', 'auth', 'tokens', 'admin', 'policy', 'secrets', 'svc', 'users'];
+  const COMMON = ['theme', 'created', 'error', 'reveal', 'receipt', 'gone', 'views', 'rule', 'home', 'a11y', 'auth', 'tokens', 'admin', 'policy', 'secrets', 'svc', 'users', 'dialog'];
 
   /**
    * "Sign in" or the signed-in user with "Sign out" in the header.

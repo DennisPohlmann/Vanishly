@@ -490,5 +490,7 @@
   "docs.clients.more": "Más comandos",
   "docs.clients.moreHint": "VANISHLY_URL y VANISHLY_TOKEN sustituyen a --url y --token (un token de «Tokens de API», necesario si el servidor usa inicio de sesión). status y burn reciben el enlace de estado. El enlace del secreto va a la salida estándar y el enlace de estado a la salida de error; --json muestra la respuesta completa. Códigos de salida: 0 hecho, 1 rechazado o fallido, 2 uso incorrecto.",
   "docs.clients.libText": "Cada biblioteca tiene create (cifra aquí y devuelve el enlace para compartir y el enlace de estado), open (consume una visualización y descifra aquí) y un método por cada endpoint de la API. Un token de API es el segundo argumento si el servidor usa inicio de sesión.",
-  "docs.clients.libHint": "Toda la API se describe en la página API enlazada en el pie de página."
+  "docs.clients.libHint": "Toda la API se describe en la página API enlazada en el pie de página.",
+  "dialog.ok": "Aceptar",
+  "dialog.cancel": "Cancelar"
 }

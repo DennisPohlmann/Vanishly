@@ -490,5 +490,7 @@
   "docs.clients.more": "Więcej poleceń",
   "docs.clients.moreHint": "VANISHLY_URL i VANISHLY_TOKEN zastępują --url i --token (token z „Tokeny API”, potrzebny, gdy serwer używa logowania). status i burn przyjmują link statusu. Link do sekretu trafia na standardowe wyjście, link statusu na standardowe wyjście błędów; --json wypisuje całą odpowiedź. Kody wyjścia: 0 gotowe, 1 odrzucone lub nieudane, 2 błędne użycie.",
   "docs.clients.libText": "Każda biblioteka ma create (szyfruje lokalnie i zwraca link do udostępnienia oraz link statusu), open (zużywa jedno wyświetlenie i odszyfrowuje lokalnie) oraz jedną metodę na każdy endpoint API. Token API jest drugim argumentem, gdy serwer używa logowania.",
-  "docs.clients.libHint": "Całe API jest opisane na stronie API, do której link jest w stopce."
+  "docs.clients.libHint": "Całe API jest opisane na stronie API, do której link jest w stopce.",
+  "dialog.ok": "OK",
+  "dialog.cancel": "Anuluj"
 }

@@ -181,6 +181,35 @@ for (const template of TEMPLATES) {
           await page.goto(receipt);
           await page.waitForFunction(() => !document.getElementById('receipt-facts')?.hidden);
           problems.push(...(await scan(page, at('receipt'))));
+          // "Burn": the app's own dialog, not the browser's confirm(); Esc and Cancel keep the secret.
+          page.on('dialog', (d) => {
+            problems.push(`${at('burn')}: native ${d.type()} dialog`);
+            d.dismiss();
+          });
+          await page.goto(`${base}/`);
+          await page.fill('#secret', 'to burn');
+          await page.fill('#passphrase', 'Sunflower42');
+          await page.check('#confirm');
+          await page.click('#create-submit');
+          await page.waitForFunction(() => !document.getElementById('created-card')?.hidden);
+          await page.goto(await page.inputValue('#receipt-link'));
+          await page.waitForSelector('#burn:not([hidden])');
+          await page.click('#burn');
+          await page.waitForSelector('.app-dialog[open]');
+          assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Cancel');
+          problems.push(...(await scan(page, at('burn-dialog'))));
+          await page.keyboard.press('Escape');
+          await page.waitForSelector('.app-dialog', { state: 'detached' });
+          assert.equal(await page.evaluate(() => document.activeElement?.id), 'burn');
+          await page.keyboard.press('Enter');
+          await page.waitForSelector('.app-dialog[open]');
+          await page.click('.app-dialog .btn:not(.btn-danger)');
+          await page.waitForSelector('.app-dialog', { state: 'detached' });
+          assert.equal(await page.isVisible('#burn'), true);
+          await page.click('#burn');
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Enter');
+          await page.waitForSelector('#burn', { state: 'hidden' });
           await page.goto(`${base}/s/${'a'.repeat(22)}`);
           problems.push(...(await scan(page, at('gone'))));
           await page.goto(`${base}/nope`);

@@ -490,5 +490,7 @@
   "docs.clients.more": "Autres commandes",
   "docs.clients.moreHint": "VANISHLY_URL et VANISHLY_TOKEN remplacent --url et --token (un jeton de « Jetons d'API », nécessaire si le serveur utilise une connexion). status et burn prennent le lien de statut. Le lien du secret va sur la sortie standard, le lien de statut sur la sortie d'erreur ; --json affiche toute la réponse. Codes de sortie : 0 terminé, 1 refusé ou échoué, 2 mauvaise utilisation.",
   "docs.clients.libText": "Chaque bibliothèque a create (chiffre ici et renvoie le lien de partage et le lien de statut), open (consomme une consultation et déchiffre ici) et une méthode par point d'accès de l'API. Un jeton d'API est le deuxième argument si le serveur utilise une connexion.",
-  "docs.clients.libHint": "Toute l'API est décrite sur la page API, accessible depuis le pied de page."
+  "docs.clients.libHint": "Toute l'API est décrite sur la page API, accessible depuis le pied de page.",
+  "dialog.ok": "OK",
+  "dialog.cancel": "Annuler"
 }

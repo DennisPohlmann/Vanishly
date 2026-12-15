@@ -490,5 +490,7 @@
   "docs.clients.more": "Meer opdrachten",
   "docs.clients.moreHint": "VANISHLY_URL en VANISHLY_TOKEN vervangen --url en --token (een token uit \"API-tokens\", nodig als de server inloggen gebruikt). status en burn nemen de statuslink. De geheime link gaat naar standaarduitvoer, de statuslink naar standaardfout; --json toont het hele antwoord. Exitcodes: 0 klaar, 1 geweigerd of mislukt, 2 verkeerd gebruik.",
   "docs.clients.libText": "Elke bibliotheek heeft create (versleutelt hier en geeft de deellink en de statuslink terug), open (kost één weergave en ontsleutelt hier) en één methode per API-endpoint. Een API-token is het tweede argument als de server inloggen gebruikt.",
-  "docs.clients.libHint": "De hele API staat beschreven op de API-pagina die in de voettekst is gelinkt."
+  "docs.clients.libHint": "De hele API staat beschreven op de API-pagina die in de voettekst is gelinkt.",
+  "dialog.ok": "OK",
+  "dialog.cancel": "Annuleren"
 }

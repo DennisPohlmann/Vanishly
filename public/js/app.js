@@ -51,6 +51,65 @@ function forgetOnLeave(panel, fields) {
 }
 
 /**
+ * The page's own confirm() / prompt(): a modal dialog in the app's style
+ * instead of the browser's. Esc, Cancel or a click on the backdrop give
+ * null; the confirm button gives the text field's value (with value) or ''.
+ * The focus starts on Cancel for a dangerous action and goes back to the
+ * button that opened it.
+ * @param {string} text the question
+ * @param {{ ok?: string, danger?: boolean, value?: string }} [o] ok: the confirm button's label; value: show a text field with this start
+ * @returns {Promise<string | null>}
+ */
+function ask(text, { ok = t('dialog.ok'), danger = false, value } = {}) {
+  const back = /** @type {HTMLElement | null} */ (document.activeElement);
+  const dlg = document.createElement('dialog');
+  dlg.className = 'pwgen-dialog app-dialog';
+  dlg.setAttribute('role', 'alertdialog');
+  dlg.setAttribute('aria-labelledby', 'app-dialog-text');
+  const form = document.createElement('form');
+  form.method = 'dialog';
+  const p = document.createElement('p');
+  p.id = 'app-dialog-text';
+  p.textContent = text;
+  form.append(p);
+  /** @type {HTMLInputElement | null} */ let input = null;
+  if (value !== undefined) {
+    input = document.createElement('input');
+    input.value = value;
+    input.setAttribute('aria-labelledby', 'app-dialog-text');
+    form.append(input);
+  }
+  const buttons = document.createElement('div');
+  buttons.className = 'expand-actions pwgen-actions';
+  // Cancel is no submit button, so Enter in the field confirms.
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn';
+  cancel.textContent = t('dialog.cancel');
+  cancel.addEventListener('click', () => dlg.close());
+  const yes = document.createElement('button');
+  yes.value = 'ok';
+  yes.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+  yes.textContent = ok;
+  buttons.append(cancel, yes);
+  form.append(buttons);
+  dlg.append(form);
+  dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
+  document.body.append(dlg);
+  dlg.showModal();
+  (input || (danger ? cancel : yes)).focus();
+  return new Promise((resolve) =>
+    dlg.addEventListener('close', () => {
+      resolve(dlg.returnValue === 'ok' ? (input ? input.value : '') : null);
+      dlg.remove();
+      back?.focus();
+    }),
+  );
+}
+/** @param {string} text @param {{ ok?: string, danger?: boolean }} [o] */
+const confirmed = async (text, o) => (await ask(text, o)) !== null;
+
+/**
  * The secret's field opens large over the page: a button in its corner shows
  * a modal dialog with the same text and line numbers (no wrapping, so a
  * number is a line). The field itself is not resizable (base.css), so the
@@ -981,6 +1040,8 @@ function initSecret() {
 function person(name, user) {
   return name && user && name !== user ? `${name} · ${user}` : name || user || '';
 }
+/** "Name · address" of each address (names in the same order, "" unknown), groups after them as they are. @param {string[]} list @param {string[]} [names] */
+const persons = (list, names = []) => list.map((u, i) => person(names[i], u));
 
 async function initReceipt() {
   const card = $('receipt-card');
@@ -1017,7 +1078,7 @@ async function initReceipt() {
     }
     showError(err, '');
     // Who created it and who is responsible (STATUS_ACCESS=signed-in).
-    const resp = [...(data.responsible?.users || []), ...(data.responsible?.groups || [])];
+    const resp = [...persons(data.responsible?.users || [], data.responsible?.names), ...(data.responsible?.groups || [])];
     $('r-creator-row').hidden = !data.creator;
     if (data.creator) $('r-creator').textContent = person(data.creator.name, data.creator.user);
     $('r-responsible-row').hidden = !resp.length;
@@ -1042,7 +1103,7 @@ async function initReceipt() {
       count.textContent = String(data.recipients || 0);
       const list = document.createElement('ul');
       list.className = 'plain r-list';
-      for (const [kind, names] of [['user', data.recipientNames?.users || []], ['group', data.recipientNames?.groups || []]]) {
+      for (const [kind, names] of [['user', persons(data.recipientNames?.users || [], data.recipientNames?.names)], ['group', data.recipientNames?.groups || []]]) {
         for (const name of names) {
           const li = document.createElement('li');
           li.className = `r-entry r-${kind}`;
@@ -1096,7 +1157,7 @@ async function initReceipt() {
     if (!$('r-share').hidden) $('r-share-link').value = `${location.origin}${data.secretPath}#${key}`;
   };
   $('burn').addEventListener('click', async () => {
-    if (!confirm(t('receipt.burnConfirm'))) return;
+    if (!(await confirmed(t('receipt.burnConfirm'), { ok: t('receipt.burn'), danger: true }))) return;
     const { status } = await api(`${base}/${id}/burn`, {});
     if (status !== 200 && status !== 409) showError(err, errorText(status));
     await load();
@@ -1154,7 +1215,7 @@ function tokenRow(tok, admin, reload) {
     b.textContent = t('tokens.revoke');
     b.setAttribute('aria-label', `${t('tokens.revoke')}: ${tok.name}`);
     b.addEventListener('click', async () => {
-      if (!confirm(t('tokens.revokeConfirm', { name: tok.name }))) return;
+      if (!(await confirmed(t('tokens.revokeConfirm', { name: tok.name }), { ok: t('tokens.revoke'), danger: true }))) return;
       b.disabled = true;
       await api(`/api/v1/${admin ? 'admin/' : ''}tokens/${tok.id}/revoke`, {});
       reload();
@@ -1272,7 +1333,7 @@ function initAdmin() {
             b.textContent = e.reason ? `${e.outcome}: ${e.reason}` : e.outcome;
             what.append(' ', b);
           }
-          tr.append(cell(fmt(e.ts)), what, cell(e.actor.onBehalfOf ? [who, `→ ${e.actor.onBehalfOf}`] : who), cell(e.recipients), cell(e.comment, 'wide'), cell(e.runId, 'mono wide'), cell([e.ip, e.route, e.userAgent], 'mono wide'));
+          tr.append(cell(fmt(e.ts)), what, cell(e.actor.onBehalfOf ? [who, `→ ${e.actor.onBehalfOf}`] : who), cell(persons(e.recipients, e.recipientNames)), cell(e.comment, 'wide'), cell(e.runId, 'mono wide'), cell([e.ip, e.route, e.userAgent], 'mono wide'));
           return tr;
         }),
       );
@@ -1381,7 +1442,7 @@ function initSecrets(url) {
           btn.textContent = t('secrets.burn');
           btn.setAttribute('aria-label', `${t('secrets.burn')}: ${s.ref.slice(0, 10)}`);
           btn.addEventListener('click', async () => {
-            if (!confirm(t('secrets.burnConfirm', { ref: s.ref.slice(0, 10) }))) return;
+            if (!(await confirmed(t('secrets.burnConfirm', { ref: s.ref.slice(0, 10) }), { ok: t('secrets.burn'), danger: true }))) return;
             btn.disabled = true;
             const r = await api(`/api/v1/admin/secrets/${encodeURIComponent(s.ref)}/burn`, {});
             if (r.status !== 200) {
@@ -1392,7 +1453,7 @@ function initSecrets(url) {
           });
           act.append(btn);
         }
-        tr.append(cell(fmt(s.created)), cell(`${who(s)}${created ? ` · ${created}` : ''}`), cell(s.recipients.length ? s.recipients : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : ''), ...(admin ? [act] : []));
+        tr.append(cell(fmt(s.created)), cell(`${who(s)}${created ? ` · ${created}` : ''}`), cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : ''), ...(admin ? [act] : []));
         return tr;
       }),
     );
@@ -1467,7 +1528,7 @@ function initServices() {
           rot.textContent = t('svc.rotate');
           rot.setAttribute('aria-label', `${t('svc.rotate')}: ${tok.name}`);
           rot.addEventListener('click', async () => {
-            const grace = prompt(t('svc.rotateGrace'), '0');
+            const grace = await ask(t('svc.rotateGrace'), { ok: t('svc.rotate'), value: '0' });
             if (grace === null) return;
             const r = await post(`/api/v1/admin/service-accounts/${encodeURIComponent(name)}/tokens/${tok.id}/rotate`, { graceSeconds: Number(grace) || 0 });
             if (r.status === 201) {
@@ -1524,13 +1585,13 @@ function initServices() {
         btn(t('svc.tokens'), '', () => detail(s.name));
         btn(t('policy.edit'), '', () => edit(s));
         btn(t(s.enabled ? 'svc.disable' : 'svc.enable'), '', async () => {
-          if (s.enabled && !confirm(t('svc.disableConfirm', { name: s.name }))) return;
+          if (s.enabled && !(await confirmed(t('svc.disableConfirm', { name: s.name }), { ok: t('svc.disable'), danger: true }))) return;
           const r = await post(`/api/v1/admin/service-accounts/${encodeURIComponent(s.name)}`, { enabled: !s.enabled });
           if (r.status === 200) done(t(s.enabled ? 'svc.disabled' : 'svc.enabledDone', { name: s.name, n: r.data.revoked.length }));
           await load();
         });
         btn(t('policy.delete'), 'btn-danger', async () => {
-          if (!confirm(t('svc.deleteConfirm', { name: s.name }))) return;
+          if (!(await confirmed(t('svc.deleteConfirm', { name: s.name }), { ok: t('policy.delete'), danger: true }))) return;
           const r = await post(`/api/v1/admin/service-accounts/${encodeURIComponent(s.name)}/delete`, {});
           if (r.status === 200) done(t('svc.deleted', { name: s.name, n: r.data.revoked.length }));
           if (current === s.name) $('svc-detail').hidden = true;
@@ -1661,13 +1722,13 @@ function initUsers() {
         btn(t('policy.edit'), '', () => edit(u));
         // No "Disable" and "Remove" for yourself: the server refuses both.
         if (u.user !== me) btn(t(u.disabled ? 'svc.enable' : 'svc.disable'), '', async () => {
-          if (!u.disabled && !confirm(t('users.disableConfirm', { name: u.user }))) return;
+          if (!u.disabled && !(await confirmed(t('users.disableConfirm', { name: u.user }), { ok: t('svc.disable'), danger: true }))) return;
           const r = await post(path(u.user), { disabled: !u.disabled });
           if (r.status === 200) done(t(u.disabled ? 'users.enabledDone' : 'users.disabled', { name: u.user, n: r.data.revoked.length }));
           await load();
         });
         if (u.user !== me) btn(t('policy.delete'), 'btn-danger', async () => {
-          if (!confirm(t('users.deleteConfirm', { name: u.user }))) return;
+          if (!(await confirmed(t('users.deleteConfirm', { name: u.user }), { ok: t('policy.delete'), danger: true }))) return;
           const r = await post(`${path(u.user)}/delete`, {});
           if (r.status === 200) done(t('users.deleted', { name: u.user, n: r.data.revoked.length }));
           if (editing === u.user) resetForm();
@@ -1764,7 +1825,7 @@ function initPolicies() {
         del.className = 'btn btn-small btn-danger';
         del.textContent = t('policy.delete');
         del.setAttribute('aria-label', `${t('policy.delete')}: ${p.subject}`);
-        del.addEventListener('click', () => confirm(t('policy.deleteConfirm', { subject: p.subject })) && save({ type: p.type, subject: p.subject, remove: true }));
+        del.addEventListener('click', async () => (await confirmed(t('policy.deleteConfirm', { subject: p.subject }), { ok: t('policy.delete'), danger: true })) && save({ type: p.type, subject: p.subject, remove: true }));
         actions.append(edit, ' ', del);
         tr.append(cell(`${t(`policy.type.${p.type}`)}: ${p.subject}`), cell(scopeText(p.scopes)), cell(maxText(p.max)), cell(p.at ? `${fmt(p.at)} · ${p.by}` : p.by), actions);
         return tr;

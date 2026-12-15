@@ -490,5 +490,7 @@
   "docs.clients.more": "Altri comandi",
   "docs.clients.moreHint": "VANISHLY_URL e VANISHLY_TOKEN sostituiscono --url e --token (un token da «Token API», necessario se il server usa l'accesso). status e burn accettano il link di stato. Il link del segreto va sullo standard output, il link di stato sullo standard error; --json stampa l'intera risposta. Codici di uscita: 0 fatto, 1 rifiutato o non riuscito, 2 uso errato.",
   "docs.clients.libText": "Ogni libreria ha create (cifra qui e restituisce il link di condivisione e il link di stato), open (consuma una visualizzazione e decifra qui) e un metodo per ogni endpoint dell'API. Un token API è il secondo argomento se il server usa l'accesso.",
-  "docs.clients.libHint": "L'intera API è descritta nella pagina API collegata nel piè di pagina."
+  "docs.clients.libHint": "L'intera API è descritta nella pagina API collegata nel piè di pagina.",
+  "dialog.ok": "OK",
+  "dialog.cancel": "Annulla"
 }
