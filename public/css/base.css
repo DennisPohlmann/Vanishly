@@ -136,6 +136,9 @@ textarea { resize: vertical; font-family: var(--font-mono); min-height: 8rem; }
 .expand-wrap > textarea { flex: 1 1 auto; resize: none; padding-right: 2.75rem; }
 .expand-btn { position: absolute; right: .4rem; bottom: .4rem; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 1rem; line-height: 1; cursor: pointer; }
 .expand-btn:hover { border-color: var(--accent); }
+/* The copy button sits above the expand button in the field. */
+.expand-btn.copy-btn { bottom: 2.8rem; }
+.expand-btn:disabled { opacity: .45; cursor: default; border-color: var(--border); }
 .expand-dialog { width: min(92vw, 72rem); height: min(88vh, 52rem); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
 .expand-dialog[open] { display: flex; flex-direction: column; }
 .expand-dialog::backdrop { background: rgb(0 0 0 / .55); }

@@ -63,8 +63,10 @@ at least one capital, number or symbol or none, completely random or easier to
 pronounce, no ambiguous characters, no vowels, characters to leave out). Every
 option can be changed freely there; the server's settings
 (`GENERATOR_EXTENDED_*`) only set the starting values. Each button has its own switch (`ENABLE_GENERATOR`,
-`ENABLE_GENERATOR_EXTENDED`). On the reveal page the dialog is read-only and has a
-copy button.
+`ENABLE_GENERATOR_EXTENDED`). On the reveal page the dialog is read-only. A
+**copy button** takes the text to the clipboard, e.g. a generated password: in
+the large view, and on the create page also in the field itself (above the
+button that opens it large; off while the field is empty).
 
 With a **passphrase** the key is mixed with a PBKDF2 hash of the
 passphrase, so the link alone is not enough. Send the passphrase on another

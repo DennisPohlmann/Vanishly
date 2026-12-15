@@ -73,6 +73,20 @@ function expandable(field) {
   open.setAttribute('aria-haspopup', 'dialog');
   open.textContent = '\u2922';
   wrap.append(field, open);
+  // Creating: a copy button in the field too (e.g. for a generated password); off while it is empty.
+  if (!field.readOnly) {
+    const quick = document.createElement('button');
+    quick.type = 'button';
+    quick.className = 'expand-btn copy-btn';
+    quick.id = `${field.id}-copy-quick`;
+    quick.dataset.copy = field.id;
+    quick.title = t('created.copy');
+    quick.setAttribute('aria-label', t('created.copy'));
+    quick.textContent = '\u29C9';
+    quick.disabled = !field.value;
+    field.addEventListener('input', () => (quick.disabled = !field.value));
+    wrap.append(quick);
+  }
 
   const dlg = document.createElement('dialog');
   dlg.className = 'expand-dialog';
@@ -130,16 +144,14 @@ function expandable(field) {
     special.addEventListener('click', () => options.showModal());
     actions.append(special);
   }
-  // Reading a secret: copy it from here (the page's copy handler, data-copy).
-  if (field.readOnly) {
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.className = 'btn btn-small btn-primary';
-    copy.id = `${field.id}-copy`;
-    copy.dataset.copy = field.id;
-    copy.textContent = t('created.copy');
-    actions.append(copy);
-  }
+  // Copy it from here (the page's copy handler, data-copy); while creating, off while it is empty.
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = field.readOnly ? 'btn btn-small btn-primary' : 'btn btn-small';
+  copy.id = `${field.id}-copy`;
+  copy.dataset.copy = field.id;
+  copy.textContent = t('created.copy');
+  actions.append(copy);
   actions.append(close);
   head.append(h, actions);
   const editor = document.createElement('div');
@@ -162,6 +174,7 @@ function expandable(field) {
   const number = () => {
     const n = big.value.split('\n').length;
     lines.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
+    copy.disabled = !big.value;
     lines.scrollTop = big.scrollTop;
   };
   big.addEventListener('input', () => {
@@ -380,7 +393,8 @@ document.addEventListener('click', async (e) => {
     document.execCommand('copy');
   }
   const old = btn.textContent;
-  btn.textContent = t('created.copied');
+  // A round icon button (.copy-btn) shows a tick; its label stays "Copy", the live region says "Copied".
+  btn.textContent = btn.classList.contains('copy-btn') ? '\u2713' : t('created.copied');
   announce(t('a11y.copied'));
   setTimeout(() => (btn.textContent = old), 1500);
 });
@@ -756,7 +770,7 @@ function initHome() {
   $('generate').addEventListener('click', () => {
     const gen = /** @type {HTMLElement} */ ($('generate'));
     secret.value = generatePassword(Number(gen.dataset.length || 20), (gen.dataset.sets || '').split(',').filter(Boolean));
-    update();
+    secret.dispatchEvent(new Event('input', { bubbles: true }));
     secret.focus();
   });
   form.addEventListener('submit', async (/** @type {Event} */ e) => {
@@ -848,6 +862,7 @@ function initHome() {
       recipients?.clear();
       responsible?.clear();
       secret.value = '';
+      secret.dispatchEvent(new Event('input', { bubbles: true }));
       if (confirmBox) confirmBox.checked = false;
       if (commentField) commentField.value = '';
       $('passphrase').value = '';

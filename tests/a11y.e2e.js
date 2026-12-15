@@ -549,6 +549,28 @@ test('"Generate specific password": own switch, generator settings only as defau
   try {
     await page.goto(`${s.base}/`);
     assert.ok(await page.isVisible('#generate'));
+    // A generated password can be copied, in the field and in the large view; empty, the buttons are off.
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: s.base });
+    assert.ok(await page.isDisabled('#secret-copy-quick'));
+    await page.click('#generate');
+    const pw = await page.inputValue('#secret');
+    await page.click('#secret-copy-quick');
+    await page.waitForFunction(() => document.getElementById('secret-copy-quick')?.textContent === '\u2713');
+    await page.waitForFunction(() => document.getElementById('sr-status')?.textContent === 'Copied to the clipboard');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), pw);
+    assert.equal(await page.getAttribute('#secret-copy-quick', 'aria-label'), 'Copy');
+    await page.fill('#secret', '');
+    assert.ok(await page.isDisabled('#secret-copy-quick'));
+    await page.fill('#secret', 'typed by hand');
+    await page.click('#secret-expand');
+    await page.click('#secret-generate');
+    const pw2 = await page.inputValue('#secret-large');
+    await page.click('#secret-copy');
+    await page.waitForFunction(() => document.getElementById('secret-copy')?.textContent === 'Copied');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), pw2);
+    await page.fill('#secret-large', '');
+    assert.ok(await page.isDisabled('#secret-copy'));
+    await page.keyboard.press('Escape');
     await page.click('#secret-expand');
     assert.equal(await page.locator('#secret-generate').count(), 1);
     assert.equal(await page.locator('#secret-pwgen').count(), 0);
