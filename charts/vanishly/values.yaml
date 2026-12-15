@@ -218,6 +218,10 @@ config:
   ENABLE_DOCS: ""
   # Own user documentation (http:// or https://): the footer's "Docs" link points there instead of /docs.
   DOCS_URL: ""
+  # Demo mode for a test system: every new secret becomes the test secret DEMO_MODE_SECRET (default false).
+  DEMO_MODE_ENABLE: ""
+  # The test secret of demo mode (needs DEMO_MODE_ENABLE; default "Vanishly demo: this is a test secret.").
+  DEMO_MODE_SECRET: ""
   # == Clients (docs/CLIENTS.md)
   # The download page /downloads and GET /api/v1/downloads (the command line clients in the image).
   ENABLE_DOWNLOADS: ""

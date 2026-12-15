@@ -157,6 +157,7 @@ tools); the old names now stop the start. When you upgrade and scripts use
 | `ENABLE_THEME_TOGGLE` | No light/dark button; the template's `defaultMode` or the system setting decides |
 | `ENABLE_GITHUB_LINK` | No "Powered by Vanishly" link to GitHub in the footer |
 | `ENABLE_DOCS` | No user documentation: `/docs` and `/docs/clients` answer 404, and neither the footer nor the download page links to them (with `DOCS_URL` both link there instead) |
+| `DEMO_MODE_ENABLE` | **Off by default.** `true`: demo mode for a test system, so nobody stores real data there. Every new secret is replaced by the test secret `DEMO_MODE_SECRET` (default `Vanishly demo: this is a test secret.`; setting it without demo mode stops the start): the form starts with it and says next to the field that anything typed in by hand is overwritten when saving; `POST /api/v1/share` and the MCP tool `create_secret` store it whatever was sent (their answer has `"demo": true`). The server cannot see what a client encrypted, so `POST /api/v1/secrets` is then only for this server's form (the browser's `Sec-Fetch-Site` header, no access control): scripts and the [clients](CLIENTS.md) get `403 demo_mode`. The length of `DEMO_MODE_SECRET` must lie between `MIN_SECRET_CHARS` and `MAX_SECRET_CHARS`, or the start stops |
 
 **Every API endpoint and its switch.** All are on by default, except
 `/api/v1/share`, `/api/v1/open` and `/mcp`. A switched-off
@@ -172,7 +173,7 @@ switched off, still answered for this server's own pages (the browser's
 | `GET /api`, `GET /api/v1` | `ENABLE_API_INDEX` (JSON index; a browser still gets the API reference on `/api`) | 404 |
 | `GET /api/openapi.json`, `/api` (browser) | `ENABLE_API_DOCS` (docs page), `ENABLE_API` (everything) | 404 |
 | `GET /api/v1/config` | `ENABLE_CONFIG_API` | 404 |
-| `POST /api/v1/secrets` | `ENABLE_CREATE_API` | 404 for scripts, the form keeps working |
+| `POST /api/v1/secrets` | `ENABLE_CREATE_API` | 404 for scripts, the form keeps working (`DEMO_MODE_ENABLE=true`: 403 `demo_mode` for scripts) |
 | `POST /api/v1/share` | `ENABLE_SERVER_CREATE_API` (off by default) | 404 |
 | `GET /api/v1/secrets/{id}` | `ENABLE_SECRET_META_API` | 404 (the reveal page does not need it) |
 | `POST /api/v1/secrets/{id}/reveal` | `ENABLE_REVEAL_API` | 404 for scripts, the reveal page keeps working |

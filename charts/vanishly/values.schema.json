@@ -913,6 +913,20 @@
             }
           ]
         },
+        "DEMO_MODE_ENABLE": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:1|0|true|false|yes|no|on|off)$"
+            }
+          ]
+        },
+        "DEMO_MODE_SECRET": {
+          "type": "string"
+        },
         "ENABLE_DOWNLOADS": {
           "anyOf": [
             {

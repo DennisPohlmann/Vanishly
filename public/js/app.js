@@ -826,6 +826,13 @@ function initHome() {
   } else if (passRequired) setPassRequired(true);
   const update = () => (count.textContent = String(secret.value.length));
   secret.addEventListener('input', update);
+  // DEMO_MODE_ENABLE: the field starts with the test secret, and saving always stores it.
+  const demo = form.dataset.demo || '';
+  if (demo) {
+    secret.value = demo;
+    secret.setAttribute('aria-describedby', 'secret-hint demo-notice');
+    secret.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   $('generate').addEventListener('click', () => {
     const gen = /** @type {HTMLElement} */ ($('generate'));
     secret.value = generatePassword(Number(gen.dataset.length || 20), (gen.dataset.sets || '').split(',').filter(Boolean));
@@ -836,6 +843,10 @@ function initHome() {
     e.preventDefault();
     showError(err, '');
     const passField = $('passphrase');
+    if (demo) {
+      secret.value = demo;
+      secret.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     if (!secret.value) return showError(err, t('error.empty'), secret);
     const minChars = Number(form.dataset.minChars || 1);
     const minPass = Number(form.dataset.minPass || 0);

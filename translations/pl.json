@@ -90,6 +90,7 @@
   "footer.powered": "Działa dzięki Vanishly",
   "home.passphraseRequired": "Fraza dostępu (wymagana)",
   "home.minChars": "Co najmniej {n} znaków.",
+  "home.demoNotice": "Tryb demo: to jest sekret testowy. Dane wpisane ręcznie zostaną nim zastąpione przy zapisie.",
   "error.tooShort": "Sekret musi mieć co najmniej {n} znaków.",
   "error.passTooShort": "Fraza dostępu musi mieć co najmniej {n} znaków.",
   "error.passRequired": "Wpisz frazę dostępu: ten serwer jej wymaga.",

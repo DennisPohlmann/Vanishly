@@ -199,6 +199,9 @@ export function expiryAt(opt, now) {
  * read (open/pull them: reveal, /v1/open, meta), status (receipts), burn
  * (destroy a secret by its receipt).
  */
+/** DEMO_MODE_ENABLE: the default of DEMO_MODE_SECRET, the text every new secret is replaced with. */
+export const DEMO_MODE_SECRET = 'Vanishly demo: this is a test secret.';
+
 export const SCOPES = ['create', 'read', 'status', 'burn'];
 
 /**
@@ -304,7 +307,7 @@ export const SETTINGS = [
   'RESPONSIBLE', 'STATUS_ACCESS',
   'ENABLE_PASSPHRASE', 'ENABLE_VIEWS', 'ENABLE_RECEIPTS', 'ENABLE_BURN', 'ENABLE_VIEW_LOG',
   'ENABLE_RECEIPT_SHARE_LINK', 'ENABLE_GENERATOR', 'ENABLE_GENERATOR_EXTENDED', 'ENABLE_LANG_SWITCH', 'ENABLE_THEME_TOGGLE',
-  'ENABLE_GITHUB_LINK', 'ENABLE_DOCS', 'DOCS_URL', 'VANISHLY_VERSION', 'ENABLE_DOWNLOADS', 'ENABLE_DOWNLOADS_LINK', 'CLIENT_MIN_VERSION', 'CLIENT_RECOMMENDED_VERSION',
+  'ENABLE_GITHUB_LINK', 'ENABLE_DOCS', 'DOCS_URL', 'DEMO_MODE_ENABLE', 'DEMO_MODE_SECRET', 'VANISHLY_VERSION', 'ENABLE_DOWNLOADS', 'ENABLE_DOWNLOADS_LINK', 'CLIENT_MIN_VERSION', 'CLIENT_RECOMMENDED_VERSION',
   'AUDIT_LOG', 'AUDIT_LOG_FORMAT', 'AUDIT_LOG_PRETTY', 'AUDIT_LOG_FILE', 'AUDIT_LOG_FSYNC', 'AUDIT_LOG_STDOUT',
   'AUDIT_LOG_REDIS', 'AUDIT_LOG_REDIS_MAXLEN', 'AUDIT_LOG_HMAC_KEY', 'AUDIT_LOG_HMAC_KEY_FILE', 'AUDIT_LOG_FAIL',
   'AUDIT_LOG_IP', 'AUDIT_LOG_USER_AGENT', 'AUDIT_LOG_INSTANCE', 'AUDIT_LOG_CHECKPOINT', 'AUDIT_LOG_SYSLOG',
@@ -1262,7 +1265,10 @@ export function loadConfig(env = process.env) {
       githubLink: sw('ENABLE_GITHUB_LINK', true),
       // The user documentation /docs and /docs/clients and its "Docs" links.
       docs: sw('ENABLE_DOCS', true),
+      // DEMO_MODE_ENABLE: a test system; every new secret becomes DEMO_MODE_SECRET (off by default).
+      demo: sw('DEMO_MODE_ENABLE', false),
     },
+    demoSecret: env.DEMO_MODE_SECRET || DEMO_MODE_SECRET,
     accessLog: sw('ACCESS_LOG', true),
     // CLIENT_MIN_VERSION: Vanishly clients (X-Vanishly-Client) below it get 426;
     // CLIENT_RECOMMENDED_VERSION: below it they work and show a notice. Empty: no rule.
@@ -1291,6 +1297,11 @@ export function loadConfig(env = process.env) {
     throw new Error('CLIENT_RECOMMENDED_VERSION is below CLIENT_MIN_VERSION');
   }
   if (config.minSecretChars > maxSecretChars) throw new Error('MIN_SECRET_CHARS is above MAX_SECRET_CHARS');
+  if (env.DEMO_MODE_SECRET && !config.features.demo) throw new Error('DEMO_MODE_SECRET needs DEMO_MODE_ENABLE=true');
+  const demoLen = config.demoSecret.length;
+  if (config.features.demo && (config.minSecretChars > demoLen || maxSecretChars < demoLen)) {
+    throw new Error(`DEMO_MODE_ENABLE=true needs MIN_SECRET_CHARS of at most ${demoLen} and MAX_SECRET_CHARS of at least ${demoLen} (the length of DEMO_MODE_SECRET)`);
+  }
   if (config.redisTlsCa && !config.redisUrl.startsWith('rediss://')) throw new Error('REDIS_TLS_CA_FILE needs a rediss:// REDIS_URL (TLS)');
   /** REQUIRE_PASSPHRASE=true: every secret needs one. */
   const requirePassphrase = config.passphraseRule === 'always';

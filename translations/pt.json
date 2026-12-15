@@ -90,6 +90,7 @@
   "footer.powered": "Com tecnologia Vanishly",
   "home.passphraseRequired": "Frase-passe (obrigatória)",
   "home.minChars": "Pelo menos {n} caracteres.",
+  "home.demoNotice": "Modo de demonstração: este é um segredo de teste. Os dados introduzidos à mão são substituídos por ele ao guardar.",
   "error.tooShort": "O segredo tem de ter pelo menos {n} caracteres.",
   "error.passTooShort": "A frase-passe tem de ter pelo menos {n} caracteres.",
   "error.passRequired": "Introduza uma frase-passe: este servidor exige uma.",

@@ -90,6 +90,7 @@
   "footer.powered": "Propulsé par Vanishly",
   "home.passphraseRequired": "Phrase secrète (obligatoire)",
   "home.minChars": "Au moins {n} caractères.",
+  "home.demoNotice": "Mode démo : ceci est un secret de test. Les données saisies à la main sont remplacées par celui-ci à l'enregistrement.",
   "error.tooShort": "Le secret doit comporter au moins {n} caractères.",
   "error.passTooShort": "La phrase secrète doit comporter au moins {n} caractères.",
   "error.passRequired": "Saisissez une phrase secrète : ce serveur l'exige.",

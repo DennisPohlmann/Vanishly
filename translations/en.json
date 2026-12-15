@@ -90,6 +90,7 @@
   "footer.powered": "Powered by Vanishly",
   "home.passphraseRequired": "Passphrase (required)",
   "home.minChars": "At least {n} characters.",
+  "home.demoNotice": "Demo mode: this is a test secret. Anything typed in by hand is replaced by it when saving.",
   "error.tooShort": "The secret must be at least {n} characters long.",
   "error.passTooShort": "The passphrase must be at least {n} characters long.",
   "error.passRequired": "Enter a passphrase: this server requires one.",

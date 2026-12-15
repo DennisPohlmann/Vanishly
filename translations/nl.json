@@ -90,6 +90,7 @@
   "footer.powered": "Mogelijk gemaakt door Vanishly",
   "home.passphraseRequired": "Wachtzin (verplicht)",
   "home.minChars": "Minstens {n} tekens.",
+  "home.demoNotice": "Demomodus: dit is een testgeheim. Handmatig ingevoerde gegevens worden bij het opslaan erdoor vervangen.",
   "error.tooShort": "Het geheim moet minstens {n} tekens lang zijn.",
   "error.passTooShort": "De wachtzin moet minstens {n} tekens lang zijn.",
   "error.passRequired": "Voer een wachtzin in: deze server vereist er een.",

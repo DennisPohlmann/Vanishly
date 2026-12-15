@@ -1,7 +1,7 @@
 <section class="card" id="create-card">
   <h1>{{ t:home.title }}</h1>
   <p class="lead">{{ t:tagline }}</p>
-  <form id="create-form" autocomplete="off" novalidate data-min-chars="{{ minChars }}" data-min-pass="{{ minPass }}" data-pass-required="{{ passRequired }}" data-pass-classes="{{ passClasses }}">
+  <form id="create-form" autocomplete="off" novalidate data-min-chars="{{ minChars }}" data-min-pass="{{ minPass }}" data-pass-required="{{ passRequired }}" data-pass-classes="{{ passClasses }}" data-demo="{{ demoSecret }}">
     <div class="field">
       <div class="field-head">
         <label for="secret">{{ t:home.secret }}</label>
@@ -10,6 +10,7 @@
       <textarea id="secret" name="secret" rows="7" maxlength="{{ maxChars }}" required aria-describedby="secret-hint" spellcheck="false"
         placeholder="{{ t:home.secretPlaceholder }}"></textarea>
       <div class="hint" id="secret-hint"><span id="char-count">0</span> / {{ maxChars }} {{ t:home.chars }} <span class="rule">{{ secretRule }}</span></div>
+      {{{ demoBlock }}}
     </div>
     <div class="field" id="passphrase-wrap">
       <label for="passphrase" id="passphrase-label" data-required="{{ passLabelRequired }}" data-optional="{{ passLabelOptional }}">{{ passLabel }}</label>

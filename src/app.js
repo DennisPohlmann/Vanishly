@@ -947,6 +947,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   // Stores a secret the client has encrypted itself (the browser does this).
   api.post('/v1/secrets', limit('create'), async (req, res) => {
     pagesOnly(config.features.createApi, req);
+    // DEMO_MODE_ENABLE: the server cannot see what a client encrypted, so only the form (which puts in the test secret) may use this.
+    if (config.features.demo && !fromPage(req)) {
+      throw new ApiError(403, 'demo_mode', 'Demo mode: this server stores only its test secret; use the form or POST /api/v1/share');
+    }
     mayCreate(res);
     await needScope(req, res, 'create');
     auditReady();
@@ -1011,6 +1015,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (typeof b.secret !== 'string' || b.secret.length === 0) {
       throw new ApiError(400, 'invalid_secret', 'secret must be a non-empty string');
     }
+    // DEMO_MODE_ENABLE: whatever was sent, the test secret is stored.
+    if (config.features.demo) b.secret = config.demoSecret;
     if (b.secret.length > config.maxSecretChars) throw new ApiError(413, 'too_large', 'The secret is too long');
     if (b.secret.length < config.minSecretChars) {
       throw new ApiError(400, 'too_short', `The secret must be at least ${config.minSecretChars} characters long`);
@@ -1049,6 +1055,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.status(201).json({
       ...created(s),
       ...(comment && config.comment.mode !== 'off' ? { comment } : {}),
+      ...(config.features.demo ? { demo: true } : {}),
       shareUrl: `${o}/s/${s.id}#${key}`,
       receiptUrl: s.receiptId ? `${o}/r/${s.receiptId}${config.features.receiptShareLink ? `#${key}` : ''}` : null,
     });
@@ -2398,6 +2405,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           passLabelOptional: t['home.passphrase'],
           secretRule: config.minSecretChars > 1 ? t['home.minChars'].replace('{n}', String(config.minSecretChars)) : '',
           confirmBlock,
+          // DEMO_MODE_ENABLE: the test secret for the form and the notice next to the field.
+          demoSecret: config.features.demo ? config.demoSecret : '',
+          demoBlock: config.features.demo ? `<p class="notice notice-error demo-notice" id="demo-notice">${escapeHtml(t['home.demoNotice'])}</p>` : '',
           passClasses: config.passphraseClasses.join(','),
           genLength: config.generatorLength,
           genSets: config.generatorClasses.join(','),

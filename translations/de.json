@@ -90,6 +90,7 @@
   "footer.powered": "Läuft mit Vanishly",
   "home.passphraseRequired": "Passphrase (Pflicht)",
   "home.minChars": "Mindestens {n} Zeichen.",
+  "home.demoNotice": "Demo-Modus: Dies ist ein Test-Secret. Manuell eingetragene Daten werden beim Speichern überschrieben.",
   "error.tooShort": "Das Geheimnis muss mindestens {n} Zeichen lang sein.",
   "error.passTooShort": "Die Passphrase muss mindestens {n} Zeichen lang sein.",
   "error.passRequired": "Gib eine Passphrase ein: Dieser Server verlangt eine.",

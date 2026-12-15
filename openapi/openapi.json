@@ -305,7 +305,7 @@
             }
           },
           "403": {
-            "description": "`ip_not_allowed` (the API token is bound to other networks), `insufficient_scope` (the token lacks the scope); `ip_denied`: this client IP may not create (CREATE_ALLOWED_IPS / CREATE_DENIED_IPS)",
+            "description": "`ip_not_allowed` (the API token is bound to other networks), `insufficient_scope` (the token lacks the scope); `ip_denied`: this client IP may not create (CREATE_ALLOWED_IPS / CREATE_DENIED_IPS); `demo_mode`: the server runs in demo mode (DEMO_MODE_ENABLE) and only its own form may store secrets",
             "content": {
               "application/json": {
                 "schema": {
@@ -401,6 +401,10 @@
                           "type": "string",
                           "format": "uri",
                           "description": "Status link for the sender, with the key after # (keep it private)"
+                        },
+                        "demo": {
+                          "type": "boolean",
+                          "description": "Only in demo mode (DEMO_MODE_ENABLE): the stored secret is the test secret (DEMO_MODE_SECRET), not the one sent"
                         }
                       }
                     }
@@ -5954,6 +5958,10 @@
               },
               "apiIndex": {
                 "type": "boolean"
+              },
+              "demo": {
+                "type": "boolean",
+                "description": "DEMO_MODE_ENABLE: every new secret is replaced by the test secret (DEMO_MODE_SECRET)"
               }
             }
           },
