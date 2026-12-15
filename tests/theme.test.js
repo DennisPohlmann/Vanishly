@@ -68,7 +68,7 @@ test('a symlinked theme.css or view is refused', () => {
   assert.throws(() => loadTheme({ template: 'linkcss', templatesDir: dir, defaultLang: 'en' }, '1'), /plain file/);
 });
 
-test('DEFAULT_MODE overrides the defaultMode of the template', () => {
+test('THEME_DEFAULT_MODE overrides the defaultMode of the template', () => {
   const page = (/** @type {string} */ mode) =>
     loadTheme({ template: 'example-brand', templatesDir: '/nonexistent', defaultLang: 'en', defaultMode: mode }, '1').page('error', 'en', { page: 'error' });
   assert.match(page(''), /data-default-mode="light"/); // example-brand says light
@@ -76,11 +76,11 @@ test('DEFAULT_MODE overrides the defaultMode of the template', () => {
   assert.match(page('auto'), /data-default-mode="auto"/);
 });
 
-test('translations: built-in languages, checks of the files in TRANSLATIONS_DIR', () => {
+test('translations: built-in languages, checks of the files in LANG_TRANSLATIONS_DIR', () => {
   assert.deepEqual(Object.keys(loadTranslations()), ['en', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt']);
   const base = { template: 'default', templatesDir: '/nonexistent' };
-  assert.throws(() => loadTheme({ ...base, languages: ['sv'] }, '1'), /LANGUAGES: no translation for "sv"/);
-  assert.throws(() => loadTheme({ ...base, languages: ['de'], defaultLang: 'en' }, '1'), /DEFAULT_LANG=en is not one of LANGUAGES/);
+  assert.throws(() => loadTheme({ ...base, languages: ['sv'] }, '1'), /LANG_AVAILABLE: no translation for "sv"/);
+  assert.throws(() => loadTheme({ ...base, languages: ['de'], defaultLang: 'en' }, '1'), /LANG_DEFAULT=en is not one of LANG_AVAILABLE/);
   assert.throws(() => loadTheme({ ...base, confirmText: { any: '', ge: 'x' } }, '1'), /CONFIRM_TEXT_GE: no translation for "ge"/);
   assert.doesNotThrow(() => loadTheme({ ...base, confirmText: { any: 'x', pl: 'y' } }, '1'));
   const de = loadTheme({ ...base, languages: ['de'] }, '1');
@@ -103,7 +103,7 @@ test('translations: built-in languages, checks of the files in TRANSLATIONS_DIR'
   assert.equal(sv['home.title'], 'Dela');
   assert.equal(sv['home.expires'], 'Expires after');
   assert.equal(sv.lang, 'sv');
-  // TRANSLATIONS_DIR replaces single texts of a built-in language.
+  // LANG_TRANSLATIONS_DIR replaces single texts of a built-in language.
   assert.equal(loadTranslations(dirWith('fr.json', '{"home.title": "Partager"}')).fr['home.title'], 'Partager');
 });
 

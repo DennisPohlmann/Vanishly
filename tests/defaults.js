@@ -6,4 +6,4 @@ import { loadConfig as load } from '../src/config.js';
 
 /** @param {Record<string, string | undefined>} env */
 export const loadConfig = (env) =>
-  load({ ENABLE_SERVER_CREATE_API: 'true', ENABLE_SERVER_OPEN_API: 'true', ENABLE_SERVER_CREATE_MCP: 'true', ENABLE_SERVER_OPEN_MCP: 'true', ...(env.ENABLE_API === 'false' ? {} : { ENABLE_MCP: 'true' }), ...env });
+  load({ API_SERVER_CREATE_ENABLE: 'true', API_SERVER_OPEN_ENABLE: 'true', MCP_SERVER_CREATE_ENABLE: 'true', MCP_SERVER_OPEN_ENABLE: 'true', ...(env.API_ENABLE === 'false' ? {} : { MCP_ENABLE: 'true' }), ...env });

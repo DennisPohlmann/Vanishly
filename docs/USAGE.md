@@ -6,28 +6,28 @@
 |---|---|
 | `/` | Create a secret: text, optional passphrase, expiry, number of views, password generator |
 | `/s/<id>#<key>` | The recipient's link: shows a button; the secret is fetched and decrypted only after the click |
-| `/r/<id>#<key>` | The status page (receipt): state, created, expires, views left, the history (created, opened, burned), share link, burn button. With `STATUS_ACCESS=signed-in` only after a sign-in, see below |
-| `/downloads` | The command line clients for every platform, with their checksums and how to check the signature (`ENABLE_DOWNLOADS`, [CLIENTS.md](CLIENTS.md)); linked in the footer when the server has binaries; links to `/docs/clients` at the bottom |
-| `/docs` | The user documentation, linked as "Docs" in the footer: creating, sharing and opening a secret, passphrase, status page and its states, and, only where the server has them, sign-in and recipients, "My secrets" and API tokens. Served by the app in every language, without external links (works air-gapped); `ENABLE_DOCS=false` switches it off, `DOCS_URL` points the link to your own documentation |
+| `/r/<id>#<key>` | The status page (receipt): state, created, expires, views left, the history (created, opened, burned), share link, burn button. With `RECEIPT_ACCESS=signed-in` only after a sign-in, see below |
+| `/downloads` | The command line clients for every platform, with their checksums and how to check the signature (`DOWNLOADS_ENABLE`, [CLIENTS.md](CLIENTS.md)); linked in the footer when the server has binaries; links to `/docs/clients` at the bottom |
+| `/docs` | The user documentation, linked as "Docs" in the footer: creating, sharing and opening a secret, passphrase, status page and its states, and, only where the server has them, sign-in and recipients, "My secrets" and API tokens. Served by the app in every language, without external links (works air-gapped); `DOCS_ENABLE=false` switches it off, `DOCS_URL` points the link to your own documentation |
 | `/docs/clients` | How to use the command line client (with this server's address filled in) and the client libraries; the link to `/downloads` only when the server offers binaries |
 | `/api` | API documentation (Scalar API reference) in a browser; the JSON index for API clients |
 | `/api/openapi.json` | OpenAPI 3.1 document |
 | `/healthz` | `ok` (200) when Redis answers and accepts writes, otherwise 503 |
 | `/auth/login`, `/auth/logout`, `/auth/logged-out` | Sign in and out; `/auth/logged-out` is where the provider returns after a sign-out (only with `AUTH_PROVIDER`). With `AUTH_PROVIDER=local` `/auth/login` is a form for e-mail address and password |
 | `/settings/password` | "Change password" (user menu, `AUTH_PROVIDER=local`): the current password and the new one twice; your other sessions end |
-| `/settings/tokens` | "API tokens" (user menu, `API_TOKENS=true`): make a personal API token (name, lifetime, allowed addresses, and what it may do: "only create", "only retrieve", "both", plus "see the status" and "burn secrets", as far as allowed; shown once), list your tokens with expiry, last use and state, revoke them; shows "2 of 3 active tokens" (`API_TOKEN_MAX_PER_USER`) and, at the limit, a notice instead of the form |
-| `/secrets` | "My secrets" (user menu, sign-in with `AUDIT_LOG_REDIS=true`, `MY_SECRETS`): the secrets you created and those for you or one of your groups: for whom, comment, expiry, state and who opened them, filter by state and time; never content or keys. Each secret is one entry with every value under its name, so nothing needs sideways scrolling (the same for the lists in the administration and on the API tokens page) |
-| `/secrets/<ref>` | The status page of one of your own secrets, opened from its ref on "My secrets" (`SECRET_DETAILS`): the same as with the receipt link (state, views, who opened it as far as `RECEIPT_SHOW_VIEWER` shows) and the burn button, without needing the link. Only for the creator |
-| `/admin/secrets/<ref>` | The same status page for admins, for every secret, opened from its ref in the Secrets tab of `/admin` (`SECRET_DETAILS`); burn with `ADMIN_BURN` |
-| `/oauth/<id>` | "Allow access" (`MCP_OAUTH`): an MCP client's sign-in sends the browser here; after the sign-in it names the client, the account, what the token may do and the local address the browser returns to, with "Allow" and "Deny" ([CONFIG.md](CONFIG.md#sign-in-of-mcp-clients-mcp_oauth)) |
-| `/mcp` | The MCP server for AI clients (`ENABLE_MCP`), no page: JSON-RPC over HTTP POST ([CONFIG.md](CONFIG.md#mcp-server)) |
+| `/settings/tokens` | "API tokens" (user menu, `API_TOKEN_ENABLE=true`): make a personal API token (name, lifetime, allowed addresses, and what it may do: "only create", "only retrieve", "both", plus "see the status" and "burn secrets", as far as allowed; shown once), list your tokens with expiry, last use and state, revoke them; shows "2 of 3 active tokens" (`API_TOKEN_MAX_PER_USER`) and, at the limit, a notice instead of the form |
+| `/secrets` | "My secrets" (user menu, sign-in with `AUDIT_LOG_REDIS_ENABLE=true`, `MY_SECRETS_ENABLE`): the secrets you created and those for you or one of your groups: for whom, comment, expiry, state and who opened them, filter by state and time; never content or keys. Each secret is one entry with every value under its name, so nothing needs sideways scrolling (the same for the lists in the administration and on the API tokens page) |
+| `/secrets/<ref>` | The status page of one of your own secrets, opened from its ref on "My secrets" (`MY_SECRETS_DETAILS_ENABLE`): the same as with the receipt link (state, views, who opened it as far as `RECEIPT_SHOW_VIEWER` shows) and the burn button, without needing the link. Only for the creator |
+| `/admin/secrets/<ref>` | The same status page for admins, for every secret, opened from its ref in the Secrets tab of `/admin` (`MY_SECRETS_DETAILS_ENABLE`); burn with `ADMIN_BURN_ENABLE` |
+| `/oauth/<id>` | "Allow access" (`MCP_OAUTH_ENABLE`): an MCP client's sign-in sends the browser here; after the sign-in it names the client, the account, what the token may do and the local address the browser returns to, with "Allow" and "Deny" ([CONFIG.md](CONFIG.md#sign-in-of-mcp-clients-mcp_oauth_enable)) |
+| `/mcp` | The MCP server for AI clients (`MCP_ENABLE`), no page: JSON-RPC over HTTP POST ([CONFIG.md](CONFIG.md#mcp-server)) |
 | `/admin` | "Administration" (user menu, admins only, `ADMIN_USERS` / `ADMIN_GROUPS`, with `AUTH_PROVIDER=local` also the role admin), tabs: audit log (filter, export, hash chain check), secrets (metadata of every secret: who for whom, comment, state, who opened it), API tokens (all, revoke), technical users (API-only accounts and their tokens: issue, rotate, revoke), token permissions per user and group, users (`AUTH_PROVIDER=local`: create, change role and groups, disable, reset the password, delete; [local.md](providers/local.md#users)); warns when Redis has no persistence ([CONFIG.md](CONFIG.md#admin-interface)) |
 
 The header has the language switch and the light/dark switch (remembered in
 the browser) and, with sign-in, "Sign in", or the full name with the
 e-mail address below it and "Sign out". "Sign out" also signs out at the
 provider (`AUTH_LOGOUT=provider`, the default except with Entra ID).
-With `AUDIT_COMMENT=optional` or `required` the form has a "Comment" field
+With `AUDIT_COMMENT_MODE=optional` or `required` the form has a "Comment" field
 (what the secret is for, e.g. a ticket number): it goes into the audit log
 and onto the status page, not into the secret.
 
@@ -62,8 +62,8 @@ dialog with the options of `pwgen` (length, how many passwords, one per line,
 at least one capital, number or symbol or none, completely random or easier to
 pronounce, no ambiguous characters, no vowels, characters to leave out). Every
 option can be changed freely there; the server's settings
-(`GENERATOR_EXTENDED_*`) only set the starting values. Each button has its own switch (`ENABLE_GENERATOR`,
-`ENABLE_GENERATOR_EXTENDED`). On the reveal page the dialog is read-only. A
+(`GENERATOR_EXTENDED_*`) only set the starting values. Each button has its own switch (`GENERATOR_ENABLE`,
+`GENERATOR_EXTENDED_ENABLE`). On the reveal page the dialog is read-only. A
 **copy button** takes the text to the clipboard, e.g. a generated password: in
 the large view, and on the create page also in the field itself (above the
 button that opens it large; off while the field is empty).
@@ -76,20 +76,20 @@ it before it hands out anything: a wrong passphrase uses no view, and after
 
 With **sign-in** on (`AUTH_PROVIDER`), you may have to sign in first, and
 you can add people (e-mail addresses) and groups under "Only for these
-people". With the people search (`RECIPIENT_USER_GROUP`) type part of a
+people". With the people search (`RECIPIENTS_USER_GROUP`) type part of a
 name, pick the person from the suggestions (arrow keys and Enter, or a
 click) and repeat for more people. Then the recipient has to sign in, and only the listed people
 can open the secret; for anybody else it stays closed and no view is used.
 The link with its key is still needed, as before.
 
-With `RESPONSIBLE`, the folded section **"Responsible"** names the people
+With `RESPONSIBLE_MODE`, the folded section **"Responsible"** names the people
 or groups who look after the secret, with the same picker
-(`RESPONSIBLE=required`: at least one).
+(`RESPONSIBLE_MODE=required`: at least one).
 
-**Who sees the status page.** With `STATUS_ACCESS=link` (without sign-in
+**Who sees the status page.** With `RECEIPT_ACCESS=link` (without sign-in
 the only choice) whoever has the receipt link: **keep it private**, it
 contains the key too, so it can show the share link again. With
-`STATUS_ACCESS=signed-in` (the default with sign-in) the page asks for a
+`RECEIPT_ACCESS=signed-in` (the default with sign-in) the page asks for a
 sign-in and shows the status only to you (the creator), the responsible
 people and those who opened the secret; only you and the responsible
 people may burn it. It then also shows who created it, who is
@@ -110,7 +110,7 @@ of each person who opened it (`RECEIPT_SHOW_VIEWER`). Details: [CONFIG.md](CONFI
 Receipts stay for `RECEIPT_KEEP` (default `7d`) after the expiry, then they are gone
 too. They hold times, no IPs or browsers; with sign-in the names and
 addresses shown on the status page (`RECEIPT_SHOW_VIEWER`,
-`STATUS_ACCESS=signed-in`).
+`RECEIPT_ACCESS=signed-in`).
 
 ## Operation
 

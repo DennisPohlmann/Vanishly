@@ -18,7 +18,7 @@ All settings are in `.env`; the details of each are in
 3. For the search: an IAM user with the policy from
    [docs/providers/cognito.md](../../docs/providers/cognito.md#directory-search)
    (`cognito-idp:ListUsersInGroup`, `cognito-idp:ListGroups` on this pool)
-   and an access key. Without it set `DIRECTORY_API=false` in `.env` and
+   and an access key. Without it set `DIRECTORY_ENABLE=false` in `.env` and
    leave the `AWS_*` lines empty.
 
 Cognito lists no logout endpoint: "Sign out" ends only the Vanishly
@@ -47,8 +47,8 @@ Optional:
 
 | Setting | Example |
 |---|---|
-| `RECIPIENT_GROUPS` | `Finance=finance,IT=it` (group names), or `*` to search all groups |
-| `RECIPIENT_USER_GROUP` | the name of the group whose members the form suggests |
+| `RECIPIENTS_GROUPS` | `Finance=finance,IT=it` (group names), or `*` to search all groups |
+| `RECIPIENTS_USER_GROUP` | the name of the group whose members the form suggests |
 | `ADMIN_GROUPS` | the group name of the admins; or `ADMIN_USERS` with e-mail addresses |
 
 ```bash
@@ -58,7 +58,7 @@ docker compose logs vanishly
 
 A wrong or missing value stops the start with a message in the log. On a
 server put a reverse proxy with TLS in front of `127.0.0.1:3000` and set
-`BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS=true`
+`BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS_ENABLE=true`
 ([docs/INSTALLATION.md](../../docs/INSTALLATION.md)).
 
 ## How it is set up
@@ -69,7 +69,7 @@ server put a reverse proxy with TLS in front of `127.0.0.1:3000` and set
   `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` are no Vanishly settings
   but the standard AWS variables; they are in `.env` too.
 - `.env` (from `.env.example`, git-ignored): every setting, first what this
-  example sets (`AUTH_PROVIDER=cognito`, `OIDC_*`, `DIRECTORY_API=true`, the `AWS_*` keys, `RECIPIENTS=optional`, the groups and admins), then the others with their defaults. `ENTRA_*` and
+  example sets (`AUTH_PROVIDER=cognito`, `OIDC_*`, `DIRECTORY_ENABLE=true`, the `AWS_*` keys, `RECIPIENTS_MODE=optional`, the groups and admins), then the others with their defaults. `ENTRA_*` and
   `LOCAL_*` are for other providers and stay empty.
 - Own templates: mount them in your `docker-compose.override.yml`, as in
   [standalone](../standalone/docker-compose.yml).

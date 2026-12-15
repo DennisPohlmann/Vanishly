@@ -35,8 +35,8 @@ before(async () => {
     PASSPHRASE_ATTEMPTS: '3',
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    MAX_SECRET_CHARS: '100',
-    ACCESS_LOG: 'false',
+    SECRET_MAX_CHARS: '100',
+    ACCESS_LOG_ENABLE: 'false',
   });
   store = await Store.connect(url, config);
   const theme = loadTheme(config, 'test');
@@ -236,15 +236,15 @@ test('minimum lengths, required passphrase, confirmation, expiry options', opts,
   const config = loadConfig({
     REDIS_URL: redisUrl,
     REDIS_PREFIX: `testmin${process.pid}:`,
-    MIN_SECRET_CHARS: '12',
-    MIN_PASSPHRASE_LENGTH: '8',
+    SECRET_MIN_CHARS: '12',
+    PASSPHRASE_MIN_LENGTH: '8',
     PASSPHRASE_COMPLEXITY: 'upper,digit',
     RATE_LIMIT_CREATE: '1000',
-    REQUIRE_PASSPHRASE: 'true',
+    PASSPHRASE_REQUIRED: 'true',
     CONFIRM_CHECKBOX: 'true',
     CONFIRM_TEXT_EN: 'One password only, <b>please</b>',
     TTL_OPTIONS: '10m,1h,2d',
-    ACCESS_LOG: 'false',
+    ACCESS_LOG_ENABLE: 'false',
   });
   const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
   const srv = app.listen(0, '127.0.0.1');
@@ -264,7 +264,7 @@ test('minimum lengths, required passphrase, confirmation, expiry options', opts,
     assert.equal((await post('/api/v1/secrets', { ...(await encryptSecret('twelve chars', 'Longenough1')).payload, ...ok })).status, 201);
     // a multibyte secret long enough in characters is never refused
     assert.equal((await post('/api/v1/secrets', { ...(await encryptSecret('äöüäöüäöüäöü', 'Longenough1')).payload, ...ok })).status, 201);
-    // MAX_TTL follows TTL_OPTIONS
+    // TTL_MAX follows TTL_OPTIONS
     assert.equal((await post('/api/v1/secrets', { ...(await encryptSecret('twelve chars', 'Longenough1')).payload, confirmed: true, ttl: 3 * 86400 })).data.error, 'invalid_ttl');
     // server-side encryption checks everything
     assert.equal((await post('/api/v1/share', { secret: 'short', passphrase: 'Longenough1', ...ok })).data.error, 'too_short');
@@ -299,14 +299,14 @@ test('switched-off features', opts, async () => {
     REDIS_PREFIX: `testoff${process.pid}:`,
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    ENABLE_PASSPHRASE: 'false',
-    ENABLE_VIEWS: 'false',
-    ENABLE_RECEIPTS: 'false',
-    ENABLE_GENERATOR: 'false',
-    ENABLE_THEME_TOGGLE: 'false',
-    ENABLE_GITHUB_LINK: 'false',
-    ENABLE_API: 'false',
-    ACCESS_LOG: 'false',
+    PASSPHRASE_ENABLE: 'false',
+    VIEWS_ENABLE: 'false',
+    RECEIPT_ENABLE: 'false',
+    GENERATOR_ENABLE: 'false',
+    THEME_TOGGLE_ENABLE: 'false',
+    GITHUB_LINK_ENABLE: 'false',
+    API_ENABLE: 'false',
+    ACCESS_LOG_ENABLE: 'false',
   });
   assert.equal(config.maxViews, 1);
   assert.equal(config.features.burn, false);
@@ -323,7 +323,7 @@ test('switched-off features', opts, async () => {
     return { status: r.status, data: await r.json() };
   };
   try {
-    // ENABLE_API=false: scripts get 404, the own pages still work
+    // API_ENABLE=false: scripts get 404, the own pages still work
     assert.equal((await post('/api/v1/secrets', (await encryptSecret('hi')).payload, { 'Content-Type': 'application/json' })).status, 404);
     assert.equal((await post('/api/v1/share', { secret: 'hi' })).status, 404);
     assert.equal((await fetch(`${b}/api/v1/config`)).status, 404);
@@ -357,12 +357,12 @@ test('view log off keeps the receipt without times', opts, async () => {
   const config = loadConfig({
     REDIS_URL: redisUrl,
     REDIS_PREFIX: `testlog${process.pid}:`,
-    ENABLE_VIEW_LOG: 'false',
-    ENABLE_BURN: 'false',
-    ENABLE_RECEIPT_SHARE_LINK: 'false',
-    ENABLE_SERVER_CREATE_API: 'false',
-    ENABLE_API_LINK: 'false',
-    ACCESS_LOG: 'false',
+    RECEIPT_VIEW_LOG_ENABLE: 'false',
+    BURN_ENABLE: 'false',
+    RECEIPT_SHARE_LINK_ENABLE: 'false',
+    API_SERVER_CREATE_ENABLE: 'false',
+    API_LINK_ENABLE: 'false',
+    ACCESS_LOG_ENABLE: 'false',
   });
   const s2 = await Store.connect(redisUrl, config);
   const app = createApp({ config, store: s2, theme: loadTheme(config, 'test'), version: 'test' });
@@ -403,7 +403,7 @@ test('view log off keeps the receipt without times', opts, async () => {
  * @param {(b: string) => Promise<void>} fn
  */
 async function withApp(env, fn) {
-  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `testlang${process.pid}:`, ACCESS_LOG: 'false', ...env });
+  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `testlang${process.pid}:`, ACCESS_LOG_ENABLE: 'false', ...env });
   const s2 = await Store.connect(redisUrl, config);
   const app = createApp({ config, store: s2, theme: loadTheme(config, 'test'), version: 'test' });
   const srv = app.listen(0, '127.0.0.1');
@@ -444,8 +444,8 @@ test('languages: browser language, ?lang= and cookie, fallback English', opts, a
   });
 });
 
-test('languages: LANGUAGES=en serves English only, whatever the visitor asks', opts, async () => {
-  await withApp({ LANGUAGES: 'en' }, async (b) => {
+test('languages: LANG_AVAILABLE=en serves English only, whatever the visitor asks', opts, async () => {
+  await withApp({ LANG_AVAILABLE: 'en' }, async (b) => {
     for (const [path, headers] of /** @type {[string, Record<string, string>][]} */ ([
       ['/?lang=de', {}],
       ['/', { Cookie: 'lang=de' }],
@@ -461,8 +461,8 @@ test('languages: LANGUAGES=en serves English only, whatever the visitor asks', o
   });
 });
 
-test('languages: ENABLE_LANG_SWITCH=false ignores ?lang= and the cookie, not the browser', opts, async () => {
-  await withApp({ ENABLE_LANG_SWITCH: 'false' }, async (b) => {
+test('languages: LANG_SWITCH_ENABLE=false ignores ?lang= and the cookie, not the browser', opts, async () => {
+  await withApp({ LANG_SWITCH_ENABLE: 'false' }, async (b) => {
     const q = await pageLang(`${b}/?lang=de`);
     assert.deepEqual([q.lang, q.cookie], ['en', null]);
     assert.equal((await pageLang(`${b}/`, { Cookie: 'lang=de' })).lang, 'en');
@@ -470,11 +470,11 @@ test('languages: ENABLE_LANG_SWITCH=false ignores ?lang= and the cookie, not the
   });
 });
 
-test('languages: a file in TRANSLATIONS_DIR adds a language, missing texts in English', opts, async () => {
+test('languages: a file in LANG_TRANSLATIONS_DIR adds a language, missing texts in English', opts, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'vanishly-tr-'));
   writeFileSync(join(dir, 'sv.json'), JSON.stringify({ 'lang.name': 'Svenska', 'home.title': 'Dela en hemlighet' }));
   writeFileSync(join(dir, 'de.json'), JSON.stringify({ 'home.title': 'Geheimnis weitergeben' }));
-  await withApp({ TRANSLATIONS_DIR: dir, LANGUAGES: 'sv,en,de', CONFIRM_CHECKBOX: 'true' }, async (b) => {
+  await withApp({ LANG_TRANSLATIONS_DIR: dir, LANG_AVAILABLE: 'sv,en,de', CONFIRM_CHECKBOX: 'true' }, async (b) => {
     const sv = await pageLang(`${b}/`, { 'Accept-Language': 'sv' });
     assert.equal(sv.lang, 'sv');
     assert.match(sv.html, /Dela en hemlighet/);
@@ -484,7 +484,7 @@ test('languages: a file in TRANSLATIONS_DIR adds a language, missing texts in En
     assert.match(de.html, /Geheimnis weitergeben/); // replaced
     assert.match(de.html, /Läuft ab nach/); // the rest stays German
     assert.match(de.html, /lang="sv">Svenska</);
-    assert.equal((await pageLang(`${b}/`)).lang, 'en'); // DEFAULT_LANG en, served
+    assert.equal((await pageLang(`${b}/`)).lang, 'en'); // LANG_DEFAULT en, served
     const cfg = await (await fetch(`${b}/api/v1/config`)).json();
     assert.deepEqual(cfg.languages, ['sv', 'en', 'de']);
     assert.deepEqual(Object.keys(cfg.confirmation), ['sv', 'en', 'de']);
@@ -537,7 +537,7 @@ test('confirmation: the API error states the same rule as the form', opts, async
     assert.equal(r.data.rule, 'Only one password, no user names.');
     assert.equal(r.data.message, 'Only one password, no user names. Send "confirmed": true to confirm.');
   });
-  await withApp({ CONFIRM_CHECKBOX: 'true', LANGUAGES: 'en' }, async (b) => {
+  await withApp({ CONFIRM_CHECKBOX: 'true', LANG_AVAILABLE: 'en' }, async (b) => {
     const r = await post(b, '/api/v1/share', { secret: 'hi' }, { 'Accept-Language': 'de' });
     assert.match(r.data.message, /^I confirm/); // English only, whatever the browser asks
   });
@@ -562,14 +562,14 @@ test('GET /api and /api/v1: an index of the switched-on endpoints, browsers to t
     const spec = await (await fetch(`${b}/api/openapi.json`)).json();
     assert.ok(spec.paths['/'] && spec.paths['/v1']);
   });
-  await withApp({ ENABLE_API_DOCS: 'false', ENABLE_SECRET_META_API: 'false', ENABLE_SERVER_CREATE_API: 'false', ENABLE_SERVER_OPEN_API: 'false', ENABLE_CONFIG_API: 'false' }, async (b) => {
+  await withApp({ API_DOCS_ENABLE: 'false', API_SECRET_META_ENABLE: 'false', API_SERVER_CREATE_ENABLE: 'false', API_SERVER_OPEN_ENABLE: 'false', API_CONFIG_ENABLE: 'false' }, async (b) => {
     const r = await fetch(`${b}/api`, { headers: { Accept: 'text/html' }, redirect: 'manual' });
     assert.equal(r.status, 200); // no docs: JSON for browsers too
     const j = await r.json();
     assert.equal(j.docs, undefined);
     assert.deepEqual(j.endpoints, ['GET /api/v1/downloads', 'POST /api/v1/secrets', 'POST /api/v1/secrets/{id}/reveal', 'GET /api/v1/receipts/{id}', 'POST /api/v1/receipts/{id}/burn']);
   });
-  await withApp({ ENABLE_API: 'false' }, async (b) => {
+  await withApp({ API_ENABLE: 'false' }, async (b) => {
     const r = await fetch(`${b}/api`);
     assert.deepEqual([r.status, (await r.json()).error], [404, 'endpoint_disabled']); // no public API
     assert.equal((await (await fetch(`${b}/api/v1/typo`)).json()).error, 'not_found');
@@ -581,9 +581,9 @@ test('served OpenAPI document: only the switched-on endpoints, the same as the /
   const ops = (spec) => Object.entries(spec.paths).flatMap(([p, item]) => Object.keys(/** @type {any} */ (item)).map((m) => `${m.toUpperCase()} /api${p}`)).filter((e) => !/ \/api(\/v1)?\/?$/.test(e)).sort();
   for (const env of /** @type {Record<string, string>[]} */ ([
     {},
-    { ENABLE_SERVER_CREATE_API: 'false', ENABLE_SERVER_OPEN_API: 'false', ENABLE_SECRET_META_API: 'false', ENABLE_CONFIG_API: 'false', ENABLE_ME_API: 'false' },
-    { ENABLE_RECEIPTS: 'false' },
-    { ENABLE_BURN: 'false', ENABLE_API_DOCS: 'false' },
+    { API_SERVER_CREATE_ENABLE: 'false', API_SERVER_OPEN_ENABLE: 'false', API_SECRET_META_ENABLE: 'false', API_CONFIG_ENABLE: 'false', API_ME_ENABLE: 'false' },
+    { RECEIPT_ENABLE: 'false' },
+    { BURN_ENABLE: 'false', API_DOCS_ENABLE: 'false' },
   ])) {
     await withApp(env, async (b) => {
       const spec = await (await fetch(`${b}/api/openapi.json`)).json();
@@ -597,7 +597,7 @@ test('served OpenAPI document: only the switched-on endpoints, the same as the /
       assert.deepEqual(spec.tags.map((/** @type {any} */ t) => t.name).sort(), [...tags].sort());
     });
   }
-  await withApp({ ENABLE_SERVER_CREATE_API: 'false', ENABLE_SERVER_OPEN_API: 'false', ENABLE_SECRET_META_API: 'false', ENABLE_CONFIG_API: 'false', ENABLE_ME_API: 'false', ENABLE_RECEIPTS: 'false' }, async (b) => {
+  await withApp({ API_SERVER_CREATE_ENABLE: 'false', API_SERVER_OPEN_ENABLE: 'false', API_SECRET_META_ENABLE: 'false', API_CONFIG_ENABLE: 'false', API_ME_ENABLE: 'false', RECEIPT_ENABLE: 'false' }, async (b) => {
     const spec = await (await fetch(`${b}/api/openapi.json`)).json();
     assert.deepEqual(Object.keys(spec.paths), ['/', '/v1', '/v1/downloads', '/v1/secrets', '/v1/secrets/{id}/reveal']);
     assert.deepEqual(Object.keys(spec.paths['/v1/secrets/{id}']?.get ? {} : {}), []);
@@ -611,8 +611,8 @@ test('served OpenAPI document: only the switched-on endpoints, the same as the /
   assert.ok(file.paths['/v1/share'] && file.paths['/v1/open'] && file.paths['/v1/secrets/{id}']);
 });
 
-test('ENABLE_CREATE_API / REVEAL / RECEIPT / API_INDEX=false: 404 for scripts, the own pages keep working', opts, async () => {
-  await withApp({ ENABLE_CREATE_API: 'false', ENABLE_REVEAL_API: 'false', ENABLE_RECEIPT_API: 'false', ENABLE_API_INDEX: 'false' }, async (b) => {
+test('API_CREATE_ENABLE / REVEAL / RECEIPT / API_INDEX=false: 404 for scripts, the own pages keep working', opts, async () => {
+  await withApp({ API_CREATE_ENABLE: 'false', API_REVEAL_ENABLE: 'false', API_RECEIPT_ENABLE: 'false', API_INDEX_ENABLE: 'false' }, async (b) => {
     const page = { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' };
     const script = { 'Content-Type': 'application/json' };
     const { key, payload } = await encryptSecret('hi');
@@ -641,7 +641,7 @@ test('API switches: meta, config and me answer 404 when off; the reveal page sti
     const cfg = await (await fetch(`${b}/api/v1/config`)).json();
     assert.deepEqual([cfg.features.secretMetaApi, cfg.features.configApi, cfg.features.meApi, cfg.passphraseRule], [true, true, true, 'off']);
   });
-  await withApp({ ENABLE_SECRET_META_API: 'false', ENABLE_CONFIG_API: 'false', ENABLE_ME_API: 'false', ENABLE_SERVER_CREATE_API: 'false', ENABLE_SERVER_OPEN_API: 'false' }, async (b) => {
+  await withApp({ API_SECRET_META_ENABLE: 'false', API_CONFIG_ENABLE: 'false', API_ME_ENABLE: 'false', API_SERVER_CREATE_ENABLE: 'false', API_SERVER_OPEN_ENABLE: 'false' }, async (b) => {
     for (const p of ['/api/v1/config', '/api/v1/me', `/api/v1/secrets/${'a'.repeat(22)}`]) {
       const r = await fetch(b + p);
       assert.equal(r.status, 404, p);
@@ -795,7 +795,7 @@ test('RATE_LIMIT_KEY: one warning at the start without it, none with it, the key
 
 test('IP access: CREATE_, READ_ and ADMIN_ALLOWED_IPS / _DENIED_IPS; deny wins; a refused read uses no view', opts, async () => {
   const config = loadConfig({
-    REDIS_URL: redisUrl, ACCESS_LOG: 'false', TRUST_PROXY: 'true', RATE_LIMIT_CREATE: '1000', RATE_LIMIT_READ: '1000',
+    REDIS_URL: redisUrl, ACCESS_LOG_ENABLE: 'false', TRUST_PROXY: 'true', RATE_LIMIT_CREATE: '1000', RATE_LIMIT_READ: '1000',
     CREATE_ALLOWED_IPS: '198.51.100.0/24, 2001:db8::/32', CREATE_DENIED_IPS: '198.51.100.66',
     READ_DENIED_IPS: '203.0.113.0/24', ADMIN_ALLOWED_IPS: '192.0.2.1',
   });
@@ -841,7 +841,7 @@ test('IP access: CREATE_, READ_ and ADMIN_ALLOWED_IPS / _DENIED_IPS; deny wins; 
 test('rate limits: 429 with Retry-After, per client IP, shared Redis counter, 0 = off', opts, async () => {
   /** @param {Record<string, string>} env */
   const serve = async (env) => {
-    const config = loadConfig({ REDIS_URL: redisUrl, RATE_LIMIT_WINDOW: '60', ACCESS_LOG: 'false', ...env });
+    const config = loadConfig({ REDIS_URL: redisUrl, RATE_LIMIT_WINDOW: '60', ACCESS_LOG_ENABLE: 'false', ...env });
     const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
     const srv = app.listen(0, '127.0.0.1');
     await new Promise((r) => srv.once('listening', r));

@@ -1,4 +1,4 @@
-// Vanishly - sign-in of MCP clients through the browser (MCP_OAUTH): the
+// Vanishly - sign-in of MCP clients through the browser (MCP_OAUTH_ENABLE): the
 // MCP authorization of OAuth 2.1 with the authorization code flow, PKCE
 // (S256) and a loopback redirect (RFC 8252), as Claude Code, VS Code and
 // other MCP clients do it. Vanishly is the authorization server; the person

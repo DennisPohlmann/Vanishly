@@ -126,7 +126,7 @@ class Client:
         pk = b""
         verifier = None
         if passphrase:
-            # Needs salt and iterations first (ENABLE_SECRET_META_API).
+            # Needs salt and iterations first (API_SECRET_META_ENABLE).
             meta = self.secret_meta(sid)
             if meta.get("passphrase"):
                 pk = unlock_key(passphrase, meta["salt"], meta["iterations"])

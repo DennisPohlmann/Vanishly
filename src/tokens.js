@@ -1,4 +1,4 @@
-// Vanishly - personal API tokens (API_TOKENS): every signed-in user (or only
+// Vanishly - personal API tokens (API_TOKEN_ENABLE): every signed-in user (or only
 // those API_TOKEN_USERS / API_TOKEN_GROUPS allow) makes their own tokens on
 // the "API tokens" page. A token acts as its owner, only from its IP
 // addresses / networks, with its scopes, until it expires or is revoked.
@@ -17,7 +17,7 @@
 //   tok:u:<owner>     set   the token ids of a user (owner = HMAC of the address)
 //   tok:all           set   all token ids (admin list)
 //   tokpol:<hash>     hash  type (user|group) subject scopes max by at v: a token policy set by
-//                           an admin (API_TOKEN_ADMIN_POLICY); hash = the recipient hash of
+//                           an admin (API_TOKEN_ADMIN_POLICY_ENABLE); hash = the recipient hash of
 //                           the address or group (src/auth.js), so it matches the user's ids
 //   tokpol:all        set   the hashes of all policies
 
@@ -38,7 +38,7 @@ const scopesOf = (h) => {
   const s = (h.scopes || '').split(' ').filter(Boolean);
   return h.v || s.includes('burn') ? s : s.flatMap((x) => (x === 'status' ? ['status', 'burn'] : [x]));
 };
-// Admin functions over the API: only for technical users' tokens, given by an admin (API_ADMIN_TOKENS).
+// Admin functions over the API: only for technical users' tokens, given by an admin (API_ADMIN_TOKEN_ENABLE).
 export const ADMIN_SCOPE = 'admin';
 const SVC_NAME = /^[a-z0-9][a-z0-9_.-]{1,63}$/;
 const TOKEN = /^vnly_([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
@@ -349,7 +349,7 @@ export class Tokens {
     }
     await this.redis.hSet(`${this.p}tok:${m[1]}`, 'used', String(Date.now()));
     if (record.svc) {
-      // "admin" only while API_ADMIN_TOKENS is on, and (API_ADMIN_TOKEN_REQUIRE_IP) for a token bound to networks.
+      // "admin" only while API_ADMIN_TOKEN_ENABLE is on, and (API_ADMIN_TOKEN_REQUIRE_IP) for a token bound to networks.
       const a = this.c.adminTokens;
       const scopes = record.scopes.filter((s) => s !== ADMIN_SCOPE || (a.enabled && (!a.requireIp || record.ips.length > 0)));
       return { ok: true, record, scopes, policy: { scopes: record.scopes, max: 0, source: 'default' } };
@@ -363,7 +363,7 @@ export class Tokens {
   // ------------------------------------------------------------ policies
   /**
    * What a user's tokens may do and how many active ones the user may have:
-   * an admin policy for the user (API_TOKEN_ADMIN_POLICY), else the admin
+   * an admin policy for the user (API_TOKEN_ADMIN_POLICY_ENABLE), else the admin
    * policies of the user's groups (together), else API_TOKEN_SCOPES_BY_GROUP
    * (together), else API_TOKEN_ALLOWED_SCOPES and API_TOKEN_MAX_PER_USER.
    * @param {string} owner address @param {string[]} ids the user's recipient hashes

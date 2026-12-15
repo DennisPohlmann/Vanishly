@@ -178,7 +178,7 @@ function expandable(field) {
     });
     actions.append(again);
   }
-  // "Generate specific password" (ENABLE_GENERATOR_EXTENDED, apart from ENABLE_GENERATOR): a small dialog with
+  // "Generate specific password" (GENERATOR_EXTENDED_ENABLE, apart from GENERATOR_ENABLE): a small dialog with
   // the options of pwgen; GENERATOR_LENGTH / _COMPLEXITY are only its starting values.
   if (gen && !field.readOnly && !off('generator-extended')) {
     const special = document.createElement('button');
@@ -523,7 +523,7 @@ for (const menu of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.query
   });
 }
 
-// AUTH_AUTO_LOGIN: once per tab, a silent sign-in (prompt=none). The
+// AUTH_AUTO_LOGIN_ENABLE: once per tab, a silent sign-in (prompt=none). The
 // provider signs in whoever is still signed in there, or sends the visitor
 // straight back; the flag in sessionStorage stops a loop and keeps a
 // sign-out in this tab from being undone.
@@ -543,7 +543,7 @@ if (document.body.classList.contains('auto-login')) {
   }
 }
 
-/** The people search (RECIPIENT_USER_GROUP). */
+/** The people search (RECIPIENTS_USER_GROUP). */
 const PEOPLE = {
   kind: /** @type {'user'} */ ('user'),
   /** @param {string} q */
@@ -554,7 +554,7 @@ const PEOPLE = {
   // A full address is typed, not searched.
   skip: /** @param {string} q */ (q) => /@.*\./.test(q),
 };
-/** The group search (RECIPIENT_GROUPS). */
+/** The group search (RECIPIENTS_GROUPS). */
 const GROUPS = {
   kind: /** @type {'group'} */ ('group'),
   /** @param {string} q */
@@ -571,7 +571,7 @@ const GROUPS = {
  */
 /**
  * A search field with suggestions (ARIA combobox with a listbox): people
- * for the address field (RECIPIENT_USER_GROUP), groups (RECIPIENT_GROUPS).
+ * for the address field (RECIPIENTS_USER_GROUP), groups (RECIPIENTS_GROUPS).
  * @param {HTMLInputElement} input
  * @param {(kind: 'user' | 'group', id: string, name: string) => boolean} add
  * @param {() => void} clearError
@@ -744,7 +744,7 @@ function initRecipients(kind = 'recipients') {
         return li;
       }),
     );
-    // REQUIRE_PASSPHRASE=unless-recipients: the form follows the list.
+    // PASSPHRASE_REQUIRED=unless-recipients: the form follows the list.
     if (kind === 'recipients') wrap.dispatchEvent(new CustomEvent('recipients-change', { detail: items.length }));
   };
   /** @param {'user' | 'group'} kind @param {string} id @param {string} name */
@@ -853,7 +853,7 @@ function initHome() {
     const pass = off('passphrase') ? '' : $('passphrase').value;
     if (secret.value.length < minChars) return showError(err, t('error.tooShort', { n: minChars }), secret);
     // Recipients first: an address typed but not yet added counts (and so
-    // decides REQUIRE_PASSPHRASE=unless-recipients).
+    // decides PASSPHRASE_REQUIRED=unless-recipients).
     if (recipients) {
       const e = recipients.flush();
       if (e) return showError(err, e, $('recipient-email'));
@@ -877,7 +877,7 @@ function initHome() {
     if (missing.length) {
       return showError(err, t('error.passWeak', { list: missing.map((c) => t(`rule.${c}`)).join(', ') }), passField);
     }
-    // AUDIT_COMMENT: what the secret is for (into the audit log, not the secret).
+    // AUDIT_COMMENT_MODE: what the secret is for (into the audit log, not the secret).
     const commentField = $('comment');
     const comment = commentField ? commentField.value.trim() : '';
     if (commentField?.dataset.required === '1' && !comment) return showError(err, t('error.commentRequired'), commentField);
@@ -1067,7 +1067,7 @@ async function initReceipt() {
   } catch {}
   const key = location.hash.slice(1);
   const err = $('receipt-error');
-  // SECRET_DETAILS: the same page from "My secrets" (/secrets/<ref>) and the admins' Secrets tab (/admin/secrets/<ref>), without link and key.
+  // MY_SECRETS_DETAILS_ENABLE: the same page from "My secrets" (/secrets/<ref>) and the admins' Secrets tab (/admin/secrets/<ref>), without link and key.
   const base = location.pathname.startsWith('/secrets/') ? '/api/v1/me/secrets' : location.pathname.startsWith('/admin/secrets/') ? '/api/v1/admin/secrets' : '/api/v1/receipts';
   const load = async () => {
     const { status, data } = await api(`${base}/${id}`);
@@ -1078,7 +1078,7 @@ async function initReceipt() {
       $('r-timeline-box').hidden = true;
       $('burn').hidden = true;
       $('r-share').hidden = true;
-      // STATUS_ACCESS=signed-in: sign in, or not for this account.
+      // RECEIPT_ACCESS=signed-in: sign in, or not for this account.
       if (status === 401 || status === 403) {
         $('r-locked').hidden = false;
         $('r-locked-text').textContent = status === 401 ? t('receipt.loginText') : t('receipt.notAllowed');
@@ -1088,7 +1088,7 @@ async function initReceipt() {
       return showError(err, status === 404 ? t('receipt.notfound') : errorText(status));
     }
     showError(err, '');
-    // Who created it and who is responsible (STATUS_ACCESS=signed-in).
+    // Who created it and who is responsible (RECEIPT_ACCESS=signed-in).
     const resp = [...persons(data.responsible?.users || [], data.responsible?.names), ...(data.responsible?.groups || [])];
     $('r-creator-row').hidden = !data.creator;
     if (data.creator) $('r-creator').textContent = person(data.creator.name, data.creator.user);
@@ -1390,7 +1390,7 @@ function initAdmin() {
 }
 
 /**
- * The short ref of a secret; a link to its status page when there is one (SECRET_DETAILS).
+ * The short ref of a secret; a link to its status page when there is one (MY_SECRETS_DETAILS_ENABLE).
  * @param {any} s @param {string} href
  */
 function refCell(s, href) {
@@ -1785,7 +1785,7 @@ function initUsers() {
   load();
 }
 
-/** Admins: token permissions per user and group (API_TOKEN_ADMIN_POLICY). */
+/** Admins: token permissions per user and group (API_TOKEN_ADMIN_POLICY_ENABLE). */
 function initPolicies() {
   const form = $('policy-form');
   const err = $('policy-error');

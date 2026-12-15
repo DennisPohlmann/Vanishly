@@ -15,7 +15,7 @@
 ## Groups
 
 Cognito puts the user's groups into `cognito:groups`, the preset's
-default. `RECIPIENT_GROUPS=Finance=finance,IT=it` (the group names), or
+default. `RECIPIENTS_GROUPS=Finance=finance,IT=it` (the group names), or
 `*` with the directory.
 
 ## Directory (search)
@@ -39,7 +39,7 @@ EKS with IAM roles for service accounts `AWS_ROLE_ARN` and
 `AWS_WEB_IDENTITY_TOKEN_FILE`, which EKS sets itself. Instance profiles
 and the shared credentials file are not read.
 
-`RECIPIENT_USER_GROUP` is the name of the group whose members the form
+`RECIPIENTS_USER_GROUP` is the name of the group whose members the form
 suggests.
 
 ## API tokens
@@ -65,9 +65,9 @@ OIDC_ISSUER=https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Example
 OIDC_CLIENT_ID=change-me
 OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
-RECIPIENT_GROUPS=*
-DIRECTORY_API=true
-RECIPIENT_USER_GROUP=staff
+RECIPIENTS_GROUPS=*
+DIRECTORY_ENABLE=true
+RECIPIENTS_USER_GROUP=staff
 # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, or the EKS role variables
 ```
 
@@ -75,7 +75,7 @@ RECIPIENT_USER_GROUP=staff
 
 | Symptom | Cause and fix |
 |---|---|
-| Start stops: `DIRECTORY_API=true with AUTH_PROVIDER=cognito needs AWS credentials` | Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or the EKS role variables |
+| Start stops: `DIRECTORY_ENABLE=true with AUTH_PROVIDER=cognito needs AWS credentials` | Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or the EKS role variables |
 | Log `auth: people search failed: Cognito answered 400` | The IAM policy lacks `ListUsersInGroup` / `ListGroups` for this pool, or the group name is wrong |
 | Log `auth: people search failed: STS answered 403` | The role cannot be assumed with the web identity token (trust policy) |
 | Sign-in refused: no e-mail address | The user's `email` attribute is not verified, or the app client lacks the `email` scope |

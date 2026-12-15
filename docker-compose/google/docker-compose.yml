@@ -27,7 +27,7 @@ services:
     env_file: .env
     # The JSON key of the service account (README.md), read as
     # DIRECTORY_GOOGLE_CREDENTIALS_FILE=/run/secrets/google_service_account.
-    # Without the directory (DIRECTORY_API=false) remove these two secrets blocks.
+    # Without the directory (DIRECTORY_ENABLE=false) remove these two secrets blocks.
     secrets: [google_service_account]
     ports:
       - "127.0.0.1:3000:3000"

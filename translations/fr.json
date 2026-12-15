@@ -315,7 +315,7 @@
   "admin.tab.services": "Utilisateurs techniques",
   "admin.tab.policies": "Droits des jetons",
   "admin.tab.users": "Utilisateurs",
-  "admin.warn.audit_not_in_redis": "Le journal d'audit n'est pas écrit dans Redis (AUDIT_LOG_REDIS=false) : la vue d'ensemble des secrets manque et les événements des autres réplicas ne sont pas affichés.",
+  "admin.warn.audit_not_in_redis": "Le journal d'audit n'est pas écrit dans Redis (AUDIT_LOG_REDIS_ENABLE=false) : la vue d'ensemble des secrets manque et les événements des autres réplicas ne sont pas affichés.",
   "admin.warn.no_persistence": "Redis ne conserve rien après un redémarrage (ni fichier append-only, ni instantanés) : le journal d'audit dans Redis, les jetons d'API, les utilisateurs techniques et les droits des jetons sont perdus au redémarrage de Redis. Activez la persistance (docs/INSTALLATION.md).",
   "admin.warn.persistence_unknown": "Impossible de vérifier si Redis conserve ses données après un redémarrage (CONFIG non autorisé) ; le fichier append-only est désactivé. Assurez-vous que votre Redis assure la persistance du journal d'audit et des jetons.",
   "admin.tokensIntro": "Tous les jetons d'API de tous les utilisateurs et utilisateurs techniques. La révocation est immédiate et enregistrée.",

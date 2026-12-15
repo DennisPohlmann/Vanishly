@@ -69,13 +69,13 @@ second lock next to the link, enforced by the server:
   the secret page keeps the key in the browser tab's `sessionStorage` for
   the round trip and removes it when the page comes back. It never goes to
   the server. This is the only place Vanishly stores the key, and only in
-  the recipient's own tab. The automatic sign-in (`AUTH_AUTO_LOGIN`) uses
+  the recipient's own tab. The automatic sign-in (`AUTH_AUTO_LOGIN_ENABLE`) uses
   the same round trip, at most once per tab (a `sessionStorage` flag), and
   goes back only to `/`, `/s/<id>` or `/r/<id>`.
 - Addresses are matched on the user name / e-mail claims. If an address is
   given to a new person while a secret for the old one is still open, the
   new person could open it; keep expiries short.
-- The people search (`RECIPIENT_USER_GROUP`) shows every signed-in sender
+- The people search (`RECIPIENTS_USER_GROUP`) shows every signed-in sender
   names and addresses of that group's members (at most 10 per search, from
   2 characters on, rate limited). It uses read-only directory access of
   the app itself (Graph application permissions, a Keycloak service
@@ -129,8 +129,8 @@ is not enough.
 | ciphertext, IV, salt, iteration count | the secret in plain text |
 | SHA-256 of the passphrase check value | the key (it is only in the link) |
 | views left, wrong passphrase count, created, expires | the passphrase |
-| receipt: state, view times, burn time | IP addresses, user agents, names (except `RECEIPT_SHOW_VIEWER` and `STATUS_ACCESS=signed-in`, below) |
-| with `STATUS_ACCESS=signed-in`: creator, responsible people and openers as keyed hashes (who may see the status), and the names and addresses of creator, responsible people and recipients to show on the status page (full names of responsible people and recipients from the people search, `RECIPIENT_USER_GROUP`) | |
+| receipt: state, view times, burn time | IP addresses, user agents, names (except `RECEIPT_SHOW_VIEWER` and `RECEIPT_ACCESS=signed-in`, below) |
+| with `RECEIPT_ACCESS=signed-in`: creator, responsible people and openers as keyed hashes (who may see the status), and the names and addresses of creator, responsible people and recipients to show on the status page (full names of responsible people and recipients from the people search, `RECIPIENTS_USER_GROUP`) | |
 | rate limit counters, keyed by a truncated HMAC-SHA256 of the IP with `RATE_LIMIT_KEY` (never stored in Redis); a plain hash of an IPv4 address could be reversed by trying all addresses | |
 | with sign-in: recipients and responsible people as keyed hashes (HMAC with `AUTH_SECRET`) | the addresses or groups a secret is for |
 | with sign-in: sessions (name, user name, recipient hashes) under a hash of the cookie | access or refresh tokens of the provider |
@@ -184,13 +184,13 @@ duration of the request:
 
 Neither stores or logs the text, key or passphrase. They still mean you
 trust the server and the TLS connection to it, so both are off by default:
-`ENABLE_SERVER_CREATE_API=true` and `ENABLE_SERVER_OPEN_API=true` switch them on for
+`API_SERVER_CREATE_ENABLE=true` and `API_SERVER_OPEN_ENABLE=true` switch them on for
 scripts that cannot encrypt themselves (curl). The web pages never use
 them, and neither do the [client libraries and the command line
 client](CLIENTS.md), which encrypt and decrypt on their own machine like
-the browser. The MCP server (`ENABLE_MCP`) runs the same two endpoints for
+the browser. The MCP server (`MCP_ENABLE`) runs the same two endpoints for
 `create_secret` and `open_secret`, but with its own switches,
-`ENABLE_SERVER_CREATE_MCP` and `ENABLE_SERVER_OPEN_MCP` (also off by
+`MCP_SERVER_CREATE_ENABLE` and `MCP_SERVER_OPEN_ENABLE` (also off by
 default): over MCP the secret also passes the AI client and its provider,
 so an operator can allow scripts and still keep AI clients out.
 
@@ -239,7 +239,7 @@ with a classic method.
 - **No caching:** pages and API answers carry `Cache-Control: no-store`.
 - **No tracking:** the only cookie is the language choice; search engines
   are told not to index (`X-Robots-Tag`).
-- **Access log** (`ACCESS_LOG`): method, path, status and time; ids in the
+- **Access log** (`ACCESS_LOG_ENABLE`): method, path, status and time; ids in the
   path are replaced by `:id`.
 
 ## Abuse protection
@@ -260,8 +260,8 @@ with a classic method.
   uses no view. They rely on the client IP being right (`TRUST_PROXY`).
 - Ids have 128 random bits, so guessing a link is not practical, and every
   guess counts against the read limit.
-- Optional rules: `REQUIRE_PASSPHRASE`, `MIN_PASSPHRASE_LENGTH`,
-  `PASSPHRASE_COMPLEXITY`, `MIN_SECRET_CHARS`, `CONFIRM_CHECKBOX`.
+- Optional rules: `PASSPHRASE_REQUIRED`, `PASSPHRASE_MIN_LENGTH`,
+  `PASSPHRASE_COMPLEXITY`, `SECRET_MIN_CHARS`, `CONFIRM_CHECKBOX`.
 
 ## Containers
 
@@ -274,7 +274,7 @@ code, the dependencies and both images on every build and every night
 
 ## Audit log and API tokens
 
-Optional (`AUDIT_LOG`, `API_TOKENS`, see [CONFIG.md](CONFIG.md#audit-log)).
+Optional (`AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, see [CONFIG.md](CONFIG.md#audit-log)).
 
 - **What the audit log holds:** who (signed-in address and name, or the
   API token with its owner), what (event type, outcome, reason), when, for
@@ -308,7 +308,7 @@ Optional (`AUDIT_LOG`, `API_TOKENS`, see [CONFIG.md](CONFIG.md#audit-log)).
   session (the browser marks them `Sec-Fetch-Site: same-origin`; a script
   could fake that header, but only with a signed-in session of its own, and
   every call is then logged under that user).
-- **Sign-in of MCP clients (`MCP_OAUTH`):** an MCP client gets an API
+- **Sign-in of MCP clients (`MCP_OAUTH_ENABLE`):** an MCP client gets an API
   token only after the person signed in on this server and pressed
   "Allow" on a page that names the client and the local address the
   browser returns to. The flow is OAuth 2.1 with PKCE (S256 only): a code is
@@ -326,16 +326,16 @@ Optional (`AUDIT_LOG`, `API_TOKENS`, see [CONFIG.md](CONFIG.md#audit-log)).
   person runs could start this flow, but only the person can allow it.
 - **Technical users and admin tokens:** technical users have no sign-in, only
   the tokens an admin issues; disabling or deleting one revokes them all.
-  The scope `admin` (the admin API) exists only with `API_ADMIN_TOKENS`
+  The scope `admin` (the admin API) exists only with `API_ADMIN_TOKEN_ENABLE`
   (on by default when admins are set), only for technical users, given by a
   signed-in admin or, unless `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`, by
   another admin token, bound to IP networks and for at most 90 days by
   default, and every call needs a comment. Set
-  `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false` (or `API_ADMIN_TOKENS=false`) to
+  `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false` (or `API_ADMIN_TOKEN_ENABLE=false`) to
   keep admin tokens in the hands of signed-in admins; then an admin token
   also cannot create or promote a local admin account or set an admin's
   password (`admin_scope_not_allowed`, logged as `api.scope_denied`). The admin interface
-  shows secrets' metadata only, never content or keys; with `ADMIN_BURN`
+  shows secrets' metadata only, never content or keys; with `ADMIN_BURN_ENABLE`
   (default on) an admin can burn a secret that is not opened yet (it never
   sees its content), logged as `secret.burned` with reason `admin`.
 
@@ -352,39 +352,39 @@ third-party servers (sections 4 and 8, except the server side of 4.1.3).
 | Recommendation | Status | How |
 |---|---|---|
 | 1.1 Protocol version pinned and logged | Pass | `MCP_PROTOCOL_VERSIONS` (allowlist, floor `2025-06-18`); other versions `-32022`, header missing or differing `-32020`, missing `_meta` `-32602`, all `400` and logged (`mcp.request_denied`); version in every `mcp.*` event |
-| 1.2, 1.3 Capability baseline, re-validation | Operator | `server/discover` advertises a fixed `{"tools":{}}`, no `listChanged`, no extensions; the tool list changes only with the `ENABLE_*` switches |
+| 1.2, 1.3 Capability baseline, re-validation | Operator | `server/discover` advertises a fixed `{"tools":{}}`, no `listChanged`, no extensions; the tool list changes only with the `*_ENABLE` switches |
 | 1.4 Client and server identity | Pass | `clientInfo` (name, version) in every `mcp.*` event; `serverInfo` in each 2026-07-28 result. Matching against an asset inventory: operator |
-| 2.2 TLS only | Operator | TLS ends at the reverse proxy; `HSTS=true` behind HTTPS |
+| 2.2 TLS only | Operator | TLS ends at the reverse proxy; `HSTS_ENABLE=true` behind HTTPS |
 | 2.3 Auth through proxies to SSE | n.a. | no SSE: one JSON answer per request |
 | 2.4 Metadata headers match the body | Pass | `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name` (also in Base64 form) checked against the body, `-32020` |
 | 2.5 Origin validated | Pass | a foreign `Origin` gets `403` and `mcp.request_denied` (`origin_not_allowed`) |
-| 3.1.2 OAuth 2.1 or short-lived tokens | Pass | `MCP_OAUTH` (OAuth 2.1, PKCE S256); token lifetime `MCP_OAUTH_TOKEN_EXPIRY` (`1d`), no refresh tokens. Hand-made API tokens follow `API_TOKEN_MAX_EXPIRY` (set it, e.g. `90d`) |
+| 3.1.2 OAuth 2.1 or short-lived tokens | Pass | `MCP_OAUTH_ENABLE` (OAuth 2.1, PKCE S256); token lifetime `MCP_OAUTH_TOKEN_EXPIRY` (`1d`), no refresh tokens. Hand-made API tokens follow `API_TOKEN_MAX_EXPIRY` (set it, e.g. `90d`) |
 | 3.2.1 Per-tool authorization | Pass | each tool needs one scope (`create_secret`: `create`; `open_secret`: `read`; `get_secret_status`, `list_my_secrets`: `status`; `burn_secret`, `burn_my_secret`: `burn`), checked by the API with the owner's current policy; every call logged as `mcp.tool_called` |
 | 3.2.2 No token passthrough | Pass | the token is checked by Vanishly and never sent on; tools call the in-process API |
 | 3.2.3 Annotations not used for authorization | Pass | authorization comes only from token scopes and policy |
 | 3.3.1 Audience-bound tokens (RFC 8707) | Pass | `resource` must be `<BASE_URL>/mcp` (else `invalid_target`); the token gets audience `mcp` and is refused on `/api/v1/*` (`api.token_audience_denied`) |
 | 3.3.2 Discovery metadata over TLS, approved issuer | Pass / Operator | Vanishly is its own authorization server, named in the protected resource metadata; TLS by the proxy |
 | 3.3.3 No shared downstream service accounts | n.a. | no downstream services |
-| 3.3.4 Minimal scopes, step-up | Pass | OAuth offers only the scopes of the tools that are on: `status` and `burn`, `create` with `ENABLE_SERVER_CREATE_MCP`, `read` only with `ENABLE_SERVER_OPEN_MCP`; a missing scope answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."` |
+| 3.3.4 Minimal scopes, step-up | Pass | OAuth offers only the scopes of the tools that are on: `status` and `burn`, `create` with `MCP_SERVER_CREATE_ENABLE`, `read` only with `MCP_SERVER_OPEN_ENABLE`; a missing scope answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."` |
 | 3.3.5 Confused deputy, static client ids | Pass / Deviation | no static client ids, no third-party authorization server; consent page per client; only `native` clients with loopback redirects. Any port on the loopback address is accepted, as RFC 8252 section 7.3 requires |
 | 4.1.3 Elicitation consented, redacted, identity-bound (server side) | Pass / limit | every `burn_secret` and `burn_my_secret` asks the person (burning cannot be undone; `list_my_secrets` hands others' comments to the model, as `creatorComment`), and with `CONFIRM_CHECKBOX=true` every `create_secret` asks the person (form mode, a yes/no only; no secret asked for or shown, warnings name only the kind of access data found). The model cannot confirm (no `confirmed` argument); without elicitation or on an older protocol the tool refuses (`confirmation_unavailable`). Logged as `mcp.tool_called` (`confirmation` `requested` / `accepted`, reason `confirmation_declined`), own rate limit counter. No `requestState`, no URL mode: nothing to bind or tamper with. Limit: the yes is what the MCP client reports; a compromised client can forge it, as any client input. Consent UI, decline buttons and the client-side records are the client's |
 | 5.1.1 Tool argument validation | Pass | arguments checked against the tool's input schema (types, lengths, ranges, enums, no unknown fields) before the API, refusals as tool errors (`invalid_arguments`) |
 | 5.2.2, 5.2.3 Sessions, legacy streams | Pass | no `Mcp-Session-Id`, no SSE stream, `GET`/`DELETE` `405`, `Last-Event-ID` ignored |
 | 5.6.1 Idempotency keys | Deviation | a replay would have to store the answer, and the answer of `create_secret` holds the link with its key: the server would keep the key. Each call creates a new secret; `burn_secret` is idempotent |
-| 6.1 Context minimized | Pass / limit | tools return only the API's answer (links, status; secret contents only from `open_secret`, `ENABLE_SERVER_OPEN_MCP`, off by default); the plaintext of `create_secret` and `open_secret` passes the AI client and its provider |
+| 6.1 Context minimized | Pass / limit | tools return only the API's answer (links, status; secret contents only from `open_secret`, `MCP_SERVER_OPEN_ENABLE`, off by default); the plaintext of `create_secret` and `open_secret` passes the AI client and its provider |
 | 6.2 Tokens and keys protected | Pass | tokens stored only as HMAC; the server never holds a secret's key |
-| 7.1.1 Lifecycle and invocation records | Pass | `mcp.request`, `mcp.tool_called`, `mcp.request_denied` with `AUDIT_LOG=true` |
+| 7.1.1 Lifecycle and invocation records | Pass | `mcp.request`, `mcp.tool_called`, `mcp.request_denied` with `AUDIT_LOG_ENABLE=true` |
 | 7.1.2 Non-null request ids | Pass | an `id` that is `null` or not a string or integer is refused (`-32600`); the id is in the events |
 | 7.1.3 Monotonic timestamps | Pass | audit timestamps never go back within one process; hash chain with `seq` |
 | 7.2.1 Alerts on audience failures | Pass / Operator | `api.token_audience_denied`, `api.token_denied` in the audit log; alerting in the SIEM |
 | 9.1, 9.2 Containers, least privilege | Pass / Operator | see [Containers](#containers); gateway ingress rules by the operator |
 | 10.1 Caching | Pass | `Cache-Control: no-store` on `/mcp`; `tools/list` and `server/discover` say `ttlMs` 300000, `cacheScope` `public` (the same for everyone) |
-| 10.2 Size limits and quotas | Pass | body limit (64 KiB or 8 × `MAX_SECRET_CHARS`, whichever is larger), own per-IP counter `mcp` (`RATE_LIMIT_READ`), per-token `API_TOKEN_RATE_LIMIT` |
+| 10.2 Size limits and quotas | Pass | body limit (64 KiB or 8 × `SECRET_MAX_CHARS`, whichever is larger), own per-IP counter `mcp` (`RATE_LIMIT_READ`), per-token `API_TOKEN_RATE_LIMIT` |
 
 For the strictest setup: `MCP_PROTOCOL_VERSIONS=2026-07-28` (clients that
-start with `initialize` then cannot connect), `AUDIT_LOG=true` shipped to
-a SIEM, `API_TOKEN_MAX_EXPIRY` set, TLS with `HSTS=true`, and
-`MCP_OAUTH` instead of hand-made tokens.
+start with `initialize` then cannot connect), `AUDIT_LOG_ENABLE=true` shipped to
+a SIEM, `API_TOKEN_MAX_EXPIRY` set, TLS with `HSTS_ENABLE=true`, and
+`MCP_OAUTH_ENABLE` instead of hand-made tokens.
 
 ## REST API and the CIS API Security Guide
 
@@ -392,13 +392,13 @@ a SIEM, `API_TOKEN_MAX_EXPIRY` set, TLS with `HSTS=true`, and
 
 | Caller | May | Needs |
 |---|---|---|
-| Anyone with the link | open a secret without recipients (`/s`, `reveal`, `/v1/open`); with `STATUS_ACCESS=link` see its status and burn it | the full link (and the passphrase, if set) |
+| Anyone with the link | open a secret without recipients (`/s`, `reveal`, `/v1/open`); with `RECEIPT_ACCESS=link` see its status and burn it | the full link (and the passphrase, if set) |
 | Anyone | create secrets (`/v1/secrets`, `/v1/share`); `GET /v1/config`, the index, the OpenAPI document | `AUTH_CREATE=anyone` or no sign-in |
-| Signed-in user | create; open secrets addressed to them or their groups; `/v1/me`, people and group search; with `STATUS_ACCESS=signed-in` the status of secrets they created, are responsible for or opened, and burn the ones they created or are responsible for | a session or a provider token (`AUTH_API_AUDIENCE`) |
+| Signed-in user | create; open secrets addressed to them or their groups; `/v1/me`, people and group search; with `RECEIPT_ACCESS=signed-in` the status of secrets they created, are responsible for or opened, and burn the ones they created or are responsible for | a session or a provider token (`AUTH_API_AUDIENCE`) |
 | Signed-in user, session only | own API tokens (`/v1/tokens`) | the session cookie; a token cannot manage tokens |
-| API token | what its owner may, limited to its scopes: `create` (create), `read` (meta, reveal, open), `status` (status; "My secrets" of its owner, `/v1/me/secrets` and `/v1/me/secrets/{ref}`), `burn` (burn, also by ref, `SECRET_DETAILS`; learns only whether the secret was still there) | `vnly_` token, from its networks, re-checked against the owner's current policy on every call |
-| Admin | the admin interface and `/v1/admin/*`: audit log, all tokens, token policies, secrets' metadata (never content) and their status page (`/v1/admin/secrets/{ref}`, `SECRET_DETAILS`), burn, local accounts, technical users | `ADMIN_USERS` / `ADMIN_GROUPS` and a session |
-| Technical user | what its tokens' scopes allow; scope `admin` only with `API_ADMIN_TOKENS`, IP-bound, with a comment on every call | tokens issued by an admin; no sign-in |
+| API token | what its owner may, limited to its scopes: `create` (create), `read` (meta, reveal, open), `status` (status; "My secrets" of its owner, `/v1/me/secrets` and `/v1/me/secrets/{ref}`), `burn` (burn, also by ref, `MY_SECRETS_DETAILS_ENABLE`; learns only whether the secret was still there) | `vnly_` token, from its networks, re-checked against the owner's current policy on every call |
+| Admin | the admin interface and `/v1/admin/*`: audit log, all tokens, token policies, secrets' metadata (never content) and their status page (`/v1/admin/secrets/{ref}`, `MY_SECRETS_DETAILS_ENABLE`), burn, local accounts, technical users | `ADMIN_USERS` / `ADMIN_GROUPS` and a session |
+| Technical user | what its tokens' scopes allow; scope `admin` only with `API_ADMIN_TOKEN_ENABLE`, IP-bound, with a comment on every call | tokens issued by an admin; no sign-in |
 | MCP client | the MCP tools of its person (`create`, `status`, `burn`) at `/mcp` only | an OAuth token with audience `mcp` |
 
 ### Mapping
@@ -421,7 +421,7 @@ those points are listed once as **Operator**. Status words as in the
 | 1.3.3 Threat model | Pass / Operator | this page, including [what Vanishly cannot protect against](#what-vanishly-cannot-protect-against) |
 | 2.1.6 Credentials and tokens | Pass | tokens 256 bits, stored as HMAC-SHA256, constant-time compare; local passwords as scrypt; sessions under a hash of the cookie |
 | 2.2.1 Requirements per endpoint | Pass | one table in `src/app.js` with switch, rate-limit bucket, scope and IP class per endpoint; `security` per operation in the OpenAPI document |
-| 2.2.2, 3.1.4 TLS | Operator | TLS and the HTTP-to-HTTPS redirect at the reverse proxy, `HSTS=true`; Redis over TLS with `rediss://` and `REDIS_TLS_CA_FILE` |
+| 2.2.2, 3.1.4 TLS | Operator | TLS and the HTTP-to-HTTPS redirect at the reverse proxy, `HSTS_ENABLE=true`; Redis over TLS with `rediss://` and `REDIS_TLS_CA_FILE` |
 | 2.2.3 Request validation and authorization | Pass | every field checked on the server (types, base64url patterns, lengths, ranges); ids through `validId()`; body size limit; IP lists, scopes and recipients before anything is read or changed |
 | 2.2.4 Response validation | Pass | answers built field by field, never whole records; salt and views only for recipients; admins see metadata only; contract test |
 | 2.2.5 Rate limits | Pass | per client IP (`RATE_LIMIT_*`, shared in Redis, IPs HMACed), per token (`API_TOKEN_RATE_LIMIT`), own counters for sign-in, OAuth and MCP, `429` with `Retry-After`. WAF and DDoS protection: operator |
@@ -440,10 +440,10 @@ those points are listed once as **Operator**. Status words as in the
 
 For the strictest API setup: `API_TOKEN_REQUIRED=true`,
 `API_TOKEN_IP_BINDING=required`, `API_TOKEN_MAX_EXPIRY` set,
-`API_TOKEN_RATE_LIMIT` set, the four `ENABLE_SERVER_*` switches
+`API_TOKEN_RATE_LIMIT` set, the four `*_SERVER_*_ENABLE` switches
 left off (the default; scripts use a client, MCP only lists, shows and burns),
-`CLIENT_MIN_VERSION` set, `AUDIT_LOG=true` shipped
-to a SIEM, TLS with `HSTS=true`, and an OIDC provider with MFA.
+`CLIENT_MIN_VERSION` set, `AUDIT_LOG_ENABLE=true` shipped
+to a SIEM, TLS with `HSTS_ENABLE=true`, and an OIDC provider with MFA.
 
 ## What Vanishly cannot protect against
 
@@ -453,17 +453,17 @@ to a SIEM, TLS with `HSTS=true`, and an OIDC provider with MFA.
   screenshot sees the plain text.
 - **A compromised server** could deliver changed JavaScript that leaks the
   next secrets typed in. This is true of every web-based tool; run Vanishly
-  on a server you trust, behind HTTPS (`HSTS=true`).
+  on a server you trust, behind HTTPS (`HSTS_ENABLE=true`).
 - **The receipt link** contains the key as well (unless
-  `ENABLE_RECEIPT_SHARE_LINK=false`). Keep it as private as the share link.
-  With `STATUS_ACCESS=signed-in` the status page needs a sign-in and shows
+  `RECEIPT_SHARE_LINK_ENABLE=false`). Keep it as private as the share link.
+  With `RECEIPT_ACCESS=signed-in` the status page needs a sign-in and shows
   only to the creator, the responsible people and those who opened the
-  secret; with `STATUS_ACCESS=link` whoever has the link sees it and may
+  secret; with `RECEIPT_ACCESS=link` whoever has the link sees it and may
   burn the secret.
 - **Weak passphrases** can be guessed offline by someone with a copy of
   Redis, by testing them against the stored check value. That alone still
   decrypts nothing without the link, and the 600,000 PBKDF2 iterations
-  make every guess slow; `MIN_PASSPHRASE_LENGTH` and
+  make every guess slow; `PASSPHRASE_MIN_LENGTH` and
   `PASSPHRASE_COMPLEXITY` enforce strong ones.
 - **A view is used when the ciphertext is handed out.** If the recipient's
   browser crashes right after, the view is gone.

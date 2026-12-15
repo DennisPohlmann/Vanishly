@@ -47,14 +47,14 @@ async function startApp(env = {}) {
     REDIS_PREFIX: `localtest${process.pid}-${n++}:`,
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    ACCESS_LOG: 'false',
+    ACCESS_LOG_ENABLE: 'false',
     BASE_URL: base,
     AUTH_PROVIDER: 'local',
     AUTH_SECRET: 'x'.repeat(40),
     LOCAL_ADMIN_USERNAME: ADMIN,
     LOCAL_ADMIN_PASSWORD: PW,
-    AUDIT_LOG: 'true',
-    AUDIT_LOG_REDIS: 'true',
+    AUDIT_LOG_ENABLE: 'true',
+    AUDIT_LOG_REDIS_ENABLE: 'true',
     ...env,
   });
   const store = await Store.connect(redisUrl, config);
@@ -180,7 +180,7 @@ test('lockout: LOCAL_LOGIN_ATTEMPTS per account, also for the right password; cl
 });
 
 test('admin API: users, last admin, self, disabled and new passwords end sessions, tokens revoked', opts, async () => {
-  const { call, login, users } = await startApp({ API_TOKENS: 'true' });
+  const { call, login, users } = await startApp({ API_TOKEN_ENABLE: 'true' });
   const admin = (await login(ADMIN, PW)).cookie;
   const list = await call('/api/v1/admin/users', { cookie: admin });
   assert.equal(list.status, 200);
@@ -249,7 +249,7 @@ test('admin API: users, last admin, self, disabled and new passwords end session
 });
 
 test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no promotion, no admin password resets', opts, async () => {
-  const { base, call, login, users } = await startApp({ API_TOKENS: 'true', API_TOKEN_ADMIN_POLICY: 'true', API_ADMIN_TOKENS: 'true', API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: 'false', ADMIN_GROUPS: 'ops-admins' });
+  const { base, call, login, users } = await startApp({ API_TOKEN_ENABLE: 'true', API_TOKEN_ADMIN_POLICY_ENABLE: 'true', API_ADMIN_TOKEN_ENABLE: 'true', API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: 'false', ADMIN_GROUPS: 'ops-admins' });
   const admin = (await login(ADMIN, PW)).cookie;
   assert.equal((await call('/api/v1/admin/service-accounts', { cookie: admin, body: { name: 'ops' } })).status, 201);
   const adm = (await call('/api/v1/admin/service-accounts/ops/tokens', { cookie: admin, body: { name: 'adm', scopes: ['admin'], ips: ['127.0.0.1/32'], expires: '30d' } })).data.token;
@@ -279,7 +279,7 @@ test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no 
 });
 
 test('own password: current one needed, other sessions end, this one goes on; groups open secrets', opts, async () => {
-  const { form, login, call, users } = await startApp({ RECIPIENT_GROUPS: 'Finance=finance' });
+  const { form, login, call, users } = await startApp({ RECIPIENTS_GROUPS: 'Finance=finance' });
   await users.create({ user: 'dave@example.com', password: 'daves-password-123', groups: ['finance'] });
   const a = (await login('dave@example.com', 'daves-password-123')).cookie;
   const b = (await login('dave@example.com', 'daves-password-123')).cookie;

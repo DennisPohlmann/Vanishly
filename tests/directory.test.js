@@ -49,7 +49,7 @@ function fakeFetch(route) {
  * @param {typeof fetch} f
  */
 function auth(env, f) {
-  const cfg = loadConfig({ BASE_URL: 'https://ots.example.com', OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET, AUTH_SECRET: 'z'.repeat(32), DIRECTORY_API: 'true', ...env });
+  const cfg = loadConfig({ BASE_URL: 'https://ots.example.com', OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET, AUTH_SECRET: 'z'.repeat(32), DIRECTORY_ENABLE: 'true', ...env });
   return new Auth(/** @type {any} */ (cfg.auth), { redis: null, p: 't:' }, { fetch: f });
 }
 
@@ -75,7 +75,7 @@ test('keycloak: members of a group path, group search as paths, claim values wit
       return { body: [{ name: 'staff', path: '/staff', subGroups: [{ name: 'finance', path: '/staff/finance', subGroups: [] }] }] };
     }
   });
-  const a = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENT_USER_GROUP: '/staff/finance', RECIPIENT_GROUPS: '*' }, f);
+  const a = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENTS_USER_GROUP: '/staff/finance', RECIPIENTS_GROUPS: '*' }, f);
   assert.deepEqual(await a.searchPeople('ali'), [{ name: 'Alice Example', user: 'alice@example.com', mail: 'alice@example.com' }]);
   assert.deepEqual(await a.searchPeople('exam'), [{ name: 'Alice Example', user: 'alice@example.com', mail: 'alice@example.com' }]);
   assert.deepEqual(await a.searchPeople('carl'), []); // disabled
@@ -83,13 +83,13 @@ test('keycloak: members of a group path, group search as paths, claim values wit
   assert.equal(calls.filter((c) => c.url.pathname.endsWith('/members')).length, 1);
   assert.deepEqual(await a.searchGroups('fin'), [{ id: '/staff/finance', name: '/staff/finance' }]);
   // A mapper without "full group path" sends "finance"; it counts as "/finance".
-  const list = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, DIRECTORY_API: 'false', RECIPIENT_GROUPS: 'Finance=finance' }, f);
+  const list = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, DIRECTORY_ENABLE: 'false', RECIPIENTS_GROUPS: 'Finance=finance' }, f);
   assert.deepEqual(list.c.groups.list, [{ name: 'Finance', id: '/finance' }]);
   assert.deepEqual(await list.groupsOf({ sub: 's', groups: ['finance', 'it'] }), ['/finance']);
   assert.equal(list.hash('g', 'finance'), list.hash('g', '/finance'));
   assert.ok(list.groupAllowed('finance'));
   // A separate service-account client must be accepted by the provider.
-  const other = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENT_USER_GROUP: '/staff/finance', DIRECTORY_CLIENT_ID: 'search', DIRECTORY_CLIENT_SECRET: 'wrong-one' }, f);
+  const other = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENTS_USER_GROUP: '/staff/finance', DIRECTORY_CLIENT_ID: 'search', DIRECTORY_CLIENT_SECRET: 'wrong-one' }, f);
   await assert.rejects(other.searchPeople('ali'));
 });
 
@@ -113,7 +113,7 @@ test('okta: API token, paging only on the same server, group names', async () =>
     }
     if (url.pathname === '/api/v1/groups') return { body: [{ profile: { name: 'IT Admins' } }] };
   });
-  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENT_USER_GROUP: '00g1abcdefghijklmnop', RECIPIENT_GROUPS: '*' }, f);
+  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUP: '00g1abcdefghijklmnop', RECIPIENTS_GROUPS: '*' }, f);
   assert.deepEqual((await a.searchPeople('b')).map((p) => p.user), []); // 2 characters at least
   assert.deepEqual((await a.searchPeople('be')).map((p) => p.user), ['bert@example.com']);
   assert.deepEqual((await a.searchPeople('bui')).map((p) => p.name), ['Bob Builder']);
@@ -133,7 +133,7 @@ test('auth0: management token for the tenant, users of a role', async () => {
     if (url.pathname === '/api/v2/roles/rol_abcdefghijklmnop/users') return { body: [{ email: 'dana@example.com', name: 'Dana Doe' }] };
   });
   const a = auth(
-    { AUTH_PROVIDER: 'auth0', OIDC_ISSUER: 'https://login.example.com/', DIRECTORY_URL: 'https://example.eu.auth0.com', DIRECTORY_CLIENT_ID: 'm2m', DIRECTORY_CLIENT_SECRET: 'change-me', RECIPIENT_USER_GROUP: 'rol_abcdefghijklmnop' },
+    { AUTH_PROVIDER: 'auth0', OIDC_ISSUER: 'https://login.example.com/', DIRECTORY_URL: 'https://example.eu.auth0.com', DIRECTORY_CLIENT_ID: 'm2m', DIRECTORY_CLIENT_SECRET: 'change-me', RECIPIENTS_USER_GROUP: 'rol_abcdefghijklmnop' },
     f,
   );
   assert.deepEqual(await a.searchPeople('doe'), [{ name: 'Dana Doe', user: 'dana@example.com', mail: 'dana@example.com' }]);
@@ -182,8 +182,8 @@ test('google: service account for an admin, members and groups from the director
       AUTH_ALLOWED_DOMAINS: 'example.com',
       DIRECTORY_GOOGLE_CREDENTIALS_FILE: keyFile,
       DIRECTORY_GOOGLE_ADMIN: 'admin@example.com',
-      RECIPIENT_USER_GROUP: 'staff@example.com',
-      RECIPIENT_GROUPS: 'Ops=ops@example.com',
+      RECIPIENTS_USER_GROUP: 'staff@example.com',
+      RECIPIENTS_GROUPS: 'Ops=ops@example.com',
     },
     f,
   );
@@ -196,7 +196,7 @@ test('google: service account for an admin, members and groups from the director
   await assert.rejects(a.identity({ sub: 'g2', email: 'erin@example.com', email_verified: true }), /domain/);
   await assert.rejects(a.identity({ sub: 'g3', email: 'x@example.net', email_verified: true, hd: 'example.com' }), /domain/);
   const search = auth(
-    { AUTH_PROVIDER: 'google', OIDC_ISSUER: 'https://accounts.google.com', AUTH_ALLOWED_DOMAINS: 'example.com', DIRECTORY_GOOGLE_CREDENTIALS_FILE: keyFile, DIRECTORY_GOOGLE_ADMIN: 'admin@example.com', RECIPIENT_GROUPS: '*' },
+    { AUTH_PROVIDER: 'google', OIDC_ISSUER: 'https://accounts.google.com', AUTH_ALLOWED_DOMAINS: 'example.com', DIRECTORY_GOOGLE_CREDENTIALS_FILE: keyFile, DIRECTORY_GOOGLE_ADMIN: 'admin@example.com', RECIPIENTS_GROUPS: '*' },
     f,
   );
   assert.deepEqual(await search.searchGroups('op'), [{ id: 'ops@example.com', name: 'Operations (ops@example.com)' }]);
@@ -215,7 +215,7 @@ test('ping: worker token, members by filter, links to other servers ignored', as
       };
     }
   });
-  const a = auth({ AUTH_PROVIDER: 'ping', OIDC_ISSUER: ping.issuer, RECIPIENT_USER_GROUP: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }, f);
+  const a = auth({ AUTH_PROVIDER: 'ping', OIDC_ISSUER: ping.issuer, RECIPIENTS_USER_GROUP: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }, f);
   assert.deepEqual(await a.searchPeople('fi'), [{ name: 'Finn Fisher', user: 'finn@example.com', mail: 'finn@example.com' }]);
 });
 
@@ -230,7 +230,7 @@ test('jumpcloud: API key, membership then user details', async () => {
     }
   });
   const a = auth(
-    { AUTH_PROVIDER: 'jumpcloud', OIDC_ISSUER: 'https://oauth.id.jumpcloud.com/', DIRECTORY_URL: 'https://console.eu.jumpcloud.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENT_USER_GROUP: '0123456789abcdef0123abcd' },
+    { AUTH_PROVIDER: 'jumpcloud', OIDC_ISSUER: 'https://oauth.id.jumpcloud.com/', DIRECTORY_URL: 'https://console.eu.jumpcloud.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUP: '0123456789abcdef0123abcd' },
     f,
   );
   assert.deepEqual(await a.searchPeople('g'), []);
@@ -255,8 +255,8 @@ test('cognito: SigV4-signed calls, users in a group, group list, cognito:groups 
       OIDC_ISSUER: 'https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_AbC123',
       AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE',
       AWS_SECRET_ACCESS_KEY: 'change-me',
-      RECIPIENT_USER_GROUP: 'staff',
-      RECIPIENT_GROUPS: '*',
+      RECIPIENTS_USER_GROUP: 'staff',
+      RECIPIENTS_GROUPS: '*',
     },
     f,
   );
@@ -268,6 +268,6 @@ test('cognito: SigV4-signed calls, users in a group, group list, cognito:groups 
 
 test('errors name only the status, never the request', async () => {
   const { f } = fakeFetch(() => ({ status: 403, body: { error: 'forbidden' } }));
-  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENT_USER_GROUP: '00g1abcdefghijklmnop' }, f);
+  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUP: '00g1abcdefghijklmnop' }, f);
   await assert.rejects(a.searchPeople('secret-term'), (err) => /** @type {Error} */ (err).message === 'Okta answered 403');
 });

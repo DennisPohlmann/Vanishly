@@ -315,7 +315,7 @@
   "admin.tab.services": "Technische gebruikers",
   "admin.tab.policies": "Tokenrechten",
   "admin.tab.users": "Gebruikers",
-  "admin.warn.audit_not_in_redis": "Het auditlog wordt niet naar Redis geschreven (AUDIT_LOG_REDIS=false): het overzicht van geheimen ontbreekt en gebeurtenissen van andere replica's worden niet getoond.",
+  "admin.warn.audit_not_in_redis": "Het auditlog wordt niet naar Redis geschreven (AUDIT_LOG_REDIS_ENABLE=false): het overzicht van geheimen ontbreekt en gebeurtenissen van andere replica's worden niet getoond.",
   "admin.warn.no_persistence": "Redis bewaart niets na een herstart (geen append-only-bestand, geen snapshots): het auditlog in Redis, API-tokens, technische gebruikers en tokenrechten gaan verloren als Redis herstart. Schakel persistentie in (docs/INSTALLATION.md).",
   "admin.warn.persistence_unknown": "Kon niet controleren of Redis zijn gegevens na een herstart bewaart (CONFIG niet toegestaan); het append-only-bestand staat uit. Zorg dat je Redis persistentie heeft voor het auditlog en de tokens.",
   "admin.tokensIntro": "Alle API-tokens van alle gebruikers en technische gebruikers. Intrekken werkt meteen en wordt vastgelegd.",

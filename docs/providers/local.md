@@ -25,17 +25,17 @@ back on a restart. Remove the password from `.env` after the first sign-in.
 With no users and no `LOCAL_ADMIN_USERNAME`/`LOCAL_ADMIN_PASSWORD` the start
 fails (exit 78).
 
-Also with `local`: `RECIPIENTS`, `RECIPIENT_GROUPS=Name=<group>,...` (the
-group names an admin gives the users), `RECIPIENT_DOMAINS`, `ADMIN_USERS`,
+Also with `local`: `RECIPIENTS_MODE`, `RECIPIENTS_GROUPS=Name=<group>,...` (the
+group names an admin gives the users), `RECIPIENTS_DOMAINS`, `ADMIN_USERS`,
 `ADMIN_GROUPS` (besides the role `admin`), `AUTH_SESSION_TTL`,
-`AUTH_CREATE`, all `API_TOKEN*`, `ADMIN_*`, `MY_SECRETS`, `AUDIT_*`.
+`AUTH_CREATE`, all `API_TOKEN*`, `ADMIN_*`, `MY_SECRETS_ENABLE`, `AUDIT_*`.
 
 **Not with `local`** (each one stops the start with
 `<NAME> does not apply to AUTH_PROVIDER=local`): every `ENTRA_*`, `OIDC_*`
 and `DIRECTORY_*` setting, `AUTH_ALLOWED_DOMAINS`, `AUTH_LOGOUT` (the
-sign-out is always local), `AUTH_AUTO_LOGIN`, `AUTH_API_AUDIENCE` (scripts
-use Vanishly's own API tokens, `API_TOKENS=true`), `RECIPIENT_USER_GROUP`
-and `RECIPIENTS_DIRECTORY_ONLY` (no directory), and `RECIPIENT_GROUPS=*`
+sign-out is always local), `AUTH_AUTO_LOGIN_ENABLE`, `AUTH_API_AUDIENCE` (scripts
+use Vanishly's own API tokens, `API_TOKEN_ENABLE=true`), `RECIPIENTS_USER_GROUP`
+and `RECIPIENTS_DIRECTORY_ONLY` (no directory), and `RECIPIENTS_GROUPS=*`
 (no group search). The other way round, a `LOCAL_*` setting with another
 `AUTH_PROVIDER` stops the start too.
 

@@ -39,7 +39,7 @@ are ignored, so a changed password is never overwritten. Without users and
 without them the start fails.
 
 On a server put a reverse proxy with TLS in front of `127.0.0.1:3000` and
-set `BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS=true`
+set `BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS_ENABLE=true`
 ([docs/INSTALLATION.md](../../docs/INSTALLATION.md)).
 
 ## How it is set up
@@ -50,8 +50,8 @@ set `BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS=true`
   the accounts, API tokens and the audit stream must survive a restart.
   Open secrets land there too, only as ciphertext. Back the volume up.
 - `.env` (from `.env.example`, git-ignored): every setting; this example sets
-  `AUTH_PROVIDER=local`, the first admin and `AUDIT_LOG=true` with
-  `AUDIT_LOG_REDIS=true`. `ENTRA_*`, `OIDC_*`, `DIRECTORY_*` and the other
+  `AUTH_PROVIDER=local`, the first admin and `AUDIT_LOG_ENABLE=true` with
+  `AUDIT_LOG_REDIS_ENABLE=true`. `ENTRA_*`, `OIDC_*`, `DIRECTORY_*` and the other
   provider settings stay empty: with `AUTH_PROVIDER=local` they stop the start.
 - Own templates: mount them in your `docker-compose.override.yml`, as in
   [standalone](../standalone/docker-compose.yml).

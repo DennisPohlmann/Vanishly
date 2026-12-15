@@ -19,7 +19,7 @@ import { startMock } from './oidc-mock.js';
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-// A11Y_TEMPLATES=name,name (with TEMPLATES_DIR) checks own templates instead.
+// A11Y_TEMPLATES=name,name (with TEMPLATE_DIR) checks own templates instead.
 const TEMPLATES = process.env.A11Y_TEMPLATES ? process.env.A11Y_TEMPLATES.split(',') : ['default', 'aurora', 'example-brand'];
 
 /** @type {any} */ let redisProc;
@@ -68,13 +68,13 @@ for (const template of TEMPLATES) {
       REDIS_URL: redisUrl,
       REDIS_PREFIX: `a11y${process.pid}${template}:`,
       TEMPLATE: template,
-      ...(process.env.TEMPLATES_DIR ? { TEMPLATES_DIR: process.env.TEMPLATES_DIR } : {}),
+      ...(process.env.TEMPLATE_DIR ? { TEMPLATE_DIR: process.env.TEMPLATE_DIR } : {}),
       CONFIRM_CHECKBOX: 'true',
-      MIN_PASSPHRASE_LENGTH: '8',
+      PASSPHRASE_MIN_LENGTH: '8',
       PASSPHRASE_COMPLEXITY: 'upper,digit',
       RATE_LIMIT_CREATE: '1000',
       RATE_LIMIT_READ: '1000',
-      ACCESS_LOG: 'false',
+      ACCESS_LOG_ENABLE: 'false',
     });
     const store = await Store.connect(redisUrl, config);
     // Two stand-in binaries, so /downloads shows its table.
@@ -250,7 +250,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
     REDIS_PREFIX: `a11yauth${process.pid}:`,
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    ACCESS_LOG: 'false',
+    ACCESS_LOG_ENABLE: 'false',
     BASE_URL: base,
     AUTH_PROVIDER: 'entra',
     ENTRA_TENANT_ID: TENANT,
@@ -258,13 +258,13 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
     ENTRA_CLIENT_SECRET: 'test-secret',
     ENTRA_AUTHORITY: mock.base,
     AUTH_SECRET: 'x'.repeat(40),
-    ENTRA_GRAPH: 'true',
+    ENTRA_GRAPH_ENABLE: 'true',
     ENTRA_GRAPH_URL: mock.base,
-    RECIPIENT_GROUPS: `IT Admins=${IT}`,
-    RECIPIENT_USER_GROUP: IT,
+    RECIPIENTS_GROUPS: `IT Admins=${IT}`,
+    RECIPIENTS_USER_GROUP: IT,
     RECEIPT_SHOW_VIEWER: 'true',
-    REQUIRE_PASSPHRASE: 'unless-recipients',
-    RESPONSIBLE: 'optional',
+    PASSPHRASE_REQUIRED: 'unless-recipients',
+    RESPONSIBLE_MODE: 'optional',
   });
   const store = await Store.connect(redisUrl, config);
   handler = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
@@ -289,7 +289,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         await page.click('#login-card [data-login]');
         await page.waitForSelector('#create-form');
         await page.fill('#secret', 'only for bob');
-        // REQUIRE_PASSPHRASE=unless-recipients: required until a recipient is chosen.
+        // PASSPHRASE_REQUIRED=unless-recipients: required until a recipient is chosen.
         assert.equal(await page.getAttribute('#passphrase', 'aria-required'), 'true');
         assert.match((await page.textContent('#passphrase-label')) || '', /required/);
         await page.fill('#recipient-email', 'not-an-address');
@@ -317,7 +317,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         await page.keyboard.press('Enter');
         assert.equal(await page.locator('#recipient-list li').count(), 2);
         problems.push(...(await scan(page, at('home-recipients'))));
-        // RESPONSIBLE: the folded section with its own picker.
+        // RESPONSIBLE_MODE: the folded section with its own picker.
         await page.click('.responsible-box > summary');
         await page.fill('#responsible-group-search', 'it');
         await page.click('#responsible-group-results [role="option"]');
@@ -372,7 +372,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         await page.click('.nav-menu summary');
         await page.click('.nav-logout button');
         await page.waitForURL(`${base}/`);
-        // STATUS_ACCESS=signed-in: the status page asks for a sign-in.
+        // RECEIPT_ACCESS=signed-in: the status page asks for a sign-in.
         await page.goto(receipt);
         await page.waitForSelector('#r-locked:not([hidden])');
         problems.push(...(await scan(page, at('receipt-login'))));
@@ -422,14 +422,14 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
     REDIS_PREFIX: `a11ylocal${process.pid}:`,
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    ACCESS_LOG: 'false',
+    ACCESS_LOG_ENABLE: 'false',
     BASE_URL: base,
     AUTH_PROVIDER: 'local',
     AUTH_SECRET: 'x'.repeat(40),
     LOCAL_ADMIN_USERNAME: 'admin@example.com',
     LOCAL_ADMIN_PASSWORD: 'change-me-admin-password',
     LOCAL_LOGIN_ATTEMPTS: '100',
-    RECIPIENT_GROUPS: 'Finance=finance',
+    RECIPIENTS_GROUPS: 'Finance=finance',
   });
   const store = await Store.connect(redisUrl, config);
   const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
@@ -512,11 +512,11 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
   assert.equal(problems.length, 0, `${problems.length} accessibility problems, see the a11y: lines`);
 });
 
-// ENABLE_GENERATOR_EXTENDED switches "Generate specific password" on its own; GENERATOR_* are only its starting values.
+// GENERATOR_EXTENDED_ENABLE switches "Generate specific password" on its own; GENERATOR_* are only its starting values.
 test('"Generate specific password": own switch, generator settings only as defaults', async () => {
   /** @param {Record<string, string>} env */
   const serve = async (env) => {
-    const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `pwgen${process.pid}:`, ACCESS_LOG: 'false', ...env });
+    const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `pwgen${process.pid}:`, ACCESS_LOG_ENABLE: 'false', ...env });
     const store = await Store.connect(redisUrl, config);
     const srv = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' }).listen(0, '127.0.0.1');
     await new Promise((r) => srv.once('listening', r));
@@ -524,8 +524,8 @@ test('"Generate specific password": own switch, generator settings only as defau
   };
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  // ENABLE_GENERATOR=false no longer takes the dialog away; the defaults come from GENERATOR_*, the limits do not.
-  let s = await serve({ ENABLE_GENERATOR: 'false', GENERATOR_LENGTH: '12', GENERATOR_COMPLEXITY: 'lower,digit' });
+  // GENERATOR_ENABLE=false no longer takes the dialog away; the defaults come from GENERATOR_*, the limits do not.
+  let s = await serve({ GENERATOR_ENABLE: 'false', GENERATOR_LENGTH: '12', GENERATOR_COMPLEXITY: 'lower,digit' });
   try {
     await page.goto(`${s.base}/`);
     await page.click('#secret-expand');
@@ -573,8 +573,8 @@ test('"Generate specific password": own switch, generator settings only as defau
   } finally {
     await s.close();
   }
-  // ENABLE_GENERATOR_EXTENDED=false: no "Generate specific password", the "Generate" button stays.
-  s = await serve({ ENABLE_GENERATOR_EXTENDED: 'false' });
+  // GENERATOR_EXTENDED_ENABLE=false: no "Generate specific password", the "Generate" button stays.
+  s = await serve({ GENERATOR_EXTENDED_ENABLE: 'false' });
   try {
     await page.goto(`${s.base}/`);
     assert.ok(await page.isVisible('#generate'));

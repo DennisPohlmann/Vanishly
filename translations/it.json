@@ -315,7 +315,7 @@
   "admin.tab.services": "Utenti tecnici",
   "admin.tab.policies": "Permessi dei token",
   "admin.tab.users": "Utenti",
-  "admin.warn.audit_not_in_redis": "Il registro di audit non viene scritto in Redis (AUDIT_LOG_REDIS=false): manca la panoramica dei segreti e gli eventi delle altre repliche non vengono mostrati.",
+  "admin.warn.audit_not_in_redis": "Il registro di audit non viene scritto in Redis (AUDIT_LOG_REDIS_ENABLE=false): manca la panoramica dei segreti e gli eventi delle altre repliche non vengono mostrati.",
   "admin.warn.no_persistence": "Redis non conserva nulla dopo un riavvio (né file append-only né snapshot): il registro di audit in Redis, i token API, gli utenti tecnici e i permessi dei token vanno persi al riavvio di Redis. Attiva la persistenza (docs/INSTALLATION.md).",
   "admin.warn.persistence_unknown": "Impossibile verificare se Redis conserva i dati dopo un riavvio (CONFIG non consentito); il file append-only è disattivato. Assicurati che il tuo Redis abbia la persistenza per il registro di audit e i token.",
   "admin.tokensIntro": "Tutti i token API di tutti gli utenti e degli utenti tecnici. La revoca è immediata e viene registrata.",

@@ -1,4 +1,4 @@
-// Browser sign-in of MCP clients (MCP_OAUTH, src/oauth.js): discovery,
+// Browser sign-in of MCP clients (MCP_OAUTH_ENABLE, src/oauth.js): discovery,
 // registration, authorization code with PKCE and a loopback redirect, the
 // token, and /mcp with it; against a real Redis with local accounts (the
 // flow is the same for every AUTH_PROVIDER: it only needs a session).
@@ -51,15 +51,15 @@ async function startApp(env = {}) {
     REDIS_PREFIX: `oauthtest${process.pid}-${n++}:`,
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    ACCESS_LOG: 'false',
+    ACCESS_LOG_ENABLE: 'false',
     BASE_URL: base,
     AUTH_PROVIDER: 'local',
     AUTH_SECRET: 'x'.repeat(40),
     LOCAL_ADMIN_USERNAME: ADMIN,
     LOCAL_ADMIN_PASSWORD: PW,
-    API_TOKENS: 'true',
-    AUDIT_LOG: 'true',
-    AUDIT_LOG_REDIS: 'true',
+    API_TOKEN_ENABLE: 'true',
+    AUDIT_LOG_ENABLE: 'true',
+    AUDIT_LOG_REDIS_ENABLE: 'true',
     ...env,
   });
   const store = await Store.connect(redisUrl, config);
@@ -112,24 +112,24 @@ test('loopback redirect URIs: only http on a loopback address, any port, same pa
   assert.equal(redirectMatches('http://localhost:5555/callback', ['http://127.0.0.1:1/callback']), false);
 });
 
-test('MCP_OAUTH needs sign-in, API_TOKENS and MCP; off without them', () => {
-  assert.throws(() => loadConfig({ MCP_OAUTH: 'true' }), /MCP_OAUTH=true needs/);
+test('MCP_OAUTH_ENABLE needs sign-in, API_TOKEN_ENABLE and MCP; off without them', () => {
+  assert.throws(() => loadConfig({ MCP_OAUTH_ENABLE: 'true' }), /MCP_OAUTH_ENABLE=true needs/);
   assert.equal(loadConfig({}).mcpOauth, false);
-  assert.equal(loadConfig({ AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKENS: 'true' }).mcpOauth, true);
-  assert.equal(loadConfig({ AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKENS: 'true', MCP_OAUTH: 'false' }).mcpOauth, false);
+  assert.equal(loadConfig({ AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true' }).mcpOauth, true);
+  assert.equal(loadConfig({ AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true', MCP_OAUTH_ENABLE: 'false' }).mcpOauth, false);
 });
 
 test('discovery: 401 with resource metadata, then the authorization server metadata', opts, async () => {
-  const a = await startApp({ ENABLE_SERVER_OPEN_MCP: 'false' });
+  const a = await startApp({ MCP_SERVER_OPEN_ENABLE: 'false' });
   const r = await a.mcp({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
   assert.equal(r.status, 401);
   assert.equal(r.headers.get('www-authenticate'), `Bearer resource_metadata="${a.base}/.well-known/oauth-protected-resource/mcp", scope="create status burn"`);
   const prm = await (await a.req('/.well-known/oauth-protected-resource/mcp')).json();
   assert.equal(prm.resource, `${a.base}/mcp`);
   assert.deepEqual(prm.authorization_servers, [a.base]);
-  // Only the scopes the MCP tools need (CIS MCP 3.3.4): "read" only with open_secret (ENABLE_SERVER_OPEN_MCP).
+  // Only the scopes the MCP tools need (CIS MCP 3.3.4): "read" only with open_secret (MCP_SERVER_OPEN_ENABLE).
   assert.deepEqual(prm.scopes_supported, ['create', 'status', 'burn']);
-  const open = await startApp({ ENABLE_SERVER_OPEN_MCP: 'true' });
+  const open = await startApp({ MCP_SERVER_OPEN_ENABLE: 'true' });
   assert.deepEqual((await (await open.req('/.well-known/oauth-protected-resource/mcp')).json()).scopes_supported, ['create', 'read', 'status', 'burn']);
   const as = await (await a.req('/.well-known/oauth-authorization-server')).json();
   assert.equal(as.issuer, a.base);
@@ -265,8 +265,8 @@ test('wrong verifier, wrong redirect, deny: no token', opts, async () => {
   assert.equal(loc.searchParams.get('code'), null);
 });
 
-test('MCP_OAUTH=false: /mcp without a token as before, no OAuth endpoints', opts, async () => {
-  const a = await startApp({ MCP_OAUTH: 'false' });
+test('MCP_OAUTH_ENABLE=false: /mcp without a token as before, no OAuth endpoints', opts, async () => {
+  const a = await startApp({ MCP_OAUTH_ENABLE: 'false' });
   assert.equal((await a.mcp({ jsonrpc: '2.0', id: 1, method: 'ping' })).status, 200);
   assert.equal((await a.req('/.well-known/oauth-authorization-server')).status, 404);
 });

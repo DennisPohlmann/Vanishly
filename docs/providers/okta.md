@@ -24,7 +24,7 @@ Put the group names into the ID token as `groups`:
   default → Claims → Add Claim**): name `groups`, include in **ID Token**,
   value type **Groups**, filter as above.
 
-`RECIPIENT_GROUPS=IT=IT Admins,Finance=Finance` (the group names; spaces
+`RECIPIENTS_GROUPS=IT=IT Admins,Finance=Finance` (the group names; spaces
 are fine).
 
 ## Directory (search)
@@ -33,9 +33,9 @@ An API token (**Security → API → Tokens → Create token**) of an admin with
 the **Read-only Administrator** role. The token acts with that admin's
 rights; keep it in a secret file.
 
-`RECIPIENT_USER_GROUP` is the id of the group whose members the form
+`RECIPIENTS_USER_GROUP` is the id of the group whose members the form
 suggests (`00g...`, in the URL of the group in the admin console).
-`RECIPIENT_GROUPS=*` searches groups by name.
+`RECIPIENTS_GROUPS=*` searches groups by name.
 
 ## Example (`.env` or Compose)
 
@@ -53,10 +53,10 @@ OIDC_ISSUER=https://example.okta.com/oauth2/default
 OIDC_CLIENT_ID=0oa1example
 OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
-RECIPIENT_GROUPS=*
-DIRECTORY_API=true
+RECIPIENTS_GROUPS=*
+DIRECTORY_ENABLE=true
 DIRECTORY_API_TOKEN_FILE=/run/secrets/okta_api_token
-RECIPIENT_USER_GROUP=00g1abcdefghijklmnop
+RECIPIENTS_USER_GROUP=00g1abcdefghijklmnop
 ```
 
 The Management API is called at the issuer's host; `DIRECTORY_URL`
@@ -69,6 +69,6 @@ overrides it.
 | A group member gets "not shared with your account" | No groups claim in the ID token, or the filter leaves the group out; the values are the group names, spelt exactly |
 | Log `auth: people search failed: Okta answered 401` | The API token is wrong or expired (tokens unused for 30 days expire) |
 | Log `auth: people search failed: Okta answered 403` | The admin who made the token lacks the **Read-only Administrator** role |
-| Start stops at `RECIPIENT_USER_GROUP` | Use the group id (`00g...`), not its name |
+| Start stops at `RECIPIENTS_USER_GROUP` | Use the group id (`00g...`), not its name |
 
 General problems: [providers/README.md](README.md#troubleshooting).

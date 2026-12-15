@@ -8,7 +8,7 @@ the part of the link after `#`, which browsers and clients do not send.
 
 So the clients need neither `POST /api/v1/share` nor `POST /api/v1/open`,
 which are off by default because there the server sees the plaintext
-([CONFIG.md](CONFIG.md#switches-enable_)). Each client can still use them
+([CONFIG.md](CONFIG.md#switches-_enable)). Each client can still use them
 (`--server-side`, `share()`, `open_on_server()`, ...) when the server
 switches them on.
 
@@ -34,7 +34,7 @@ Every library has the same parts:
   `responsible`, `responsibleGroups`, `comment`.
 - `open(link, passphrase)`: takes one view and decrypts here; returns the
   secret and `viewsLeft`. With a passphrase it first reads salt and
-  iterations (`GET /api/v1/secrets/{id}`, `ENABLE_SECRET_META_API`).
+  iterations (`GET /api/v1/secrets/{id}`, `API_SECRET_META_ENABLE`).
 - One method per endpoint of the [API](INTERFACE.md#rest-api) (receipts,
   burn, me, my secrets, groups, people, tokens, admin, audit, service
   accounts, users, downloads) and a generic `request(method, path, body,
@@ -88,7 +88,7 @@ when receipts are switched off). Options:
 
 | Option | Meaning |
 |---|---|
-| `ttl` | seconds until the secret expires (the server's `DEFAULT_TTL` without it) |
+| `ttl` | seconds until the secret expires (the server's `TTL_DEFAULT` without it) |
 | `views` | how often it can be opened |
 | `confirmed` | the person confirmed the content may be shared (`CONFIRM_CHECKBOX`) |
 | `recipients`, `recipientGroups` | who may open it (with sign-in) |
@@ -98,7 +98,7 @@ when receipts are switched off). Options:
 `open` takes the link `https://host/s/<id>#<key>`, refuses links of another
 server and returns the secret and `viewsLeft`. With a passphrase it first
 reads salt and iterations (`GET /api/v1/secrets/{id}`,
-`ENABLE_SECRET_META_API`) and sends the verifier along; a wrong passphrase
+`API_SECRET_META_ENABLE`) and sends the verifier along; a wrong passphrase
 uses no view (after `PASSPHRASE_ATTEMPTS` wrong tries the secret is
 destroyed). `share` and `open_on_server` (below) do the same on the
 server, which then sees the secret.
@@ -282,7 +282,7 @@ failed, `2` wrong usage.
 ## Download page
 
 `<BASE_URL>/downloads` lists the binaries in the image's `/app/downloads`
-(`ENABLE_DOWNLOADS`, on by default), each with its size and five checksums:
+(`DOWNLOADS_ENABLE`, on by default), each with its size and five checksums:
 SHA-256, SHA-512, SHA3-256, SHA3-512 and BLAKE2b-512 (MD5 and SHA-1 are
 broken and left out). The checksum files are next to them in the format of
 `sha256sum`: `SHA256SUMS`, `SHA512SUMS`, `SHA3-256SUMS`, `SHA3-512SUMS`,

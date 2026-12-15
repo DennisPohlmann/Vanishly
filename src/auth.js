@@ -228,7 +228,7 @@ export class Auth {
         : [claims.email_verified === false || claims.email_verified === 'false' ? '' : claims.email];
     const user = names.filter((v) => typeof v === 'string' && Auth.validEmail(v)).map((v) => v.trim().toLowerCase());
     if (!this.signInAllowed(claims, user[0] || '')) throw new Error('account of a domain that may not sign in');
-    // The mail address from Graph (ENTRA_GRAPH=true) or the verified email
+    // The mail address from Graph (ENTRA_GRAPH_ENABLE=true) or the verified email
     // claim: recipients entered with it match too; ENTRA_SHOW_ADDRESS=mail shows it.
     let mail = '';
     if (this.c.provider === 'entra') {
@@ -254,7 +254,7 @@ export class Auth {
   }
 
   /**
-   * The mail address from the directory (ENTRA_GRAPH=true), kept 5 minutes;
+   * The mail address from the directory (ENTRA_GRAPH_ENABLE=true), kept 5 minutes;
    * "" without directory or when Graph fails (then only the claims count).
    * @param {Record<string, any>} claims
    */
@@ -275,17 +275,17 @@ export class Auth {
   }
 
   /**
-   * The groups of a user that matter here: all with RECIPIENT_GROUPS=*,
+   * The groups of a user that matter here: all with RECIPIENTS_GROUPS=*,
    * otherwise only the listed ones. From the groups claim (OIDC_GROUPS_CLAIM);
-   * from the directory where the token has none: Entra with ENTRA_GRAPH=true
-   * (no claim or overage), Google with DIRECTORY_API=true.
+   * from the directory where the token has none: Entra with ENTRA_GRAPH_ENABLE=true
+   * (no claim or overage), Google with DIRECTORY_ENABLE=true.
    * @param {Record<string, any>} claims
    */
   async groupsOf(claims) {
     const { any, list } = this.c.groups;
     // Admin and token groups (ADMIN_GROUPS, API_TOKEN_GROUPS) count too.
     const extra = this.c.extraGroups || [];
-    // API_TOKEN_ADMIN_POLICY: admins may set token policies for any group, so all count.
+    // API_TOKEN_ADMIN_POLICY_ENABLE: admins may set token policies for any group, so all count.
     const all = any || Boolean(this.c.tokens?.adminPolicy);
     if (!all && !list.length && !extra.length) return [];
     const claim = this.c.groupsClaim ? claims[this.c.groupsClaim] : undefined;
@@ -321,7 +321,7 @@ export class Auth {
   // ------------------------------------------------------------ directory
   /**
    * Groups whose name starts with q, at most 10: the directory with
-   * RECIPIENT_GROUPS=*, otherwise the listed groups (name or value contains q).
+   * RECIPIENTS_GROUPS=*, otherwise the listed groups (name or value contains q).
    * @param {string} q
    * @returns {Promise<{ id: string, name: string }[]>}
    */
@@ -342,7 +342,7 @@ export class Auth {
   }
 
   /**
-   * How groups are shown: the listed ones (RECIPIENT_GROUPS) by their name,
+   * How groups are shown: the listed ones (RECIPIENTS_GROUPS) by their name,
    * directory groups kept by an opaque id (Entra) by name and mail from the
    * directory. Anything else, and every failure, stays as it is.
    * @param {string[]} values recipients as the audit log keeps them
@@ -373,7 +373,7 @@ export class Auth {
   }
 
   /**
-   * Members of RECIPIENT_USER_GROUP whose name, mail or user name starts
+   * Members of RECIPIENTS_USER_GROUP whose name, mail or user name starts
    * with q, at most 10. "user" is the address the person signs in with, so
    * it matches identity(); with ENTRA_SHOW_ADDRESS=mail their mail address
    * (identity() adds it too). Answers are kept for a minute.
@@ -403,7 +403,7 @@ export class Auth {
 
   /**
    * The full name of the person with this address, from the people search
-   * (RECIPIENT_USER_GROUP); "" when unknown or the directory fails, then only
+   * (RECIPIENTS_USER_GROUP); "" when unknown or the directory fails, then only
    * the address is shown.
    * @param {string} address
    */
@@ -427,7 +427,7 @@ export class Auth {
    * @param {string} returnTo
    * @param {boolean} [fresh] "another account": the provider asks again
    *   instead of signing in the account it remembers
-   * @param {boolean} [silent] AUTH_AUTO_LOGIN: prompt=none, the provider
+   * @param {boolean} [silent] AUTH_AUTO_LOGIN_ENABLE: prompt=none, the provider
    *   shows nothing and answers login_required when nobody is signed in there
    */
   async loginUrl(res, returnTo, fresh = false, silent = false) {

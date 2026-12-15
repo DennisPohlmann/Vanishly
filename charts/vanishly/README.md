@@ -75,11 +75,11 @@ already checks types, ranges and patterns at `helm install`.
 ```yaml
 config:
   TRUST_PROXY: "10.0.0.0/8"   # behind an ingress controller (otherwise all clients share one rate limit); with networkPolicy, see below
-  HSTS: true
+  HSTS_ENABLE: true
   TEMPLATE: aurora
   TTL_OPTIONS: 15m,1h,1d,7d
-  DEFAULT_TTL: 1d
-  REQUIRE_PASSPHRASE: true
+  TTL_DEFAULT: 1d
+  PASSPHRASE_REQUIRED: true
 ```
 
 `BASE_URL` is set to `https://<first ingress or httpRoute host>` when it is
@@ -120,7 +120,7 @@ would change on every render.
 Vanishly reads only plain files, and Kubernetes mounts ConfigMaps as
 symbolic links. The chart therefore copies template files into an
 `emptyDir` in an init container and mounts that read-only at
-`TEMPLATES_DIR`. See [templates/README.md](https://github.com/DennisPohlmann/Vanishly/blob/main/templates/README.md) for
+`TEMPLATE_DIR`. See [templates/README.md](https://github.com/DennisPohlmann/Vanishly/blob/main/templates/README.md) for
 the files of a template.
 
 ```yaml
@@ -145,12 +145,12 @@ or any volume mounted as it is (`templates.volume: {persistentVolumeClaim: {clai
 ConfigMaps are limited to 1 MiB in total.
 
 Own translations use the same files: put them into a folder below
-`TEMPLATES_DIR` that is no template and point `TRANSLATIONS_DIR` at it.
+`TEMPLATE_DIR` that is no template and point `LANG_TRANSLATIONS_DIR` at it.
 
 ```yaml
 config:
-  TRANSLATIONS_DIR: /var/lib/vanishly/templates/translations
-  LANGUAGES: en,fr
+  LANG_TRANSLATIONS_DIR: /var/lib/vanishly/templates/translations
+  LANG_AVAILABLE: en,fr
 templates:
   files:
     translations/fr.json: |
@@ -219,7 +219,7 @@ count) of the ingress controller. `helm install` warns in its notes when
 `TRUST_PROXY` is set without such a policy.
 
 With sign-in (`config.AUTH_PROVIDER`), Vanishly also talks to the identity
-provider (and its directory with `ENTRA_GRAPH` or `DIRECTORY_API`, e.g.
+provider (and its directory with `ENTRA_GRAPH_ENABLE` or `DIRECTORY_ENABLE`, e.g.
 Microsoft Graph, the Okta or Google Admin API, Cognito and, on EKS, STS):
 allow that with `networkPolicy.egress.extraRules`, port 443. Directory
 credentials go into `secretConfig` or `existingSecret`
@@ -388,10 +388,10 @@ provider: [docs/providers](https://github.com/DennisPohlmann/Vanishly/blob/main/
 | templates.binaryFiles | object | `{}` | Binary template files by path, base64 encoded (`my-brand/assets/logo.png: iVBOR...`). |
 | templates.copy.image | object | `{}` | Image of the init container that copies the files (default: the Vanishly image). |
 | templates.copy.resources | object | `{"limits":{"memory":"32Mi"},"requests":{"cpu":"10m","memory":"16Mi"}}` | Resources of the copy init container. |
-| templates.existingConfigMaps | list | `[]` | Existing ConfigMaps with template files; each `{name, items: [{key, path}]}` (path below TEMPLATES_DIR). |
-| templates.files | object | `{}` | Text template files by path below TEMPLATES_DIR, e.g. `my-brand/theme.css` with the CSS as value. |
+| templates.existingConfigMaps | list | `[]` | Existing ConfigMaps with template files; each `{name, items: [{key, path}]}` (path below TEMPLATE_DIR). |
+| templates.files | object | `{}` | Text template files by path below TEMPLATE_DIR, e.g. `my-brand/theme.css` with the CSS as value. |
 | templates.sizeLimit | string | `"32Mi"` | Size limit of the emptyDir that holds the copied files. |
-| templates.volume | object | `{}` | A volume source mounted directly at TEMPLATES_DIR instead (e.g. `persistentVolumeClaim: {claimName: x}`), not with files/existingConfigMaps. Its files must be plain files. |
+| templates.volume | object | `{}` | A volume source mounted directly at TEMPLATE_DIR instead (e.g. `persistentVolumeClaim: {claimName: x}`), not with files/existingConfigMaps. Its files must be plain files. |
 | terminationGracePeriodSeconds | int | `30` | Seconds between SIGTERM and SIGKILL (Vanishly stops within 5 s). |
 | tests.enabled | bool | `true` | Create the `helm test` pod that checks /healthz through the Service. |
 | tests.image | object | `{}` | Image of the test pod (default: the Vanishly image). |

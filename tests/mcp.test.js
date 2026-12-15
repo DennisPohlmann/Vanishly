@@ -258,7 +258,7 @@ test('only the tools whose endpoints are on', async () => {
   }
 });
 
-test('ENABLE_SERVER_OPEN_MCP gives open_secret, "My secrets" list_my_secrets and burn_my_secret; their scopes', async () => {
+test('MCP_SERVER_OPEN_ENABLE gives open_secret, "My secrets" list_my_secrets and burn_my_secret; their scopes', async () => {
   const all = { ...ON, openMcp: true, mySecrets: true, mySecretDetails: true };
   assert.deepEqual(toolScopes(all), ['create', 'read', 'status', 'burn']);
   assert.deepEqual(toolScopes({ shareMcp: false, receipts: false, receiptApi: false, burn: true, mySecrets: true, mySecretDetails: true }), ['status', 'burn']);
@@ -355,7 +355,7 @@ test('secretHints: the kinds of extra access data, never the text', () => {
   assert.deepEqual(secretHints('one\ntwo'), ['lines']);
   assert.deepEqual(secretHints('Login = root\nhunter22 @ srv.example.org'), ['user', 'host', 'lines']);
   assert.deepEqual(secretHints('!-https://x.example.com _dmarc.example.com'), ['url', 'host']);
-  // Linear time: MAX_SECRET_CHARS allows a million characters (CodeQL js/polynomial-redos).
+  // Linear time: SECRET_MAX_CHARS allows a million characters (CodeQL js/polynomial-redos).
   for (const p of ['!', 'a@!', 'a-', 'a.', 'a+', '1.']) {
     const t = Date.now();
     secretHints(p.repeat(300000));
@@ -449,7 +449,7 @@ test('schemaError covers the keywords of the tool schemas', () => {
   assert.match(schemaError('a/b', { type: 'string', pattern: '^[a-z]+$' }), /characters it may not have/);
 });
 
-test('MCP_OAUTH: a missing scope is a 403 with an insufficient_scope challenge (step-up, CIS 3.3.4)', async () => {
+test('MCP_OAUTH_ENABLE: a missing scope is a 403 with an insufficient_scope challenge (step-up, CIS 3.3.4)', async () => {
   const msg = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_secret_status', arguments: { receipt: NOSCOPE } } };
   const f = await fake(ON, { challenge: (/** @type {any} */ _req, /** @type {string} */ scope) => `Bearer error="insufficient_scope", scope="${scope}"` });
   try {
@@ -460,7 +460,7 @@ test('MCP_OAUTH: a missing scope is a 403 with an insufficient_scope challenge (
   } finally {
     f.close();
   }
-  // Without MCP_OAUTH there is nobody to sign in with: a tool error.
+  // Without MCP_OAUTH_ENABLE there is nobody to sign in with: a tool error.
   const g = await fake();
   try {
     const r = await rpc(g.base, msg, LEGACY);
@@ -514,7 +514,7 @@ async function vanishly(env) {
   const { loadConfig } = await import('./defaults.js');
   const { Store } = await import('../src/store.js');
   const { loadTheme } = await import('../src/theme.js');
-  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `mcp${process.pid}${servers.length}:`, ACCESS_LOG: 'false', ...env });
+  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `mcp${process.pid}${servers.length}:`, ACCESS_LOG_ENABLE: 'false', ...env });
   const store = await Store.connect(redisUrl, config);
   stores.push(store);
   const server = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' }).listen(0, '127.0.0.1');
@@ -542,7 +542,7 @@ test('standalone: create, status and burn over MCP, like the open API', opts, as
   assert.equal(r.body.result.isError, true);
   // The answers of the API still work after MCP calls on the same app.
   assert.equal((await fetch(`${base}/api/v1/receipts/${made.receiptId}`)).status, 200);
-  // ENABLE_SERVER_OPEN_MCP: open_secret takes one view.
+  // MCP_SERVER_OPEN_ENABLE: open_secret takes one view.
   const link = (await rpc(base, { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'create_secret', arguments: { secret: 'hunter22' } } }, LEGACY)).body.result.structuredContent.shareUrl;
   r = await rpc(base, { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'open_secret', arguments: { link } } }, LEGACY);
   assert.equal(r.body.result.structuredContent.secret, 'hunter22', JSON.stringify(r.body));
@@ -550,8 +550,8 @@ test('standalone: create, status and burn over MCP, like the open API', opts, as
   assert.equal(r.body.result.isError, true);
 });
 
-test('ENABLE_SERVER_CREATE_MCP=false, ENABLE_SERVER_OPEN_MCP=false: no create_secret, no open_secret over MCP either', opts, async () => {
-  const base = await vanishly({ ENABLE_SERVER_CREATE_MCP: 'false', ENABLE_SERVER_OPEN_MCP: 'false' });
+test('MCP_SERVER_CREATE_ENABLE=false, MCP_SERVER_OPEN_ENABLE=false: no create_secret, no open_secret over MCP either', opts, async () => {
+  const base = await vanishly({ MCP_SERVER_CREATE_ENABLE: 'false', MCP_SERVER_OPEN_ENABLE: 'false' });
   const names = (await rpc(base, { jsonrpc: '2.0', id: 1, method: 'tools/list' }, LEGACY)).body.result.tools.map((/** @type {any} */ t) => t.name);
   assert.deepEqual(names, ['get_secret_status', 'burn_secret']);
 });
@@ -567,14 +567,14 @@ test('CONFIRM_CHECKBOX over MCP: the rule of the form in the question, the API g
   assert.match(r.body.result.structuredContent.shareUrl, /\/s\/[A-Za-z0-9_-]{22}#/);
 });
 
-test('ENABLE_MCP=false: /mcp is gone, the API stays', opts, async () => {
-  const base = await vanishly({ ENABLE_MCP: 'false' });
+test('MCP_ENABLE=false: /mcp is gone, the API stays', opts, async () => {
+  const base = await vanishly({ MCP_ENABLE: 'false' });
   assert.equal((await rpc(base, { jsonrpc: '2.0', id: 1, method: 'ping' }, LEGACY)).status, 404);
   const res = await fetch(`${base}/api/v1/share`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: 'hunter22' }) });
   assert.equal(res.status, 201);
 });
 
-test('ENABLE_API=false: no MCP either', opts, async () => {
-  const base = await vanishly({ ENABLE_API: 'false' });
+test('API_ENABLE=false: no MCP either', opts, async () => {
+  const base = await vanishly({ API_ENABLE: 'false' });
   assert.equal((await rpc(base, { jsonrpc: '2.0', id: 1, method: 'ping' }, LEGACY)).status, 404);
 });

@@ -14,7 +14,7 @@ export { Directory } from './base.js';
 const BACKENDS = { entra: Entra, keycloak: Keycloak, okta: Okta, auth0: Auth0, google: Google, ping: Ping, jumpcloud: JumpCloud, cognito: Cognito };
 
 /**
- * The backend, or null when there is none (no ENTRA_GRAPH / DIRECTORY_API).
+ * The backend, or null when there is none (no ENTRA_GRAPH_ENABLE / DIRECTORY_ENABLE).
  * @param {import('./base.js').AuthConfig} cfg
  * @param {import('./base.js').Context} ctx
  * @returns {import('./base.js').Directory | null}

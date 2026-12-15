@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { duration } from '../src/app.js';
-import { SETTINGS, loadConfig, parseDuration, parseDurations } from '../src/config.js';
+import { RENAMED, SETTINGS, loadConfig, parseDuration, parseDurations } from '../src/config.js';
 import { makeCertificate } from './oidc-mock.js';
 
 test('TTL_OPTIONS: units, order, duplicates, limits', () => {
@@ -20,7 +20,7 @@ test('durations: one format for every setting (m minutes, mo months, plain numbe
   assert.equal(parseDuration('90'), 90);
   for (const [v, s] of /** @type {[string, number][]} */ ([['30s', 30], ['1m', 60], ['3 min', 180], ['2 hours', 7200], ['7d', 604800], ['2w', 1209600], ['6mo', 15552000], ['1 Year', 31536000]])) assert.equal(parseDuration(v), s, v);
   for (const bad of ['5x', '1.5h', 'ms', '10ms', '-1d', 'never', '']) assert.throws(() => parseDuration(bad), /not a duration/, bad);
-  const c = loadConfig({ RECEIPT_KEEP: '30d', MAX_TTL: '6mo', RATE_LIMIT_WINDOW: '10m' });
+  const c = loadConfig({ RECEIPT_KEEP: '30d', TTL_MAX: '6mo', RATE_LIMIT_WINDOW: '10m' });
   assert.deepEqual([c.receiptKeep, c.maxTtl, c.rateWindow], [2592000, 15552000, 600]);
   assert.equal(loadConfig({ RECEIPT_KEEP: '0' }).receiptKeep, 0, '0: gone with the secret');
   assert.equal(loadConfig({ RECEIPT_KEEP: '604800' }).receiptKeep, 604800, 'seconds still work');
@@ -62,8 +62,8 @@ test('the env files of the Compose examples: the defaults, and only settings of 
   const standalone = envFile('docker-compose/standalone/.env.example');
   // The tar.gz ships .env.example as /etc/vanishly/vanishly.env: it must start as it is.
   assert.doesNotThrow(() => loadConfig(envFile('.env.example')));
-  // DEFAULT_LANG=en is what empty means while LANGUAGES is empty.
-  assert.deepEqual(loadConfig(standalone), loadConfig({ REDIS_URL: 'redis://redis:6379', DEFAULT_LANG: 'en' }));
+  // LANG_DEFAULT=en is what empty means while LANG_AVAILABLE is empty.
+  assert.deepEqual(loadConfig(standalone), loadConfig({ REDIS_URL: 'redis://redis:6379', LANG_DEFAULT: 'en' }));
   // All settings in every .env.example (NAME= or #NAME=): a new, renamed or removed one fails here.
   // KEYCLOAK_PORT is no setting: only Compose reads it, for Keycloak's port.
   // The cognito example also has the standard AWS variables of its directory access.
@@ -114,14 +114,14 @@ function googleKey() {
   return file;
 }
 
-test('MY_SECRETS: on by default with sign-in and the audit stream in Redis; asked for without it, an error', () => {
+test('MY_SECRETS_ENABLE: on by default with sign-in and the audit stream in Redis; asked for without it, an error', () => {
   const kc = envFile('docker-compose/keycloak/.env.example');
   assert.equal(loadConfig(kc).auth?.mySecrets, false, 'no audit stream: off');
-  const redis = { ...kc, AUDIT_LOG: 'true', AUDIT_LOG_REDIS: 'true' };
+  const redis = { ...kc, AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_REDIS_ENABLE: 'true' };
   assert.equal(loadConfig(redis).auth?.mySecrets, true);
-  assert.equal(loadConfig({ ...redis, MY_SECRETS: 'false' }).auth?.mySecrets, false);
-  assert.throws(() => loadConfig({ ...kc, MY_SECRETS: 'true' }), /MY_SECRETS needs AUDIT_LOG=true with AUDIT_LOG_REDIS=true/);
-  assert.throws(() => loadConfig({ MY_SECRETS: 'true' }), /MY_SECRETS/, 'needs sign-in');
+  assert.equal(loadConfig({ ...redis, MY_SECRETS_ENABLE: 'false' }).auth?.mySecrets, false);
+  assert.throws(() => loadConfig({ ...kc, MY_SECRETS_ENABLE: 'true' }), /MY_SECRETS_ENABLE needs AUDIT_LOG_ENABLE=true with AUDIT_LOG_REDIS_ENABLE=true/);
+  assert.throws(() => loadConfig({ MY_SECRETS_ENABLE: 'true' }), /MY_SECRETS_ENABLE/, 'needs sign-in');
 });
 
 test('dropdown defaults follow TTL_OPTIONS', () => {
@@ -129,10 +129,10 @@ test('dropdown defaults follow TTL_OPTIONS', () => {
   assert.deepEqual(c.ttlOptions, [3600, 43200, 259200]);
   assert.equal(c.maxTtl, 259200);
   assert.equal(c.defaultTtl, 43200); // closest to one day
-  c = loadConfig({ TTL_OPTIONS: '1h,1d,7d', DEFAULT_TTL: '1h' });
+  c = loadConfig({ TTL_OPTIONS: '1h,1d,7d', TTL_DEFAULT: '1h' });
   assert.equal(c.defaultTtl, 3600);
-  assert.throws(() => loadConfig({ TTL_OPTIONS: '1h,1d', DEFAULT_TTL: '2h' }), /one of TTL_OPTIONS/);
-  assert.throws(() => loadConfig({ TTL_OPTIONS: '30d', MAX_TTL: '604800' }), /above MAX_TTL/);
+  assert.throws(() => loadConfig({ TTL_OPTIONS: '1h,1d', TTL_DEFAULT: '2h' }), /one of TTL_OPTIONS/);
+  assert.throws(() => loadConfig({ TTL_OPTIONS: '30d', TTL_MAX: '604800' }), /above TTL_MAX/);
   c = loadConfig({});
   assert.deepEqual(c.ttlOptions, [300, 3600, 86400, 259200, 604800]);
   assert.equal(c.defaultTtl, 86400);
@@ -143,7 +143,7 @@ test('confirmation text per language', () => {
   const c = loadConfig({ CONFIRM_CHECKBOX: 'true', CONFIRM_TEXT: 'Same', CONFIRM_TEXT_DE: 'Deutsch' });
   assert.equal(c.confirmCheckbox, true);
   assert.deepEqual(c.confirmText, { any: 'Same', de: 'Deutsch' });
-  // Any language code, also one only in TRANSLATIONS_DIR; no "did you mean" for it.
+  // Any language code, also one only in LANG_TRANSLATIONS_DIR; no "did you mean" for it.
   assert.deepEqual(loadConfig({ CONFIRM_TEXT_PL: 'Polski', CONFIRM_TEXT_SV: 'Svenska', CONFIRM_TEXT_FR: '' }).confirmText, { any: '', pl: 'Polski', sv: 'Svenska' });
 });
 
@@ -168,36 +168,36 @@ test('passphrase complexity', async () => {
   assert.deepEqual(missingClasses('ABC def', all), ['digit', 'symbol']); // a space is no symbol
 });
 
-test('languages: LANGUAGES and DEFAULT_LANG are checked for form here, for existence in theme.js', () => {
+test('languages: LANG_AVAILABLE and LANG_DEFAULT are checked for form here, for existence in theme.js', () => {
   const none = loadConfig({});
   assert.deepEqual([none.languages, none.defaultLang], [null, '']);
-  assert.deepEqual(loadConfig({ LANGUAGES: 'de, en' }).languages, ['de', 'en']);
-  assert.equal(loadConfig({ LANGUAGES: 'en,de', DEFAULT_LANG: 'de' }).defaultLang, 'de');
-  assert.throws(() => loadConfig({ LANGUAGES: 'en', DEFAULT_LANG: 'de' }), /DEFAULT_LANG=de is not one of LANGUAGES/);
+  assert.deepEqual(loadConfig({ LANG_AVAILABLE: 'de, en' }).languages, ['de', 'en']);
+  assert.equal(loadConfig({ LANG_AVAILABLE: 'en,de', LANG_DEFAULT: 'de' }).defaultLang, 'de');
+  assert.throws(() => loadConfig({ LANG_AVAILABLE: 'en', LANG_DEFAULT: 'de' }), /LANG_DEFAULT=de is not one of LANG_AVAILABLE/);
 });
 
 test('feature switches', () => {
   const sw = loadConfig({}).features;
   assert.deepEqual([sw.secretMetaApi, sw.configApi, sw.meApi], [true, true, true]);
-  const offs = loadConfig({ ENABLE_SECRET_META_API: 'false', ENABLE_CONFIG_API: 'no', ENABLE_ME_API: '0' }).features;
+  const offs = loadConfig({ API_SECRET_META_ENABLE: 'false', API_CONFIG_ENABLE: 'no', API_ME_ENABLE: '0' }).features;
   assert.deepEqual([offs.secretMetaApi, offs.configApi, offs.meApi], [false, false, false]);
-  assert.throws(() => loadConfig({ ENABLE_ME_API: 'maybe' }), /ENABLE_ME_API/);
+  assert.throws(() => loadConfig({ API_ME_ENABLE: 'maybe' }), /API_ME_ENABLE/);
   assert.deepEqual([loadConfig({}).passphraseRule, loadConfig({}).requirePassphrase], ['off', false]);
-  assert.deepEqual([loadConfig({ REQUIRE_PASSPHRASE: 'true' }).passphraseRule, loadConfig({ REQUIRE_PASSPHRASE: 'true' }).requirePassphrase], ['always', true]);
-  const ur = loadConfig({ REQUIRE_PASSPHRASE: 'Unless-Recipients' });
+  assert.deepEqual([loadConfig({ PASSPHRASE_REQUIRED: 'true' }).passphraseRule, loadConfig({ PASSPHRASE_REQUIRED: 'true' }).requirePassphrase], ['always', true]);
+  const ur = loadConfig({ PASSPHRASE_REQUIRED: 'Unless-Recipients' });
   assert.deepEqual([ur.passphraseRule, ur.requirePassphrase], ['unless-recipients', false]);
-  assert.throws(() => loadConfig({ REQUIRE_PASSPHRASE: 'unless-recipients', ENABLE_PASSPHRASE: 'false' }), /REQUIRE_PASSPHRASE=unless-recipients needs ENABLE_PASSPHRASE=true/);
-  assert.throws(() => loadConfig({ REQUIRE_PASSPHRASE: 'sometimes' }), /REQUIRE_PASSPHRASE/);
+  assert.throws(() => loadConfig({ PASSPHRASE_REQUIRED: 'unless-recipients', PASSPHRASE_ENABLE: 'false' }), /PASSPHRASE_REQUIRED=unless-recipients needs PASSPHRASE_ENABLE=true/);
+  assert.throws(() => loadConfig({ PASSPHRASE_REQUIRED: 'sometimes' }), /PASSPHRASE_REQUIRED/);
   assert.equal(loadConfig({}).features.passphrase, true);
-  assert.equal(loadConfig({ ENABLE_PASSPHRASE: 'off' }).features.passphrase, false);
-  assert.throws(() => loadConfig({ ENABLE_VIEWS: 'maybe' }), /invalid switch/);
+  assert.equal(loadConfig({ PASSPHRASE_ENABLE: 'off' }).features.passphrase, false);
+  assert.throws(() => loadConfig({ VIEWS_ENABLE: 'maybe' }), /invalid switch/);
   assert.equal(loadConfig({}).features.githubLink, true);
-  assert.equal(loadConfig({ ENABLE_GITHUB_LINK: 'false' }).features.githubLink, false);
-  assert.throws(() => loadConfig({ ENABLE_GITHUB_LINK: 'maybe' }), /invalid switch/);
-  // "Generate specific password" has its own switch, independent of ENABLE_GENERATOR.
+  assert.equal(loadConfig({ GITHUB_LINK_ENABLE: 'false' }).features.githubLink, false);
+  assert.throws(() => loadConfig({ GITHUB_LINK_ENABLE: 'maybe' }), /invalid switch/);
+  // "Generate specific password" has its own switch, independent of GENERATOR_ENABLE.
   assert.equal(loadConfig({}).features.generatorExtended, true);
-  assert.deepEqual([loadConfig({ ENABLE_GENERATOR: 'false' }).features.generatorExtended, loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }).features.generator], [true, true]);
-  assert.equal(loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }).features.generatorExtended, false);
+  assert.deepEqual([loadConfig({ GENERATOR_ENABLE: 'false' }).features.generatorExtended, loadConfig({ GENERATOR_EXTENDED_ENABLE: 'false' }).features.generator], [true, true]);
+  assert.equal(loadConfig({ GENERATOR_EXTENDED_ENABLE: 'false' }).features.generatorExtended, false);
   // GENERATOR_EXTENDED_*: starting values of the dialog; unset they follow the "Generate" button.
   assert.deepEqual(loadConfig({ GENERATOR_LENGTH: '12', GENERATOR_COMPLEXITY: 'lower,digit' }).generatorExtended, {
     length: 12, count: 1, classes: ['lower', 'digit'], pronounceable: false, noAmbiguous: true, noVowels: false, exclude: '',
@@ -215,47 +215,56 @@ test('feature switches', () => {
   // Starting values that cannot make a password stop the start.
   assert.throws(() => loadConfig({ GENERATOR_EXTENDED_LENGTH: '2' }), /GENERATOR_EXTENDED_\*: these starting values cannot make a password/);
   assert.throws(() => loadConfig({ GENERATOR_EXTENDED_COMPLEXITY: 'lower', GENERATOR_EXTENDED_EXCLUDE: 'abcdefghijklmnopqrstuvwxyz' }), /cannot make a password/);
-  assert.throws(() => loadConfig({ ENABLE_PASSPHRASE: 'false', REQUIRE_PASSPHRASE: 'true' }), /REQUIRE_PASSPHRASE/);
-  const c = loadConfig({ ENABLE_API: 'false' });
+  assert.throws(() => loadConfig({ PASSPHRASE_ENABLE: 'false', PASSPHRASE_REQUIRED: 'true' }), /PASSPHRASE_REQUIRED/);
+  const c = loadConfig({ API_ENABLE: 'false' });
   assert.deepEqual([c.api, c.apiDocs, c.features.shareApi, c.features.apiLink], [false, false, false, false]);
-  // ENABLE_MCP: on by default with the API (creating and opening over it need ENABLE_SERVER_CREATE_MCP / ENABLE_SERVER_OPEN_MCP).
+  // MCP_ENABLE: on by default with the API (creating and opening over it need MCP_SERVER_CREATE_ENABLE / MCP_SERVER_OPEN_ENABLE).
   assert.equal(loadConfig({}).mcp, true);
-  assert.equal(loadConfig({ ENABLE_MCP: 'true' }).mcp, true);
+  assert.equal(loadConfig({ MCP_ENABLE: 'true' }).mcp, true);
   assert.equal(c.mcp, false);
   // The endpoints where the server sees a secret are off by default, the downloads on.
   assert.deepEqual([sw.shareApi, sw.openApi, sw.shareMcp, sw.openMcp, sw.downloads], [false, false, false, false, true]);
   // API and MCP each have their own switch.
-  const api = loadConfig({ ENABLE_SERVER_CREATE_API: 'true', ENABLE_SERVER_OPEN_API: 'true' }).features;
+  const api = loadConfig({ API_SERVER_CREATE_ENABLE: 'true', API_SERVER_OPEN_ENABLE: 'true' }).features;
   assert.deepEqual([api.shareApi, api.openApi, api.shareMcp, api.openMcp], [true, true, false, false]);
-  const mcp = loadConfig({ ENABLE_SERVER_CREATE_MCP: 'true', ENABLE_SERVER_OPEN_MCP: 'true' }).features;
+  const mcp = loadConfig({ MCP_SERVER_CREATE_ENABLE: 'true', MCP_SERVER_OPEN_ENABLE: 'true' }).features;
   assert.deepEqual([mcp.shareApi, mcp.openApi, mcp.shareMcp, mcp.openMcp], [false, false, true, true]);
   // Without the MCP server its switches are off.
-  assert.equal(loadConfig({ ENABLE_MCP: 'false', ENABLE_SERVER_CREATE_MCP: 'true' }).features.shareMcp, false);
+  assert.equal(loadConfig({ MCP_ENABLE: 'false', MCP_SERVER_CREATE_ENABLE: 'true' }).features.shareMcp, false);
   // The old names stop the start with the new one.
-  assert.throws(() => loadConfig({ ENABLE_SHARE_API: 'true' }), /ENABLE_SHARE_API is now called ENABLE_SERVER_CREATE_API/);
-  assert.throws(() => loadConfig({ ENABLE_OPEN_API: 'false' }), /ENABLE_OPEN_API is now called ENABLE_SERVER_OPEN_API/);
-  assert.throws(() => loadConfig({ API_DOCS: 'false' }), /API_DOCS is now called ENABLE_API_DOCS/);
+  assert.throws(() => loadConfig({ ENABLE_SHARE_API: 'true' }), /ENABLE_SHARE_API is now called API_SERVER_CREATE_ENABLE/);
+  assert.throws(() => loadConfig({ ENABLE_OPEN_API: 'false' }), /ENABLE_OPEN_API is now called API_SERVER_OPEN_ENABLE/);
+  assert.throws(() => loadConfig({ API_DOCS: 'false' }), /API_DOCS is now called API_DOCS_ENABLE/);
+  // 5.0: every old name stops the start with its new one, before the "did you mean" check.
+  assert.throws(() => loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }), /ENABLE_GENERATOR_EXTENDED is now called GENERATOR_EXTENDED_ENABLE/);
+  assert.throws(() => loadConfig({ RECIPIENTS: 'off' }), /RECIPIENTS is now called RECIPIENTS_MODE/);
+  assert.equal(Object.keys(RENAMED).length, 69, '66 renames of 5.0 and the 3 older ones');
+  for (const [old, now] of Object.entries(RENAMED)) {
+    assert.ok(SETTINGS.includes(now), `${now} is a setting`);
+    assert.ok(!SETTINGS.includes(old), `${old} is no setting any more`);
+    assert.throws(() => loadConfig({ [old]: '' }), new RegExp(`^Error: ${old} is now called ${now}$`));
+  }
   // CLIENT_MIN_VERSION / CLIENT_RECOMMENDED_VERSION: x.y.z, empty = no rule, recommended not below min.
   assert.deepEqual(loadConfig({}).clientVersions, { min: '', recommended: '' });
   assert.deepEqual(loadConfig({ CLIENT_MIN_VERSION: '3.1.0', CLIENT_RECOMMENDED_VERSION: '3.10.0' }).clientVersions, { min: '3.1.0', recommended: '3.10.0' });
   assert.throws(() => loadConfig({ CLIENT_MIN_VERSION: '3.1' }), /CLIENT_MIN_VERSION: a version like/);
   assert.throws(() => loadConfig({ CLIENT_RECOMMENDED_VERSION: 'latest' }), /CLIENT_RECOMMENDED_VERSION/);
   assert.throws(() => loadConfig({ CLIENT_MIN_VERSION: '3.2.0', CLIENT_RECOMMENDED_VERSION: '3.1.9' }), /below CLIENT_MIN_VERSION/);
-  assert.deepEqual([loadConfig({ ENABLE_MCP: 'false' }).mcp, loadConfig({ ENABLE_MCP: 'false' }).api], [false, true]);
-  assert.throws(() => loadConfig({ ENABLE_API: 'false', ENABLE_MCP: 'true' }), /ENABLE_MCP=true needs ENABLE_API=true/);
+  assert.deepEqual([loadConfig({ MCP_ENABLE: 'false' }).mcp, loadConfig({ MCP_ENABLE: 'false' }).api], [false, true]);
+  assert.throws(() => loadConfig({ API_ENABLE: 'false', MCP_ENABLE: 'true' }), /MCP_ENABLE=true needs API_ENABLE=true/);
 });
 
 test('every wrong setting stops the start', () => {
   /** @type {[string, string, RegExp][]} */
   const cases = [
     ['PORT', 'abc', /PORT/],
-    ['HSTS', 'maybe', /HSTS/],
-    ['REQUIRE_PASSPHRASE', 'ja', /REQUIRE_PASSPHRASE/],
-    ['ACCESS_LOG', '2', /ACCESS_LOG/],
-    ['DEFAULT_LANG', 'german', /DEFAULT_LANG/],
-    ['LANGUAGES', 'english', /LANGUAGES/],
-    ['LANGUAGES', 'en,en', /LANGUAGES/],
-    ['LANGUAGES', ',', /LANGUAGES/],
+    ['HSTS_ENABLE', 'maybe', /HSTS_ENABLE/],
+    ['PASSPHRASE_REQUIRED', 'ja', /PASSPHRASE_REQUIRED/],
+    ['ACCESS_LOG_ENABLE', '2', /ACCESS_LOG_ENABLE/],
+    ['LANG_DEFAULT', 'german', /LANG_DEFAULT/],
+    ['LANG_AVAILABLE', 'english', /LANG_AVAILABLE/],
+    ['LANG_AVAILABLE', 'en,en', /LANG_AVAILABLE/],
+    ['LANG_AVAILABLE', ',', /LANG_AVAILABLE/],
     ['REDIS_URL', 'localhost:6379', /REDIS_URL/],
     ['TRUST_PROXY', 'my proxy', /TRUST_PROXY/],
     ['CREATE_ALLOWED_IPS', '10.0.0.0/33', /CREATE_ALLOWED_IPS/],
@@ -265,34 +274,34 @@ test('every wrong setting stops the start', () => {
     ['ADMIN_ALLOWED_IPS', '2001:db8::/129', /ADMIN_ALLOWED_IPS/],
     ['ADMIN_DENIED_IPS', 'any', /ADMIN_DENIED_IPS/],
     ['TEMPLATE', 'Bad Name', /TEMPLATE/],
-    ['TEMPLATES_DIR', 'relative/dir', /TEMPLATES_DIR/],
-    ['DEFAULT_TTL', '30d', /DEFAULT_TTL/],
-    ['MIN_SECRET_CHARS', '20000', /MIN_SECRET_CHARS/],
+    ['TEMPLATE_DIR', 'relative/dir', /TEMPLATE_DIR/],
+    ['TTL_DEFAULT', '30d', /TTL_DEFAULT/],
+    ['SECRET_MIN_CHARS', '20000', /SECRET_MIN_CHARS/],
     ['GENERATOR_LENGTH', '4', /GENERATOR_LENGTH/],
     ['GENERATOR_COMPLEXITY', 'emoji', /GENERATOR_COMPLEXITY/],
-    ['ENABLE_VEIWS', 'false', /did you mean ENABLE_VIEWS/],
+    ['VEIWS_ENABLE', 'false', /did you mean VIEWS_ENABLE/],
     ['RATE_LIMIT_CREAT', '5', /did you mean RATE_LIMIT_CREATE/],
   ];
   for (const [name, value, msg] of cases) {
     assert.throws(() => loadConfig({ [name]: value }), msg, `${name}=${value}`);
   }
-  assert.throws(() => loadConfig({ ENABLE_PASSPHRASE: 'false', MIN_PASSPHRASE_LENGTH: '8' }), /ENABLE_PASSPHRASE/);
+  assert.throws(() => loadConfig({ PASSPHRASE_ENABLE: 'false', PASSPHRASE_MIN_LENGTH: '8' }), /PASSPHRASE_ENABLE/);
   // empty values (as in docker-compose/standalone/.env.example) mean the default; other variables are left alone
-  const c = loadConfig({ PORT: '', HSTS: '', TTL_OPTIONS: '', PASSPHRASE_COMPLEXITY: '', PATH: '/bin', HOSTNAME: 'x', NODE_VERSION: '24' });
+  const c = loadConfig({ PORT: '', HSTS_ENABLE: '', TTL_OPTIONS: '', PASSPHRASE_COMPLEXITY: '', PATH: '/bin', HOSTNAME: 'x', NODE_VERSION: '24' });
   assert.equal(c.port, 3000);
   assert.deepEqual(c.generatorClasses, ['upper', 'lower', 'digit', 'symbol']);
   assert.equal(c.generatorLength, 20);
 });
 
-test('DEFAULT_MODE', () => {
+test('THEME_DEFAULT_MODE', () => {
   assert.equal(loadConfig({}).defaultMode, '');
-  assert.equal(loadConfig({ DEFAULT_MODE: 'dark' }).defaultMode, 'dark');
-  assert.throws(() => loadConfig({ DEFAULT_MODE: 'sepia' }), /DEFAULT_MODE/);
+  assert.equal(loadConfig({ THEME_DEFAULT_MODE: 'dark' }).defaultMode, 'dark');
+  assert.throws(() => loadConfig({ THEME_DEFAULT_MODE: 'sepia' }), /THEME_DEFAULT_MODE/);
 });
 
 test('sign-in settings: off by default, checked when on', () => {
   assert.equal(loadConfig({}).auth, null);
-  assert.throws(() => loadConfig({ RECIPIENTS: 'required' }), /RECIPIENTS needs AUTH_PROVIDER/);
+  assert.throws(() => loadConfig({ RECIPIENTS_MODE: 'required' }), /RECIPIENTS_MODE needs AUTH_PROVIDER/);
   const entra = {
     AUTH_PROVIDER: 'entra',
     BASE_URL: 'https://ots.example.com',
@@ -309,17 +318,17 @@ test('sign-in settings: off by default, checked when on', () => {
   assert.deepEqual(a.showViewer, { name: true, email: true }); // default: name and address for the creator
   assert.deepEqual(loadConfig({ ...entra, RECEIPT_SHOW_VIEWER: 'name' }).auth?.showViewer, { name: true, email: false });
   assert.equal(loadConfig({ ...entra, RECEIPT_SHOW_VIEWER: 'false' }).auth?.showViewer, null);
-  assert.equal(loadConfig({ ...entra, ENABLE_RECEIPTS: 'false' }).auth?.showViewer, null); // the default follows the receipts
+  assert.equal(loadConfig({ ...entra, RECEIPT_ENABLE: 'false' }).auth?.showViewer, null); // the default follows the receipts
   assert.throws(() => loadConfig({ ...entra, RECEIPT_SHOW_VIEWER: 'ip' }), /RECEIPT_SHOW_VIEWER: "ip" is not one of name, email/);
   assert.throws(() => loadConfig({ ...entra, BASE_URL: '' }), /BASE_URL is required/);
   assert.throws(() => loadConfig({ ...entra, ENTRA_TENANT_ID: 'contoso' }), /ENTRA_TENANT_ID/);
   assert.throws(() => loadConfig({ ...entra, AUTH_SECRET: 'short' }), /at least 32/);
   assert.throws(() => loadConfig({ ...entra, ENTRA_AUTHORITY: 'http://login.example.com' }), /https/);
-  assert.throws(() => loadConfig({ ...entra, RECIPIENT_GROUPS: '*' }), /ENTRA_GRAPH=true/);
-  assert.throws(() => loadConfig({ ...entra, RECIPIENT_GROUPS: 'IT=it' }), /GUID/);
+  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_GROUPS: '*' }), /ENTRA_GRAPH_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_GROUPS: 'IT=it' }), /GUID/);
   assert.throws(() => loadConfig({ ...entra, OIDC_ISSUER: 'https://x.example.com' }), /does not apply/);
   assert.throws(() => loadConfig({ ...entra, AUTH_CREATE: 'nobody' }), /AUTH_CREATE/);
-  assert.throws(() => loadConfig({ ...entra, RECIPIENT_DOMAINS: 'not a domain' }), /RECIPIENT_DOMAINS/);
+  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_DOMAINS: 'not a domain' }), /RECIPIENTS_DOMAINS/);
   assert.throws(() => loadConfig({ ...entra, ENTRA_CLIENT_SECRET_FILE: '/nope' }), /both set/);
   assert.throws(() => loadConfig({ ...entra, ENTRA_CLIENT_SECRET: '', ENTRA_CLIENT_SECRET_FILE: '/nonexistent/x' }), /cannot read/);
   // A certificate instead of the client secret.
@@ -338,15 +347,15 @@ test('sign-in settings: off by default, checked when on', () => {
   assert.throws(() => loadConfig({ ...withCert, ENTRA_CLIENT_KEY_FILE: makeCertificate().key }), /does not belong/);
   const ec = makeCertificate(['ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1']);
   assert.throws(() => loadConfig({ ...withCert, ENTRA_CLIENT_CERTIFICATE_FILE: ec.cert, ENTRA_CLIENT_KEY_FILE: ec.key }), /RSA key/);
-  const g = loadConfig({ ...entra, ENTRA_GRAPH: 'true', RECIPIENT_GROUPS: 'IT Admins=0F0F0F0F-1111-2222-3333-444444444444' }).auth;
+  const g = loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_GROUPS: 'IT Admins=0F0F0F0F-1111-2222-3333-444444444444' }).auth;
   assert.deepEqual(g?.groups.list, [{ name: 'IT Admins', id: '0f0f0f0f-1111-2222-3333-444444444444' }]);
-  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH: 'true', RECIPIENTS: 'off', RECIPIENT_GROUPS: '*' }), /RECIPIENT_GROUPS needs/);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_MODE: 'off', RECIPIENTS_GROUPS: '*' }), /RECIPIENTS_GROUPS needs/);
   const ug = '0F0F0F0F-1111-2222-3333-444444444444';
-  assert.equal(loadConfig({ ...entra, ENTRA_GRAPH: 'true', RECIPIENT_USER_GROUP: ug }).auth?.userGroup, ug.toLowerCase());
+  assert.equal(loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUP: ug }).auth?.userGroup, ug.toLowerCase());
   assert.equal(loadConfig(entra).auth?.userGroup, '');
-  assert.throws(() => loadConfig({ ...entra, RECIPIENT_USER_GROUP: ug }), /ENTRA_GRAPH=true/);
-  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH: 'true', RECIPIENT_USER_GROUP: 'IT Admins' }), /GUID/);
-  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH: 'true', RECIPIENTS: 'off', RECIPIENT_USER_GROUP: ug }), /RECIPIENTS=optional/);
+  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_USER_GROUP: ug }), /ENTRA_GRAPH_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUP: 'IT Admins' }), /GUID/);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_MODE: 'off', RECIPIENTS_USER_GROUP: ug }), /RECIPIENTS_MODE=optional/);
   const o = loadConfig({
     AUTH_PROVIDER: 'oidc',
     BASE_URL: 'http://localhost:3000',
@@ -354,11 +363,11 @@ test('sign-in settings: off by default, checked when on', () => {
     OIDC_CLIENT_ID: 'vanishly',
     OIDC_CLIENT_SECRET: 'change-me',
     AUTH_SECRET: 'y'.repeat(32),
-    RECIPIENT_GROUPS: 'Ops=ops',
+    RECIPIENTS_GROUPS: 'Ops=ops',
   }).auth;
   assert.equal(o?.issuer, 'http://localhost:8080/default');
-  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'oidc', BASE_URL: 'https://a.example.com', OIDC_ISSUER: 'https://x.example.com', OIDC_CLIENT_ID: 'v', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), ENTRA_GRAPH: 'true' }), /does not apply/);
-  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'oidc', BASE_URL: 'https://a.example.com', OIDC_ISSUER: 'https://x.example.com', OIDC_CLIENT_ID: 'v', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), RECIPIENT_USER_GROUP: 'ops' }), /needs a provider with a directory/);
+  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'oidc', BASE_URL: 'https://a.example.com', OIDC_ISSUER: 'https://x.example.com', OIDC_CLIENT_ID: 'v', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), ENTRA_GRAPH_ENABLE: 'true' }), /does not apply/);
+  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'oidc', BASE_URL: 'https://a.example.com', OIDC_ISSUER: 'https://x.example.com', OIDC_CLIENT_ID: 'v', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), RECIPIENTS_USER_GROUP: 'ops' }), /needs a provider with a directory/);
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'onelogin' }), /none, entra, oidc, keycloak/);
 });
 
@@ -370,40 +379,40 @@ test('sign-in presets: issuer forms, groups claim, directory credentials', () =>
       loadConfig({ AUTH_PROVIDER: provider, BASE_URL: 'https://ots.example.com', OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: 'change-me', AUTH_SECRET: 'z'.repeat(32), ...more }).auth
     );
   // Keycloak: groups claim, directory with the sign-in client, group path or id.
-  const kc = cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_API: 'true', RECIPIENT_USER_GROUP: '/staff', RECIPIENT_GROUPS: '*' });
+  const kc = cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUP: '/staff', RECIPIENTS_GROUPS: '*' });
   assert.equal(kc.groupsClaim, 'groups');
   assert.equal(kc.userGroup, '/staff');
   assert.equal(kc.directory?.clientId, '');
   assert.throws(() => cfg('keycloak', 'https://sso.example.com/auth'), /issuer of keycloak/);
-  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { RECIPIENT_USER_GROUP: '/staff' }), /DIRECTORY_API=true/);
-  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_API: 'true', RECIPIENT_USER_GROUP: 'staff' }), /path of a group/);
-  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_API: 'true', DIRECTORY_CLIENT_ID: 'search' }), /go together/);
-  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_URL: 'https://x.example.com' }), /needs DIRECTORY_API=true/);
-  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_API: 'true', DIRECTORY_API_TOKEN: 'change-me-token' }), /does not apply/);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { RECIPIENTS_USER_GROUP: '/staff' }), /DIRECTORY_ENABLE=true/);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUP: 'staff' }), /path of a group/);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', DIRECTORY_CLIENT_ID: 'search' }), /go together/);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_URL: 'https://x.example.com' }), /needs DIRECTORY_ENABLE=true/);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', DIRECTORY_API_TOKEN: 'change-me-token' }), /does not apply/);
   // Okta: API token; group names with spaces.
-  const okta = cfg('okta', 'https://example.okta.com/oauth2/default', { DIRECTORY_API: 'true', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENT_GROUPS: 'IT=IT Admins' });
+  const okta = cfg('okta', 'https://example.okta.com/oauth2/default', { DIRECTORY_ENABLE: 'true', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_GROUPS: 'IT=IT Admins' });
   assert.deepEqual(okta.groups.list, [{ name: 'IT', id: 'IT Admins' }]);
-  assert.throws(() => cfg('okta', 'https://example.okta.com', { DIRECTORY_API: 'true' }), /DIRECTORY_API_TOKEN/);
+  assert.throws(() => cfg('okta', 'https://example.okta.com', { DIRECTORY_ENABLE: 'true' }), /DIRECTORY_API_TOKEN/);
   // Auth0 and JumpCloud keep the trailing slash of their issuer; Auth0 has no groups claim by default.
   assert.equal(cfg('auth0', 'https://example.eu.auth0.com/').issuer, 'https://example.eu.auth0.com/');
   assert.equal(cfg('jumpcloud', 'https://oauth.id.jumpcloud.com').issuer, 'https://oauth.id.jumpcloud.com/');
-  assert.throws(() => cfg('auth0', 'https://example.eu.auth0.com/', { RECIPIENT_GROUPS: 'Ops=ops' }), /OIDC_GROUPS_CLAIM/);
-  assert.equal(cfg('auth0', 'https://example.eu.auth0.com/', { RECIPIENT_GROUPS: 'Ops=ops', OIDC_GROUPS_CLAIM: 'https://ots.example.com/groups' }).groupsClaim, 'https://ots.example.com/groups');
-  assert.throws(() => cfg('auth0', 'https://example.eu.auth0.com/', { DIRECTORY_API: 'true', RECIPIENT_GROUPS: '*' }), /not available with AUTH_PROVIDER=auth0/);
+  assert.throws(() => cfg('auth0', 'https://example.eu.auth0.com/', { RECIPIENTS_GROUPS: 'Ops=ops' }), /OIDC_GROUPS_CLAIM/);
+  assert.equal(cfg('auth0', 'https://example.eu.auth0.com/', { RECIPIENTS_GROUPS: 'Ops=ops', OIDC_GROUPS_CLAIM: 'https://ots.example.com/groups' }).groupsClaim, 'https://ots.example.com/groups');
+  assert.throws(() => cfg('auth0', 'https://example.eu.auth0.com/', { DIRECTORY_ENABLE: 'true', RECIPIENTS_GROUPS: '*' }), /not available with AUTH_PROVIDER=auth0/);
   // Google: the Workspace domain is required; groups only through the directory.
   assert.throws(() => cfg('google', 'https://accounts.google.com'), /AUTH_ALLOWED_DOMAINS is required/);
   const gOk = { AUTH_ALLOWED_DOMAINS: 'example.com' };
   assert.equal(cfg('google', 'https://accounts.google.com', gOk).groupsClaim, '');
-  assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, RECIPIENT_GROUPS: 'Ops=ops@example.com' }), /Google puts no groups/);
-  assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_API: 'true' }), /DIRECTORY_GOOGLE_CREDENTIALS_FILE/);
+  assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, RECIPIENTS_GROUPS: 'Ops=ops@example.com' }), /Google puts no groups/);
+  assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_ENABLE: 'true' }), /DIRECTORY_GOOGLE_CREDENTIALS_FILE/);
   const key = join(dir, 'sa.json');
   writeFileSync(key, JSON.stringify({ type: 'service_account', client_email: 'vanishly@example.iam.gserviceaccount.com', private_key: 'change-me', private_key_id: 'k1' }));
-  const goo = cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_API: 'true', DIRECTORY_GOOGLE_CREDENTIALS_FILE: key, DIRECTORY_GOOGLE_ADMIN: 'Admin@Example.com', RECIPIENT_GROUPS: 'Ops=Ops@Example.com', RECIPIENT_USER_GROUP: 'Staff@Example.com' });
+  const goo = cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_ENABLE: 'true', DIRECTORY_GOOGLE_CREDENTIALS_FILE: key, DIRECTORY_GOOGLE_ADMIN: 'Admin@Example.com', RECIPIENTS_GROUPS: 'Ops=Ops@Example.com', RECIPIENTS_USER_GROUP: 'Staff@Example.com' });
   assert.deepEqual(goo.groups.list, [{ name: 'Ops', id: 'ops@example.com' }]);
   assert.equal(goo.userGroup, 'staff@example.com');
   assert.equal(goo.directory?.google?.admin, 'admin@example.com');
   writeFileSync(join(dir, 'bad.json'), '{"type":"authorized_user"}');
-  assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_API: 'true', DIRECTORY_GOOGLE_CREDENTIALS_FILE: join(dir, 'bad.json'), DIRECTORY_GOOGLE_ADMIN: 'a@example.com' }), /service account/);
+  assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_ENABLE: 'true', DIRECTORY_GOOGLE_CREDENTIALS_FILE: join(dir, 'bad.json'), DIRECTORY_GOOGLE_ADMIN: 'a@example.com' }), /service account/);
   assert.throws(() => cfg('google', 'https://evil.example.com', gOk), /issuer of google/);
   // Ping: environment id in the issuer.
   assert.throws(() => cfg('ping', 'https://auth.pingone.eu/as'), /issuer of ping/);
@@ -411,14 +420,14 @@ test('sign-in presets: issuer forms, groups claim, directory credentials', () =>
   // Cognito: cognito:groups; AWS credentials from the usual variables.
   const iss = 'https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_AbC123';
   assert.equal(cfg('cognito', iss).groupsClaim, 'cognito:groups');
-  assert.throws(() => cfg('cognito', iss, { DIRECTORY_API: 'true' }), /AWS credentials/);
-  const cog = cfg('cognito', iss, { DIRECTORY_API: 'true', AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE', AWS_SECRET_ACCESS_KEY: 'change-me' });
+  assert.throws(() => cfg('cognito', iss, { DIRECTORY_ENABLE: 'true' }), /AWS credentials/);
+  const cog = cfg('cognito', iss, { DIRECTORY_ENABLE: 'true', AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE', AWS_SECRET_ACCESS_KEY: 'change-me' });
   assert.deepEqual([cog.directory?.aws?.region, cog.directory?.aws?.pool], ['eu-central-1', 'eu-central-1_AbC123']);
-  // Generic OIDC has no directory; Entra keeps ENTRA_GRAPH.
-  assert.throws(() => cfg('oidc', 'https://x.example.com', { DIRECTORY_API: 'true' }), /not oidc/);
+  // Generic OIDC has no directory; Entra keeps ENTRA_GRAPH_ENABLE.
+  assert.throws(() => cfg('oidc', 'https://x.example.com', { DIRECTORY_ENABLE: 'true' }), /not oidc/);
   assert.throws(
-    () => loadConfig({ AUTH_PROVIDER: 'entra', BASE_URL: 'https://a.example.com', ENTRA_TENANT_ID: '11111111-2222-3333-4444-555555555555', ENTRA_CLIENT_ID: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', ENTRA_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), DIRECTORY_API: 'true' }),
-    /uses ENTRA_GRAPH/,
+    () => loadConfig({ AUTH_PROVIDER: 'entra', BASE_URL: 'https://a.example.com', ENTRA_TENANT_ID: '11111111-2222-3333-4444-555555555555', ENTRA_CLIENT_ID: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', ENTRA_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), DIRECTORY_ENABLE: 'true' }),
+    /uses ENTRA_GRAPH_ENABLE/,
   );
   assert.throws(() => cfg('okta', 'https://example.okta.com', { AUTH_ALLOWED_DOMAINS: 'not a domain' }), /AUTH_ALLOWED_DOMAINS/);
 });
@@ -469,12 +478,12 @@ test('AUTH_PROVIDER=local: a valid setup, the first admin, password rules', () =
   assert.throws(() => loadConfig({ ...LOCAL, AUTH_SECRET: '' }), /AUTH_SECRET: at least 32/);
   assert.throws(() => loadConfig({ ...LOCAL, BASE_URL: '' }), /BASE_URL is required with AUTH_PROVIDER=local/);
   // Groups of the accounts: listed groups and ADMIN_GROUPS work without a claim; no group search.
-  assert.deepEqual(loadConfig({ ...LOCAL, RECIPIENT_GROUPS: 'IT=it', ADMIN_GROUPS: 'ops' }).auth?.groups.list, [{ name: 'IT', id: 'it' }]);
-  assert.throws(() => loadConfig({ ...LOCAL, RECIPIENT_GROUPS: '*' }), /RECIPIENT_GROUPS=\* is not available with AUTH_PROVIDER=local/);
+  assert.deepEqual(loadConfig({ ...LOCAL, RECIPIENTS_GROUPS: 'IT=it', ADMIN_GROUPS: 'ops' }).auth?.groups.list, [{ name: 'IT', id: 'it' }]);
+  assert.throws(() => loadConfig({ ...LOCAL, RECIPIENTS_GROUPS: '*' }), /RECIPIENTS_GROUPS=\* is not available with AUTH_PROVIDER=local/);
 });
 
 test('AUTH_PROVIDER=local: every setting of the OpenID Connect providers stops the start, naming both', () => {
-  const oidcOnly = [...SETTINGS.filter((k) => /^(ENTRA|OIDC|DIRECTORY)_/.test(k)), 'AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN', 'AUTH_API_AUDIENCE', 'RECIPIENT_USER_GROUP', 'RECIPIENTS_DIRECTORY_ONLY'];
+  const oidcOnly = [...SETTINGS.filter((k) => /^(ENTRA|OIDC|DIRECTORY)_/.test(k)), 'AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DIRECTORY_ONLY'];
   assert.ok(oidcOnly.length > 25);
   for (const k of oidcOnly) assert.throws(() => loadConfig({ ...LOCAL, [k]: 'x' }), new RegExp(`^Error: ${k} does not apply to AUTH_PROVIDER=local`), k);
 });
@@ -496,23 +505,23 @@ test('the local Compose example starts once the first admin is in', () => {
 });
 
 test('contradictory combinations stop the start, naming both settings', () => {
-  const kc = { ...envFile('docker-compose/keycloak/.env.example'), AUDIT_LOG: 'true', AUDIT_LOG_REDIS: 'true', ADMIN_USERS: 'admin@example.com' };
+  const kc = { ...envFile('docker-compose/keycloak/.env.example'), AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_REDIS_ENABLE: 'true', ADMIN_USERS: 'admin@example.com' };
   /** @type {[Record<string, string>, RegExp][]} */
   const bad = [
-    [{ API_TOKENS: 'true', API_TOKEN_REQUIRED: 'true', AUTH_API_AUDIENCE: 'api://vanishly' }, /AUTH_API_AUDIENCE does not work with API_TOKEN_REQUIRED=true/],
-    [{ ADMIN_BURN: 'true', ENABLE_BURN: 'false' }, /ADMIN_BURN=true needs ENABLE_BURN=true/],
-    [{ ADMIN_BURN: 'true', ENABLE_RECEIPTS: 'false' }, /ADMIN_BURN=true needs ENABLE_BURN=true/],
-    [{ ADMIN_BURN: 'true', ADMIN_UI: 'false' }, /ADMIN_BURN=true needs ADMIN_UI=true/],
-    [{ ADMIN_BURN: 'true', ADMIN_USERS: '' }, /ADMIN_BURN=true needs admins/],
-    [{ ADMIN_BURN: 'true', AUDIT_LOG_REDIS: 'false', AUDIT_LOG_STDOUT: 'true' }, /ADMIN_BURN=true needs AUDIT_LOG=true with AUDIT_LOG_REDIS=true/],
-    [{ RECEIPT_SHOW_VIEWER: 'true', ENABLE_RECEIPTS: 'false' }, /RECEIPT_SHOW_VIEWER needs ENABLE_RECEIPTS=true/],
+    [{ API_TOKEN_ENABLE: 'true', API_TOKEN_REQUIRED: 'true', AUTH_API_AUDIENCE: 'api://vanishly' }, /AUTH_API_AUDIENCE does not work with API_TOKEN_REQUIRED=true/],
+    [{ ADMIN_BURN_ENABLE: 'true', BURN_ENABLE: 'false' }, /ADMIN_BURN_ENABLE=true needs BURN_ENABLE=true/],
+    [{ ADMIN_BURN_ENABLE: 'true', RECEIPT_ENABLE: 'false' }, /ADMIN_BURN_ENABLE=true needs BURN_ENABLE=true/],
+    [{ ADMIN_BURN_ENABLE: 'true', ADMIN_ENABLE: 'false' }, /ADMIN_BURN_ENABLE=true needs ADMIN_ENABLE=true/],
+    [{ ADMIN_BURN_ENABLE: 'true', ADMIN_USERS: '' }, /ADMIN_BURN_ENABLE=true needs admins/],
+    [{ ADMIN_BURN_ENABLE: 'true', AUDIT_LOG_REDIS_ENABLE: 'false', AUDIT_LOG_STDOUT_ENABLE: 'true' }, /ADMIN_BURN_ENABLE=true needs AUDIT_LOG_ENABLE=true with AUDIT_LOG_REDIS_ENABLE=true/],
+    [{ RECEIPT_SHOW_VIEWER: 'true', RECEIPT_ENABLE: 'false' }, /RECEIPT_SHOW_VIEWER needs RECEIPT_ENABLE=true/],
   ];
   for (const [env, re] of bad) assert.throws(() => loadConfig({ ...kc, ...env }), re, JSON.stringify(env));
-  // Each alone, or with its prerequisites, is fine; ADMIN_BURN left empty still switches itself off quietly.
-  assert.equal(loadConfig({ ...kc, ADMIN_BURN: 'true' }).auth?.admin.burn, true);
-  assert.equal(loadConfig({ ...kc, ENABLE_BURN: 'false' }).auth?.admin.burn, false);
-  assert.equal(loadConfig({ ...kc, ADMIN_BURN: 'false', ENABLE_BURN: 'false' }).auth?.admin.burn, false);
-  assert.equal(loadConfig({ ...kc, API_TOKENS: 'true', API_TOKEN_REQUIRED: 'true' }).auth?.tokens?.required, true);
+  // Each alone, or with its prerequisites, is fine; ADMIN_BURN_ENABLE left empty still switches itself off quietly.
+  assert.equal(loadConfig({ ...kc, ADMIN_BURN_ENABLE: 'true' }).auth?.admin.burn, true);
+  assert.equal(loadConfig({ ...kc, BURN_ENABLE: 'false' }).auth?.admin.burn, false);
+  assert.equal(loadConfig({ ...kc, ADMIN_BURN_ENABLE: 'false', BURN_ENABLE: 'false' }).auth?.admin.burn, false);
+  assert.equal(loadConfig({ ...kc, API_TOKEN_ENABLE: 'true', API_TOKEN_REQUIRED: 'true' }).auth?.tokens?.required, true);
   assert.equal(loadConfig({ ...kc, AUTH_API_AUDIENCE: 'api://vanishly' }).auth?.apiAudience, 'api://vanishly');
 });
 
@@ -520,7 +529,7 @@ test('MCP_PROTOCOL_VERSIONS and MCP_OAUTH_TOKEN_EXPIRY: checked, ordered, within
   assert.deepEqual(loadConfig({}).mcpVersions, ['2026-07-28', '2025-11-25', '2025-06-18']);
   assert.deepEqual(loadConfig({ MCP_PROTOCOL_VERSIONS: '2025-06-18, 2026-07-28' }).mcpVersions, ['2026-07-28', '2025-06-18']);
   for (const bad of ['2025-03-26', '2024-11-05', 'latest', ',']) assert.throws(() => loadConfig({ MCP_PROTOCOL_VERSIONS: bad }), /MCP_PROTOCOL_VERSIONS/, bad);
-  const signIn = { AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKENS: 'true' };
+  const signIn = { AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true' };
   assert.equal(loadConfig(signIn).auth?.tokens?.mcpExpiry, '1d');
   assert.equal(loadConfig({ ...signIn, MCP_OAUTH_TOKEN_EXPIRY: '7D' }).auth?.tokens?.mcpExpiry, '7d');
   assert.throws(() => loadConfig({ ...signIn, MCP_OAUTH_TOKEN_EXPIRY: '12h' }), /MCP_OAUTH_TOKEN_EXPIRY/);

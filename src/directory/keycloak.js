@@ -23,7 +23,7 @@ export class Keycloak extends Directory {
     return (await this.request(`${this.base()}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } })).data;
   }
 
-  /** RECIPIENT_USER_GROUP as id; a path is looked up once. */
+  /** RECIPIENTS_USER_GROUP as id; a path is looked up once. */
   async groupId() {
     if (!this.c.userGroup.startsWith('/')) return this.c.userGroup;
     if (!this.id) {

@@ -156,7 +156,7 @@
             }
           ]
         },
-        "HSTS": {
+        "HSTS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -167,7 +167,7 @@
             }
           ]
         },
-        "ACCESS_LOG": {
+        "ACCESS_LOG_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -210,7 +210,7 @@
             }
           ]
         },
-        "DEFAULT_MODE": {
+        "THEME_DEFAULT_MODE": {
           "anyOf": [
             {
               "type": "string",
@@ -218,7 +218,7 @@
             }
           ]
         },
-        "TEMPLATES_DIR": {
+        "TEMPLATE_DIR": {
           "anyOf": [
             {
               "type": "string",
@@ -226,7 +226,7 @@
             }
           ]
         },
-        "LANGUAGES": {
+        "LANG_AVAILABLE": {
           "anyOf": [
             {
               "type": "string",
@@ -234,7 +234,7 @@
             }
           ]
         },
-        "DEFAULT_LANG": {
+        "LANG_DEFAULT": {
           "anyOf": [
             {
               "type": "string",
@@ -242,7 +242,7 @@
             }
           ]
         },
-        "TRANSLATIONS_DIR": {
+        "LANG_TRANSLATIONS_DIR": {
           "anyOf": [
             {
               "type": "string",
@@ -258,7 +258,7 @@
             }
           ]
         },
-        "DEFAULT_TTL": {
+        "TTL_DEFAULT": {
           "anyOf": [
             {
               "type": "string",
@@ -266,7 +266,7 @@
             }
           ]
         },
-        "MAX_TTL": {
+        "TTL_MAX": {
           "anyOf": [
             {
               "type": "integer",
@@ -279,7 +279,7 @@
             }
           ]
         },
-        "MAX_VIEWS": {
+        "VIEWS_MAX": {
           "anyOf": [
             {
               "type": "integer",
@@ -305,7 +305,7 @@
             }
           ]
         },
-        "MAX_SECRET_CHARS": {
+        "SECRET_MAX_CHARS": {
           "anyOf": [
             {
               "type": "integer",
@@ -318,7 +318,7 @@
             }
           ]
         },
-        "MIN_SECRET_CHARS": {
+        "SECRET_MIN_CHARS": {
           "anyOf": [
             {
               "type": "integer",
@@ -331,7 +331,7 @@
             }
           ]
         },
-        "MIN_PASSPHRASE_LENGTH": {
+        "PASSPHRASE_MIN_LENGTH": {
           "anyOf": [
             {
               "type": "integer",
@@ -352,7 +352,7 @@
             }
           ]
         },
-        "REQUIRE_PASSPHRASE": {
+        "PASSPHRASE_REQUIRED": {
           "anyOf": [
             {
               "type": "boolean"
@@ -589,7 +589,7 @@
             }
           ]
         },
-        "ENABLE_API": {
+        "API_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -600,7 +600,7 @@
             }
           ]
         },
-        "ENABLE_MCP": {
+        "MCP_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -611,7 +611,7 @@
             }
           ]
         },
-        "MCP_OAUTH": {
+        "MCP_OAUTH_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -630,7 +630,7 @@
             }
           ]
         },
-        "ENABLE_API_DOCS": {
+        "API_DOCS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -641,7 +641,7 @@
             }
           ]
         },
-        "ENABLE_API_LINK": {
+        "API_LINK_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -652,7 +652,7 @@
             }
           ]
         },
-        "ENABLE_SERVER_CREATE_API": {
+        "API_SERVER_CREATE_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -663,7 +663,7 @@
             }
           ]
         },
-        "ENABLE_SERVER_OPEN_API": {
+        "API_SERVER_OPEN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -674,7 +674,7 @@
             }
           ]
         },
-        "ENABLE_SERVER_CREATE_MCP": {
+        "MCP_SERVER_CREATE_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -685,7 +685,7 @@
             }
           ]
         },
-        "ENABLE_SERVER_OPEN_MCP": {
+        "MCP_SERVER_OPEN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -696,7 +696,7 @@
             }
           ]
         },
-        "ENABLE_SECRET_META_API": {
+        "API_SECRET_META_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -707,7 +707,7 @@
             }
           ]
         },
-        "ENABLE_CONFIG_API": {
+        "API_CONFIG_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -718,7 +718,7 @@
             }
           ]
         },
-        "ENABLE_ME_API": {
+        "API_ME_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -729,7 +729,7 @@
             }
           ]
         },
-        "ENABLE_CREATE_API": {
+        "API_CREATE_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -740,7 +740,7 @@
             }
           ]
         },
-        "ENABLE_REVEAL_API": {
+        "API_REVEAL_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -751,7 +751,7 @@
             }
           ]
         },
-        "ENABLE_RECEIPT_API": {
+        "API_RECEIPT_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -762,7 +762,7 @@
             }
           ]
         },
-        "ENABLE_API_INDEX": {
+        "API_INDEX_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -773,7 +773,7 @@
             }
           ]
         },
-        "ENABLE_PASSPHRASE": {
+        "PASSPHRASE_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -784,7 +784,7 @@
             }
           ]
         },
-        "ENABLE_VIEWS": {
+        "VIEWS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -795,7 +795,7 @@
             }
           ]
         },
-        "ENABLE_RECEIPTS": {
+        "RECEIPT_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -806,7 +806,7 @@
             }
           ]
         },
-        "ENABLE_BURN": {
+        "BURN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -817,7 +817,7 @@
             }
           ]
         },
-        "ENABLE_VIEW_LOG": {
+        "RECEIPT_VIEW_LOG_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -828,7 +828,7 @@
             }
           ]
         },
-        "ENABLE_RECEIPT_SHARE_LINK": {
+        "RECEIPT_SHARE_LINK_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -839,7 +839,7 @@
             }
           ]
         },
-        "ENABLE_GENERATOR": {
+        "GENERATOR_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -850,7 +850,7 @@
             }
           ]
         },
-        "ENABLE_GENERATOR_EXTENDED": {
+        "GENERATOR_EXTENDED_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -861,7 +861,7 @@
             }
           ]
         },
-        "ENABLE_LANG_SWITCH": {
+        "LANG_SWITCH_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -872,7 +872,7 @@
             }
           ]
         },
-        "ENABLE_THEME_TOGGLE": {
+        "THEME_TOGGLE_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -883,7 +883,7 @@
             }
           ]
         },
-        "ENABLE_GITHUB_LINK": {
+        "GITHUB_LINK_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -894,7 +894,7 @@
             }
           ]
         },
-        "ENABLE_DOCS": {
+        "DOCS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -927,7 +927,7 @@
         "DEMO_MODE_SECRET": {
           "type": "string"
         },
-        "ENABLE_DOWNLOADS": {
+        "DOWNLOADS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -938,7 +938,7 @@
             }
           ]
         },
-        "ENABLE_DOWNLOADS_LINK": {
+        "DOWNLOADS_LINK_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1002,7 +1002,7 @@
             }
           ]
         },
-        "ENTRA_GRAPH": {
+        "ENTRA_GRAPH_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1084,7 +1084,7 @@
             }
           ]
         },
-        "DIRECTORY_API": {
+        "DIRECTORY_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1209,7 +1209,7 @@
             }
           ]
         },
-        "AUTH_AUTO_LOGIN": {
+        "AUTH_AUTO_LOGIN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1236,7 +1236,7 @@
             }
           ]
         },
-        "RECIPIENTS": {
+        "RECIPIENTS_MODE": {
           "anyOf": [
             {
               "type": "string",
@@ -1257,7 +1257,7 @@
             }
           ]
         },
-        "RECIPIENT_GROUPS": {
+        "RECIPIENTS_GROUPS": {
           "anyOf": [
             {
               "type": "string",
@@ -1265,7 +1265,7 @@
             }
           ]
         },
-        "RECIPIENT_USER_GROUP": {
+        "RECIPIENTS_USER_GROUP": {
           "anyOf": [
             {
               "type": "string",
@@ -1273,7 +1273,7 @@
             }
           ]
         },
-        "RECIPIENT_DOMAINS": {
+        "RECIPIENTS_DOMAINS": {
           "anyOf": [
             {
               "type": "string",
@@ -1303,7 +1303,7 @@
             }
           ]
         },
-        "RESPONSIBLE": {
+        "RESPONSIBLE_MODE": {
           "anyOf": [
             {
               "type": "string",
@@ -1311,7 +1311,7 @@
             }
           ]
         },
-        "STATUS_ACCESS": {
+        "RECEIPT_ACCESS": {
           "anyOf": [
             {
               "type": "string",
@@ -1319,7 +1319,7 @@
             }
           ]
         },
-        "AUDIT_LOG": {
+        "AUDIT_LOG_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1368,7 +1368,7 @@
             }
           ]
         },
-        "AUDIT_LOG_STDOUT": {
+        "AUDIT_LOG_STDOUT_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1379,7 +1379,7 @@
             }
           ]
         },
-        "AUDIT_LOG_REDIS": {
+        "AUDIT_LOG_REDIS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1515,7 +1515,7 @@
             }
           ]
         },
-        "AUDIT_COMMENT": {
+        "AUDIT_COMMENT_MODE": {
           "anyOf": [
             {
               "type": "string",
@@ -1536,7 +1536,7 @@
             }
           ]
         },
-        "API_TOKENS": {
+        "API_TOKEN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1660,7 +1660,7 @@
             }
           ]
         },
-        "AUDIT_ADMIN_VIEW": {
+        "ADMIN_AUDIT_VIEW_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1671,7 +1671,7 @@
             }
           ]
         },
-        "ADMIN_BURN": {
+        "ADMIN_BURN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1682,7 +1682,7 @@
             }
           ]
         },
-        "MY_SECRETS": {
+        "MY_SECRETS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1693,7 +1693,7 @@
             }
           ]
         },
-        "SECRET_DETAILS": {
+        "MY_SECRETS_DETAILS_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1727,7 +1727,7 @@
             }
           ]
         },
-        "API_TOKEN_ADMIN_POLICY": {
+        "API_TOKEN_ADMIN_POLICY_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1738,7 +1738,7 @@
             }
           ]
         },
-        "ADMIN_UI": {
+        "ADMIN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1749,7 +1749,7 @@
             }
           ]
         },
-        "API_SERVICE_ACCOUNTS": {
+        "API_SERVICE_ACCOUNT_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1760,7 +1760,7 @@
             }
           ]
         },
-        "API_ADMIN_TOKENS": {
+        "API_ADMIN_TOKEN_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"

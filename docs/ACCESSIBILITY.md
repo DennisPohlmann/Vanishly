@@ -47,8 +47,8 @@ errors.
   with the same components but are not yet part of the automated check.
 - The API reference at `/api` is a third-party page (Scalar) for
   developers and not part of the check.
-- Own templates (`TEMPLATES_DIR`) are the operator's responsibility; check
-  them with `TEMPLATES_DIR=/path/to/templates A11Y_TEMPLATES=my-brand npm run test:a11y`.
+- Own templates (`TEMPLATE_DIR`) are the operator's responsibility; check
+  them with `TEMPLATE_DIR=/path/to/templates A11Y_TEMPLATES=my-brand npm run test:a11y`.
 
 ## Feedback
 

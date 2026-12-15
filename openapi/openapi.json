@@ -3,7 +3,7 @@
   "info": {
     "title": "Vanishly API",
     "version": "0.0.0",
-    "description": "Share secrets with links that work only once (or a few times) and then burn.\n\n**End-to-end encryption.** Secrets are encrypted on the client (AES-256-GCM, format v1, see `public/js/vanishly-crypto.js` and docs/INTERFACE.md). The server stores only the ciphertext. The key travels in the URL fragment (`#...`), which browsers never send to the server.\n\nUse `POST /v1/secrets` with a client-encrypted payload: the Vanishly clients do that (command line binaries on `/downloads`, `GET /v1/downloads`, client libraries, docs/CLIENTS.md). For scripts without crypto, `POST /v1/share` encrypts on the server, returns the full links with the key and forgets the key; it and `POST /v1/open` are off by default (`ENABLE_SERVER_CREATE_API`, `ENABLE_SERVER_OPEN_API`).\n\n**Authentication.** By default none: whoever knows a secret or receipt id may use it, so ids are 128-bit random values. With sign-in on (`AUTH_PROVIDER=entra`, `oidc`, a preset or `local` for Vanishly's own accounts, see `auth` in `GET /v1/config`) creating may need a signed-in user (`AUTH_CREATE`), and a secret with `recipients` / `recipientGroups` opens only for one of them: `GET /v1/secrets/{id}`, `/reveal` and `/v1/open` answer `401 login_required` without a sign-in and `403 not_recipient` for anybody else, without using a view. Browsers use the session cookie of `/auth/login`; scripts send an access token of the provider as `Authorization: Bearer` when the server sets `AUTH_API_AUDIENCE`.\n\n**Client versions.** Vanishly's own clients send `X-Vanishly-Client: <name>/<version>`. Below `CLIENT_MIN_VERSION` every call answers `426 client_outdated` (with `minVersion` and `downloadUrl`); below `CLIENT_RECOMMENDED_VERSION` calls work and the answer carries `X-Vanishly-Client-Recommended: <version>`, which the clients show as a notice. Calls without the header are not affected.\n\n**Switches.** An operator can turn parts off (see `features` in `GET /v1/config`). Switched-off endpoints answer 404: `/v1/share` (`ENABLE_SERVER_CREATE_API`), the receipt endpoints (`ENABLE_RECEIPTS`), burn (`ENABLE_BURN`). With `ENABLE_API=false` the whole API answers 404 except for the server's own pages.\n\n**Audit and API tokens.** With AUDIT_LOG every call gets a run id (`X-Run-Id` / `X-Request-Id` from the caller, else a UUID; returned in both headers) and the W3C `traceparent` is honoured. Personal API tokens (`Authorization: Bearer vnly_...`, API_TOKENS) act as their owner, only from their IP networks; `X-Audit-Comment` and `X-On-Behalf-Of` go into the audit log. With API_TOKEN_REQUIRED=true scripts need such a token.\n\n**Rate limits.** Per client IP and window (`RATE_LIMIT_*`): over the limit an endpoint answers `429 rate_limited` with `Retry-After` (seconds). With sign-in on, all calls of one IP together are also capped at 10 × the larger of `RATE_LIMIT_READ` and `RATE_LIMIT_CREATE`.\n\n**Errors and versioning.** Every error is `{\"error\": \"<code>\", \"message\": \"...\"}`. A known path with another method answers `405 method_not_allowed` with an `Allow` header; an unknown path `404 not_found`. This is version `v1`: within it changes are only additive (new endpoints, optional fields, answer fields, error codes), so ignore fields you do not know; a breaking change comes only as `/v2` (see docs/INTERFACE.md, Versioning).",
+    "description": "Share secrets with links that work only once (or a few times) and then burn.\n\n**End-to-end encryption.** Secrets are encrypted on the client (AES-256-GCM, format v1, see `public/js/vanishly-crypto.js` and docs/INTERFACE.md). The server stores only the ciphertext. The key travels in the URL fragment (`#...`), which browsers never send to the server.\n\nUse `POST /v1/secrets` with a client-encrypted payload: the Vanishly clients do that (command line binaries on `/downloads`, `GET /v1/downloads`, client libraries, docs/CLIENTS.md). For scripts without crypto, `POST /v1/share` encrypts on the server, returns the full links with the key and forgets the key; it and `POST /v1/open` are off by default (`API_SERVER_CREATE_ENABLE`, `API_SERVER_OPEN_ENABLE`).\n\n**Authentication.** By default none: whoever knows a secret or receipt id may use it, so ids are 128-bit random values. With sign-in on (`AUTH_PROVIDER=entra`, `oidc`, a preset or `local` for Vanishly's own accounts, see `auth` in `GET /v1/config`) creating may need a signed-in user (`AUTH_CREATE`), and a secret with `recipients` / `recipientGroups` opens only for one of them: `GET /v1/secrets/{id}`, `/reveal` and `/v1/open` answer `401 login_required` without a sign-in and `403 not_recipient` for anybody else, without using a view. Browsers use the session cookie of `/auth/login`; scripts send an access token of the provider as `Authorization: Bearer` when the server sets `AUTH_API_AUDIENCE`.\n\n**Client versions.** Vanishly's own clients send `X-Vanishly-Client: <name>/<version>`. Below `CLIENT_MIN_VERSION` every call answers `426 client_outdated` (with `minVersion` and `downloadUrl`); below `CLIENT_RECOMMENDED_VERSION` calls work and the answer carries `X-Vanishly-Client-Recommended: <version>`, which the clients show as a notice. Calls without the header are not affected.\n\n**Switches.** An operator can turn parts off (see `features` in `GET /v1/config`). Switched-off endpoints answer 404: `/v1/share` (`API_SERVER_CREATE_ENABLE`), the receipt endpoints (`RECEIPT_ENABLE`), burn (`BURN_ENABLE`). With `API_ENABLE=false` the whole API answers 404 except for the server's own pages.\n\n**Audit and API tokens.** With AUDIT_LOG_ENABLE every call gets a run id (`X-Run-Id` / `X-Request-Id` from the caller, else a UUID; returned in both headers) and the W3C `traceparent` is honoured. Personal API tokens (`Authorization: Bearer vnly_...`, API_TOKEN_ENABLE) act as their owner, only from their IP networks; `X-Audit-Comment` and `X-On-Behalf-Of` go into the audit log. With API_TOKEN_REQUIRED=true scripts need such a token.\n\n**Rate limits.** Per client IP and window (`RATE_LIMIT_*`): over the limit an endpoint answers `429 rate_limited` with `Retry-After` (seconds). With sign-in on, all calls of one IP together are also capped at 10 × the larger of `RATE_LIMIT_READ` and `RATE_LIMIT_CREATE`.\n\n**Errors and versioning.** Every error is `{\"error\": \"<code>\", \"message\": \"...\"}`. A known path with another method answers `405 method_not_allowed` with an `Allow` header; an unknown path `404 not_found`. This is version `v1`: within it changes are only additive (new endpoints, optional fields, answer fields, error codes), so ignore fields you do not know; a breaking change comes only as `/v2` (see docs/INTERFACE.md, Versioning).",
     "license": {
       "name": "GPL-3.0-or-later",
       "identifier": "GPL-3.0-or-later"
@@ -41,7 +41,7 @@
     },
     {
       "name": "tokens",
-      "description": "Personal API tokens (API_TOKENS)"
+      "description": "Personal API tokens (API_TOKEN_ENABLE)"
     },
     {
       "name": "admin",
@@ -56,7 +56,7 @@
         ],
         "operationId": "apiIndex",
         "summary": "API index",
-        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) gets the API reference page instead when the docs are on (ENABLE_API_DOCS), also with ENABLE_API_INDEX=false; the JSON index then answers 404.",
+        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) gets the API reference page instead when the docs are on (API_DOCS_ENABLE), also with API_INDEX_ENABLE=false; the JSON index then answers 404.",
         "responses": {
           "200": {
             "description": "The index",
@@ -84,7 +84,7 @@
         ],
         "operationId": "apiIndexV1",
         "summary": "API index",
-        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) is sent to /api when the docs are on. ENABLE_API_INDEX=false: 404.",
+        "description": "Name, version and the endpoints switched on. A browser (Accept: text/html) is sent to /api when the docs are on. API_INDEX_ENABLE=false: 404.",
         "responses": {
           "200": {
             "description": "The index",
@@ -146,7 +146,7 @@
             }
           }
         },
-        "description": "Switched off with ENABLE_CONFIG_API=false (404); the web pages do not use it.",
+        "description": "Switched off with API_CONFIG_ENABLE=false (404); the web pages do not use it.",
         "parameters": [
           {
             "$ref": "#/components/parameters/RunId"
@@ -170,7 +170,7 @@
         ],
         "operationId": "getDownloads",
         "summary": "The command line clients of this server, with checksums",
-        "description": "The binaries the download page `/downloads` offers (ENABLE_DOWNLOADS; 404 when off), each with SHA-256, SHA-512, SHA3-256, SHA3-512 and BLAKE2b-512, the checksum files (`/downloads/SHA256SUMS`, ...; `sha256sum -c` format) and where to verify the signatures: the binaries are built reproducibly and signed in GitHub Actions (Sigstore, artifact attestations), so a file from this server has the checksum of the signed one.",
+        "description": "The binaries the download page `/downloads` offers (DOWNLOADS_ENABLE; 404 when off), each with SHA-256, SHA-512, SHA3-256, SHA3-512 and BLAKE2b-512, the checksum files (`/downloads/SHA256SUMS`, ...; `sha256sum -c` format) and where to verify the signatures: the binaries are built reproducibly and signed in GitHub Actions (Sigstore, artifact attestations), so a file from this server has the checksum of the signed one.",
         "parameters": [
           {
             "$ref": "#/components/parameters/RunId"
@@ -193,7 +193,7 @@
             }
           },
           "404": {
-            "description": "`endpoint_disabled`: ENABLE_DOWNLOADS=false",
+            "description": "`endpoint_disabled`: DOWNLOADS_ENABLE=false",
             "content": {
               "application/json": {
                 "schema": {
@@ -239,7 +239,7 @@
             }
           },
           "400": {
-            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX on and no `\"confirmed\": true`), `too_short` (below MIN_SECRET_CHARS, judged from the ciphertext size) or `passphrase_required` (REQUIRE_PASSPHRASE=true and no verifier, or REQUIRE_PASSPHRASE=unless-recipients with neither verifier nor recipients) (`passphrase_disabled` when ENABLE_PASSPHRASE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
+            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX on and no `\"confirmed\": true`), `too_short` (below SECRET_MIN_CHARS, judged from the ciphertext size) or `passphrase_required` (PASSPHRASE_REQUIRED=true and no verifier, or PASSPHRASE_REQUIRED=unless-recipients with neither verifier nor recipients) (`passphrase_disabled` when PASSPHRASE_ENABLE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT_MODE: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
             "content": {
               "application/json": {
                 "schema": {
@@ -340,7 +340,7 @@
             }
           }
         },
-        "description": "ENABLE_CREATE_API=false: only this server's form may call it (404 for scripts).",
+        "description": "API_CREATE_ENABLE=false: only this server's form may call it (404 for scripts).",
         "parameters": [
           {
             "$ref": "#/components/parameters/RunId"
@@ -419,7 +419,7 @@
             }
           },
           "400": {
-            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX on and no `\"confirmed\": true`), `too_short`, `passphrase_required` (REQUIRE_PASSPHRASE=true without passphrase, or unless-recipients with neither passphrase nor recipients), `passphrase_too_short` (MIN_PASSPHRASE_LENGTH) or `passphrase_too_weak` (PASSPHRASE_COMPLEXITY; `missing` lists the classes) (`passphrase_disabled` when ENABLE_PASSPHRASE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
+            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX on and no `\"confirmed\": true`), `too_short`, `passphrase_required` (PASSPHRASE_REQUIRED=true without passphrase, or unless-recipients with neither passphrase nor recipients), `passphrase_too_short` (PASSPHRASE_MIN_LENGTH) or `passphrase_too_weak` (PASSPHRASE_COMPLEXITY; `missing` lists the classes) (`passphrase_disabled` when PASSPHRASE_ENABLE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT_MODE: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
             "content": {
               "application/json": {
                 "schema": {
@@ -470,7 +470,7 @@
             }
           },
           "404": {
-            "description": "Switched off (ENABLE_SERVER_CREATE_API=false or ENABLE_API=false)",
+            "description": "Switched off (API_SERVER_CREATE_ENABLE=false or API_ENABLE=false)",
             "content": {
               "application/json": {
                 "schema": {
@@ -558,7 +558,7 @@
         ],
         "operationId": "getSecretMeta",
         "summary": "Check a secret without using a view",
-        "description": "Tells whether the secret still exists and returns what a client needs to compute the passphrase verifier. Switched off with ENABLE_SECRET_META_API=false (404); the reveal page of this server gets salt and iterations with the page.",
+        "description": "Tells whether the secret still exists and returns what a client needs to compute the passphrase verifier. Switched off with API_SECRET_META_ENABLE=false (404); the reveal page of this server gets salt and iterations with the page.",
         "parameters": [
           {
             "name": "id",
@@ -675,7 +675,7 @@
         ],
         "operationId": "revealSecret",
         "summary": "Take one view: returns the ciphertext",
-        "description": "Counts one view. When no views are left the secret is deleted. With a passphrase the verifier is checked first; a wrong one does not use a view, and after PASSPHRASE_ATTEMPTS wrong ones the secret is destroyed. ENABLE_REVEAL_API=false: only this server's reveal page may call it (404 for scripts).",
+        "description": "Counts one view. When no views are left the secret is deleted. With a passphrase the verifier is checked first; a wrong one does not use a view, and after PASSPHRASE_ATTEMPTS wrong ones the secret is destroyed. API_REVEAL_ENABLE=false: only this server's reveal page may call it (404 for scripts).",
         "parameters": [
           {
             "name": "id",
@@ -887,7 +887,7 @@
             }
           },
           "404": {
-            "description": "Unknown or too old (also when ENABLE_RECEIPTS=false)",
+            "description": "Unknown or too old (also when RECEIPT_ENABLE=false)",
             "content": {
               "application/json": {
                 "schema": {
@@ -923,7 +923,7 @@
             }
           },
           "401": {
-            "description": "STATUS_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; with API tokens: `token_required` (API_TOKEN_REQUIRED=true and no API token), `invalid_token` (unknown, revoked or malformed), `token_expired`",
+            "description": "RECEIPT_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; with API tokens: `token_required` (API_TOKEN_REQUIRED=true and no API token), `invalid_token` (unknown, revoked or malformed), `token_expired`",
             "content": {
               "application/json": {
                 "schema": {
@@ -938,7 +938,7 @@
             }
           },
           "403": {
-            "description": "STATUS_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; `ip_not_allowed` (the API token is bound to other networks), `insufficient_scope` (the token lacks the scope); `ip_denied`: this client IP may not create (CREATE_ALLOWED_IPS / CREATE_DENIED_IPS)",
+            "description": "RECEIPT_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; `ip_not_allowed` (the API token is bound to other networks), `insufficient_scope` (the token lacks the scope); `ip_denied`: this client IP may not create (CREATE_ALLOWED_IPS / CREATE_DENIED_IPS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -953,7 +953,7 @@
             }
           }
         },
-        "description": "ENABLE_RECEIPT_API=false: only this server's status page may call it (404 for scripts). With STATUS_ACCESS=signed-in only for the creator, the responsible people and who opened the secret (signed in). An API token needs the scope `status`."
+        "description": "API_RECEIPT_ENABLE=false: only this server's status page may call it (404 for scripts). With RECEIPT_ACCESS=signed-in only for the creator, the responsible people and who opened the secret (signed in). An API token needs the scope `status`."
       }
     },
     "/v1/receipts/{id}/burn": {
@@ -1009,7 +1009,7 @@
             }
           },
           "404": {
-            "description": "Unknown or too old (also when ENABLE_RECEIPTS=false or ENABLE_BURN=false)",
+            "description": "Unknown or too old (also when RECEIPT_ENABLE=false or BURN_ENABLE=false)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1060,7 +1060,7 @@
             }
           },
           "401": {
-            "description": "STATUS_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; with API tokens: `token_required` (API_TOKEN_REQUIRED=true and no API token), `invalid_token` (unknown, revoked or malformed), `token_expired`",
+            "description": "RECEIPT_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; with API tokens: `token_required` (API_TOKEN_REQUIRED=true and no API token), `invalid_token` (unknown, revoked or malformed), `token_expired`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1075,7 +1075,7 @@
             }
           },
           "403": {
-            "description": "STATUS_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; `ip_not_allowed` (the API token is bound to other networks), `insufficient_scope` (the token lacks the scope); `ip_denied`: this client IP may not create (CREATE_ALLOWED_IPS / CREATE_DENIED_IPS)",
+            "description": "RECEIPT_ACCESS=signed-in: `login_required` (401) without a sign-in, `not_allowed` (403) for anyone but the creator, the responsible people and (to view) who opened the secret; `ip_not_allowed` (the API token is bound to other networks), `insufficient_scope` (the token lacks the scope); `ip_denied`: this client IP may not create (CREATE_ALLOWED_IPS / CREATE_DENIED_IPS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1100,7 +1100,7 @@
             }
           }
         },
-        "description": "ENABLE_RECEIPT_API=false: only this server's status page may call it (404 for scripts). With STATUS_ACCESS=signed-in only the creator and the responsible people (signed in) may burn it. An API token needs the scope `burn` (not `status`); the answer tells only whether the secret was still there: 200 burned now, 409 already gone (opened, burned or expired, not told apart), 404 unknown receipt."
+        "description": "API_RECEIPT_ENABLE=false: only this server's status page may call it (404 for scripts). With RECEIPT_ACCESS=signed-in only the creator and the responsible people (signed in) may burn it. An API token needs the scope `burn` (not `status`); the answer tells only whether the secret was still there: 200 burned now, 409 already gone (opened, burned or expired, not told apart), 404 unknown receipt."
       }
     },
     "/v1/open": {
@@ -1110,7 +1110,7 @@
           "secrets"
         ],
         "summary": "Open a secret on the server (for scripts)",
-        "description": "For scripts without crypto: send the full secret link (with the key after `#`) and, if the secret has one, its passphrase. The server checks the passphrase, takes one view, decrypts, returns the plaintext and forgets link and passphrase. Works for every secret, also those created in the web form. Like `/v1/share`, the server sees the plaintext for this one request; browsers decrypt themselves. Answers 404 with ENABLE_SERVER_OPEN_API=false or ENABLE_API=false.",
+        "description": "For scripts without crypto: send the full secret link (with the key after `#`) and, if the secret has one, its passphrase. The server checks the passphrase, takes one view, decrypts, returns the plaintext and forgets link and passphrase. Works for every secret, also those created in the web form. Like `/v1/share`, the server sees the plaintext for this one request; browsers decrypt themselves. Answers 404 with API_SERVER_OPEN_ENABLE=false or API_ENABLE=false.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1311,7 +1311,7 @@
         ],
         "operationId": "me",
         "summary": "Who is signed in",
-        "description": "With sign-in on: the user of the session cookie or bearer token. Switched off with ENABLE_ME_API=false (404).",
+        "description": "With sign-in on: the user of the session cookie or bearer token. Switched off with API_ME_ENABLE=false (404).",
         "responses": {
           "200": {
             "description": "The caller",
@@ -1395,7 +1395,7 @@
         ],
         "operationId": "mySecrets",
         "summary": "My secrets (metadata)",
-        "description": "The signed-in user's secrets as the audit log in Redis knows them: the ones they created and the ones for them or one of their groups, with recipients, comment, expiry, state and openings, newest first; never content or keys. The page \"My secrets\" (`/secrets`) uses it. Only with sign-in, AUDIT_LOG_REDIS=true and MY_SECRETS (default true); otherwise 404 `endpoint_disabled`. With an API token of the user: the scope `status`.",
+        "description": "The signed-in user's secrets as the audit log in Redis knows them: the ones they created and the ones for them or one of their groups, with recipients, comment, expiry, state and openings, newest first; never content or keys. The page \"My secrets\" (`/secrets`) uses it. Only with sign-in, AUDIT_LOG_REDIS_ENABLE=true and MY_SECRETS_ENABLE (default true); otherwise 404 `endpoint_disabled`. With an API token of the user: the scope `status`.",
         "security": [
           {
             "sessionCookie": []
@@ -1469,7 +1469,7 @@
                     },
                     "details": {
                       "type": "boolean",
-                      "description": "SECRET_DETAILS: the refs open the status page (`/secrets/{ref}`) of the user's own secrets"
+                      "description": "MY_SECRETS_DETAILS_ENABLE: the refs open the status page (`/secrets/{ref}`) of the user's own secrets"
                     },
                     "secrets": {
                       "type": "array",
@@ -1553,7 +1553,7 @@
         ],
         "operationId": "mySecretStatus",
         "summary": "Status of one of my secrets",
-        "description": "The status page of a secret the signed-in user created, by its ref from `GET /api/v1/me/secrets`: the same answer as `GET /api/v1/receipts/{id}` for its creator (RECEIPT_SHOW_VIEWER applies), but without `secretPath` (the key is not on the server). The page `/secrets/{ref}` uses it. Only for the creator, not for recipients. Needs SECRET_DETAILS (default true), MY_SECRETS and ENABLE_RECEIPTS. With an API token of the user: the scope `status`.",
+        "description": "The status page of a secret the signed-in user created, by its ref from `GET /api/v1/me/secrets`: the same answer as `GET /api/v1/receipts/{id}` for its creator (RECEIPT_SHOW_VIEWER applies), but without `secretPath` (the key is not on the server). The page `/secrets/{ref}` uses it. Only for the creator, not for recipients. Needs MY_SECRETS_DETAILS_ENABLE (default true), MY_SECRETS_ENABLE and RECEIPT_ENABLE. With an API token of the user: the scope `status`.",
         "security": [
           {
             "sessionCookie": []
@@ -1663,7 +1663,7 @@
         ],
         "operationId": "burnMySecret",
         "summary": "Destroy one of my secrets now",
-        "description": "Burns a secret the signed-in user created, by its ref, from its status page (`/secrets/{ref}`). Same rules as `GET /api/v1/me/secrets/{ref}`, and needs ENABLE_BURN. With an API token of the user: the scope `burn`.",
+        "description": "Burns a secret the signed-in user created, by its ref, from its status page (`/secrets/{ref}`). Same rules as `GET /api/v1/me/secrets/{ref}`, and needs BURN_ENABLE. With an API token of the user: the scope `burn`.",
         "security": [
           {
             "sessionCookie": []
@@ -1738,7 +1738,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: not a secret of this user, or its receipt is gone (RECEIPT_KEEP); `endpoint_disabled` (also ENABLE_BURN=false)",
+            "description": "`not_found`: not a secret of this user, or its receipt is gone (RECEIPT_KEEP); `endpoint_disabled` (also BURN_ENABLE=false)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1793,7 +1793,7 @@
         ],
         "operationId": "searchGroups",
         "summary": "Search groups for recipients",
-        "description": "Only with RECIPIENT_GROUPS, for signed-in callers: groups whose name contains q (at least 2 letters), at most 10. With a list (Name=<value>,...) the listed groups; with * the directory (Entra with ENTRA_GRAPH=true; keycloak, okta, google or cognito with DIRECTORY_API=true). id is the value to put into recipientGroups.",
+        "description": "Only with RECIPIENTS_GROUPS, for signed-in callers: groups whose name contains q (at least 2 letters), at most 10. With a list (Name=<value>,...) the listed groups; with * the directory (Entra with ENTRA_GRAPH_ENABLE=true; keycloak, okta, google or cognito with DIRECTORY_ENABLE=true). id is the value to put into recipientGroups.",
         "parameters": [
           {
             "name": "q",
@@ -1936,7 +1936,7 @@
         ],
         "operationId": "searchPeople",
         "summary": "Search people for recipients",
-        "description": "Only with RECIPIENT_USER_GROUP and a directory (Entra with ENTRA_GRAPH=true, a preset with DIRECTORY_API=true), for signed-in users (not app tokens): members of that group (with Entra, Google and JumpCloud also through nested groups) whose name, e-mail or user name starts with q, at most 10. Put \"user\" into \"recipients\" of a new secret; it is the address the person signs in with (Entra with ENTRA_SHOW_ADDRESS=mail: their mail address, which matches too).",
+        "description": "Only with RECIPIENTS_USER_GROUP and a directory (Entra with ENTRA_GRAPH_ENABLE=true, a preset with DIRECTORY_ENABLE=true), for signed-in users (not app tokens): members of that group (with Entra, Google and JumpCloud also through nested groups) whose name, e-mail or user name starts with q, at most 10. Put \"user\" into \"recipients\" of a new secret; it is the address the person signs in with (Entra with ENTRA_SHOW_ADDRESS=mail: their mail address, which matches too).",
         "parameters": [
           {
             "name": "q",
@@ -2086,7 +2086,7 @@
         ],
         "operationId": "listTokens",
         "summary": "Your API tokens",
-        "description": "Only with the session of the web sign-in (the API tokens page), not with a token. API_TOKENS=true.",
+        "description": "Only with the session of the web sign-in (the API tokens page), not with a token. API_TOKEN_ENABLE=true.",
         "security": [
           {
             "sessionCookie": []
@@ -2361,7 +2361,7 @@
         ],
         "operationId": "adminListTokens",
         "summary": "All API tokens",
-        "description": "Admins only (session). Logged as `admin.tokens_listed`. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKENS).",
+        "description": "Admins only (session). Logged as `admin.tokens_listed`. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE).",
         "security": [
           {
             "sessionCookie": []
@@ -2448,7 +2448,7 @@
         ],
         "operationId": "adminRevokeToken",
         "summary": "Revoke any token",
-        "description": "Admins only. Logged as `admin.token_revoked` with the admin and the owner. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKENS).",
+        "description": "Admins only. Logged as `admin.token_revoked` with the admin and the owner. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE).",
         "security": [
           {
             "sessionCookie": []
@@ -2540,7 +2540,7 @@
         ],
         "operationId": "auditLog",
         "summary": "Read and export the audit log",
-        "description": "Admins only (session), AUDIT_ADMIN_VIEW with AUDIT_LOG_REDIS=true or AUDIT_LOG_FILE. Newest first. Every look is logged (`admin.audit_viewed`, `admin.audit_exported`); with AUDIT_LOG_FAIL=closed nothing is shown when that event cannot be written. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKENS).",
+        "description": "Admins only (session), ADMIN_AUDIT_VIEW_ENABLE with AUDIT_LOG_REDIS_ENABLE=true or AUDIT_LOG_FILE. Newest first. Every look is logged (`admin.audit_viewed`, `admin.audit_exported`); with AUDIT_LOG_FAIL=closed nothing is shown when that event cannot be written. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE).",
         "security": [
           {
             "sessionCookie": []
@@ -2779,7 +2779,7 @@
         ],
         "operationId": "auditVerify",
         "summary": "Check the hash chain of the audit log file",
-        "description": "Admins only, with AUDIT_LOG_FILE. The same check as `npm run audit:verify` (with the HMAC key when AUDIT_LOG_HMAC_KEY is set). Also with a technical user's token with the scope `admin` (API_ADMIN_TOKENS).",
+        "description": "Admins only, with AUDIT_LOG_FILE. The same check as `npm run audit:verify` (with the HMAC key when AUDIT_LOG_HMAC_KEY is set). Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE).",
         "security": [
           {
             "sessionCookie": []
@@ -2858,7 +2858,7 @@
         ],
         "operationId": "tokenPolicies",
         "summary": "Token permissions per user and group",
-        "description": "API_TOKEN_ADMIN_POLICY=true, admins only. With the server defaults and API_TOKEN_SCOPES_BY_GROUP. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKENS).",
+        "description": "API_TOKEN_ADMIN_POLICY_ENABLE=true, admins only. With the server defaults and API_TOKEN_SCOPES_BY_GROUP. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE).",
         "security": [
           {
             "sessionCookie": []
@@ -2967,7 +2967,7 @@
         ],
         "operationId": "setTokenPolicy",
         "summary": "Set or remove the token permissions of a user or group",
-        "description": "Order: user > group (several add up) > API_TOKEN_SCOPES_BY_GROUP > API_TOKEN_ALLOWED_SCOPES. Applies at the next call of every token (scopes taken away are refused at once); `revokeExceeding: true` revokes the tokens that have scopes their owner may no longer give. Logged as `admin.token_policy_changed` / `admin.token_policy_deleted` with old and new, revocations as `admin.token_revoked`. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKENS).",
+        "description": "Order: user > group (several add up) > API_TOKEN_SCOPES_BY_GROUP > API_TOKEN_ALLOWED_SCOPES. Applies at the next call of every token (scopes taken away are refused at once); `revokeExceeding: true` revokes the tokens that have scopes their owner may no longer give. Logged as `admin.token_policy_changed` / `admin.token_policy_deleted` with old and new, revocations as `admin.token_revoked`. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE).",
         "security": [
           {
             "sessionCookie": []
@@ -3139,7 +3139,7 @@
         ],
         "operationId": "adminStatus",
         "summary": "What the admin interface has, and warnings",
-        "description": "Audit log in Redis, Redis persistence (aof, rdb; rdb null when CONFIG is not allowed), switched-on parts; `warnings`: audit_not_in_redis, no_persistence, persistence_unknown. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Audit log in Redis, Redis persistence (aof, rdb; rdb null when CONFIG is not allowed), switched-on parts; `warnings`: audit_not_in_redis, no_persistence, persistence_unknown. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -3221,7 +3221,7 @@
         ],
         "operationId": "adminSecrets",
         "summary": "Secrets overview (metadata)",
-        "description": "Every secret as the audit log in Redis knows it (AUDIT_LOG_REDIS): creator, recipients, comment, expiry, state, openings. Newest first. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Every secret as the audit log in Redis knows it (AUDIT_LOG_REDIS_ENABLE): creator, recipients, comment, expiry, state, openings. Newest first. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -3319,7 +3319,7 @@
                     },
                     "details": {
                       "type": "boolean",
-                      "description": "SECRET_DETAILS: the refs open the status page (`/admin/secrets/{ref}`)"
+                      "description": "MY_SECRETS_DETAILS_ENABLE: the refs open the status page (`/admin/secrets/{ref}`)"
                     },
                     "secrets": {
                       "type": "array",
@@ -3393,7 +3393,7 @@
         ],
         "operationId": "adminSecretStatus",
         "summary": "Status of any secret (admins)",
-        "description": "Admins: the status page of any secret by its ref from `GET /api/v1/admin/secrets`, the answer of `GET /api/v1/receipts/{id}` as its creator sees it (RECEIPT_SHOW_VIEWER applies), without `secretPath`; `mayBurn` is true with ADMIN_BURN and ENABLE_BURN (burn with `POST /api/v1/admin/secrets/{ref}/burn`). The page `/admin/secrets/{ref}` uses it. Needs SECRET_DETAILS (default true), AUDIT_LOG_REDIS=true and ENABLE_RECEIPTS. Logged as `receipt.viewed` with `via: admin`.",
+        "description": "Admins: the status page of any secret by its ref from `GET /api/v1/admin/secrets`, the answer of `GET /api/v1/receipts/{id}` as its creator sees it (RECEIPT_SHOW_VIEWER applies), without `secretPath`; `mayBurn` is true with ADMIN_BURN_ENABLE and BURN_ENABLE (burn with `POST /api/v1/admin/secrets/{ref}/burn`). The page `/admin/secrets/{ref}` uses it. Needs MY_SECRETS_DETAILS_ENABLE (default true), AUDIT_LOG_REDIS_ENABLE=true and RECEIPT_ENABLE. Logged as `receipt.viewed` with `via: admin`.",
         "security": [
           {
             "sessionCookie": []
@@ -3566,7 +3566,7 @@
             }
           },
           "404": {
-            "description": "Unknown secret (also when ADMIN_BURN=false, ENABLE_BURN=false or without AUDIT_LOG_REDIS)",
+            "description": "Unknown secret (also when ADMIN_BURN_ENABLE=false, BURN_ENABLE=false or without AUDIT_LOG_REDIS_ENABLE)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3627,7 +3627,7 @@
             }
           }
         },
-        "description": "Destroys a secret that is not opened, expired or burned yet, found by its `ref` from GET /v1/admin/secrets (ADMIN_BURN, ENABLE_BURN, AUDIT_LOG_REDIS). Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged as `secret.burned` with reason `admin`.",
+        "description": "Destroys a secret that is not opened, expired or burned yet, found by its `ref` from GET /v1/admin/secrets (ADMIN_BURN_ENABLE, BURN_ENABLE, AUDIT_LOG_REDIS_ENABLE). Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged as `secret.burned` with reason `admin`.",
         "security": [
           {
             "sessionCookie": []
@@ -3645,7 +3645,7 @@
         ],
         "operationId": "listServiceAccounts",
         "summary": "Technical users",
-        "description": "With the lifetimes to pick and whether the scope `admin` can be given. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "With the lifetimes to pick and whether the scope `admin` can be given. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -3745,7 +3745,7 @@
         ],
         "operationId": "createServiceAccount",
         "summary": "Create a technical user",
-        "description": "API only, cannot sign in. Logged as `admin.service_created`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "API only, cannot sign in. Logged as `admin.service_created`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -3868,7 +3868,7 @@
         ],
         "operationId": "changeServiceAccount",
         "summary": "Change a technical user",
-        "description": "`enabled: false` revokes all its tokens. Logged as `admin.service_changed` with old and new. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "`enabled: false` revokes all its tokens. Logged as `admin.service_changed` with old and new. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -3991,7 +3991,7 @@
         ],
         "operationId": "deleteServiceAccount",
         "summary": "Delete a technical user",
-        "description": "Revokes all its tokens. Logged as `admin.service_deleted`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Revokes all its tokens. Logged as `admin.service_deleted`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4104,7 +4104,7 @@
         ],
         "operationId": "listServiceAccountTokens",
         "summary": "Tokens of a technical user",
-        "description": " Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": " Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4215,7 +4215,7 @@
         ],
         "operationId": "issueServiceAccountToken",
         "summary": "Issue a token for a technical user",
-        "description": "Scopes `create`, `read`, `status`, `burn` and (API_ADMIN_TOKENS, given by a signed-in admin or with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN) `admin`. `ips` default to the technical user's networks; admin tokens need networks (API_ADMIN_TOKEN_REQUIRE_IP) and live at most API_ADMIN_TOKEN_MAX_EXPIRY. Logged as `admin.service_token_issued`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Scopes `create`, `read`, `status`, `burn` and (API_ADMIN_TOKEN_ENABLE, given by a signed-in admin or with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN) `admin`. `ips` default to the technical user's networks; admin tokens need networks (API_ADMIN_TOKEN_REQUIRE_IP) and live at most API_ADMIN_TOKEN_MAX_EXPIRY. Logged as `admin.service_token_issued`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4391,7 +4391,7 @@
         ],
         "operationId": "rotateServiceAccountToken",
         "summary": "Rotate a token of a technical user",
-        "description": "A new token with the same name, scopes and networks; the old one is revoked at once, or keeps working `graceSeconds` longer. Logged as `admin.service_token_rotated`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "A new token with the same name, scopes and networks; the old one is revoked at once, or keeps working `graceSeconds` longer. Logged as `admin.service_token_rotated`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4562,7 +4562,7 @@
         ],
         "operationId": "listUsers",
         "summary": "List the local users",
-        "description": "The accounts of AUTH_PROVIDER=local, without password hashes. Only with AUTH_PROVIDER=local and ADMIN_UI=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "The accounts of AUTH_PROVIDER=local, without password hashes. Only with AUTH_PROVIDER=local and ADMIN_ENABLE=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4654,7 +4654,7 @@
         ],
         "operationId": "createUser",
         "summary": "Create a local user",
-        "description": "Logged as `admin.user_created` (without the password). Only with AUTH_PROVIDER=local and ADMIN_UI=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Logged as `admin.user_created` (without the password). Only with AUTH_PROVIDER=local and ADMIN_ENABLE=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4714,7 +4714,7 @@
                       "maxLength": 200,
                       "pattern": "^[^,\\u0000-\\u001f]+$"
                     },
-                    "description": "group names for RECIPIENT_GROUPS and ADMIN_GROUPS"
+                    "description": "group names for RECIPIENTS_GROUPS and ADMIN_GROUPS"
                   },
                   "disabled": {
                     "type": "boolean",
@@ -4831,7 +4831,7 @@
         ],
         "operationId": "changeUser",
         "summary": "Change a local user",
-        "description": "Name, role, groups, disabled; only the fields sent change. Disabling ends the user's sessions and revokes their API tokens. Logged as `admin.user_changed`, `admin.user_disabled` or `admin.user_enabled` (old and new). The last active admin cannot be demoted or disabled, nobody demotes or disables themselves. Only with AUTH_PROVIDER=local and ADMIN_UI=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Name, role, groups, disabled; only the fields sent change. Disabling ends the user's sessions and revokes their API tokens. Logged as `admin.user_changed`, `admin.user_disabled` or `admin.user_enabled` (old and new). The last active admin cannot be demoted or disabled, nobody demotes or disables themselves. Only with AUTH_PROVIDER=local and ADMIN_ENABLE=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4890,7 +4890,7 @@
                       "maxLength": 200,
                       "pattern": "^[^,\\u0000-\\u001f]+$"
                     },
-                    "description": "group names for RECIPIENT_GROUPS and ADMIN_GROUPS"
+                    "description": "group names for RECIPIENTS_GROUPS and ADMIN_GROUPS"
                   },
                   "disabled": {
                     "type": "boolean",
@@ -5028,7 +5028,7 @@
         ],
         "operationId": "resetUserPassword",
         "summary": "Reset a local user's password",
-        "description": "Sets a new password; all sessions of the user end. Logged as `admin.user_password_reset` (without the password). Only with AUTH_PROVIDER=local and ADMIN_UI=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Sets a new password; all sessions of the user end. Logged as `admin.user_password_reset` (without the password). Only with AUTH_PROVIDER=local and ADMIN_ENABLE=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -5181,7 +5181,7 @@
         ],
         "operationId": "deleteUser",
         "summary": "Delete a local user",
-        "description": "Ends the user's sessions and revokes their API tokens. Logged as `admin.user_deleted`. Not the last active admin, not yourself. Only with AUTH_PROVIDER=local and ADMIN_UI=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKENS; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Ends the user's sessions and revokes their API tokens. Logged as `admin.user_deleted`. Not the last active admin, not yourself. Only with AUTH_PROVIDER=local and ADMIN_ENABLE=true. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -5355,7 +5355,7 @@
           "ttl": {
             "type": "integer",
             "minimum": 60,
-            "description": "Seconds until the secret expires (default DEFAULT_TTL, 60 to MAX_TTL; the form offers TTL_OPTIONS)",
+            "description": "Seconds until the secret expires (default TTL_DEFAULT, 60 to TTL_MAX; the form offers TTL_OPTIONS)",
             "examples": [
               86400
             ]
@@ -5364,7 +5364,7 @@
             "type": "integer",
             "minimum": 1,
             "default": 1,
-            "description": "How often it can be viewed (at most MAX_VIEWS)"
+            "description": "How often it can be viewed (at most VIEWS_MAX)"
           },
           "confirmed": {
             "type": "boolean",
@@ -5390,7 +5390,7 @@
               "type": "string",
               "maxLength": 200
             },
-            "description": "Only with sign-in on: groups whose members may open the secret, from RECIPIENT_GROUPS (Entra: group object ids; with RECIPIENT_GROUPS=* any group id from GET /v1/groups)"
+            "description": "Only with sign-in on: groups whose members may open the secret, from RECIPIENTS_GROUPS (Entra: group object ids; with RECIPIENTS_GROUPS=* any group id from GET /v1/groups)"
           },
           "responsible": {
             "type": "array",
@@ -5399,7 +5399,7 @@
               "format": "email",
               "maxLength": 254
             },
-            "description": "Only with sign-in and RESPONSIBLE=optional or required: e-mail addresses of the people who look after the secret. With STATUS_ACCESS=signed-in they may see the status and burn it. Checked like recipients (RECIPIENT_DOMAINS, RECIPIENTS_MAX); stored only as keyed hashes. RESPONSIBLE=required: at least one responsible person or group, otherwise 400 responsibles_required"
+            "description": "Only with sign-in and RESPONSIBLE_MODE=optional or required: e-mail addresses of the people who look after the secret. With RECEIPT_ACCESS=signed-in they may see the status and burn it. Checked like recipients (RECIPIENTS_DOMAINS, RECIPIENTS_MAX); stored only as keyed hashes. RESPONSIBLE_MODE=required: at least one responsible person or group, otherwise 400 responsibles_required"
           },
           "responsibleGroups": {
             "type": "array",
@@ -5412,7 +5412,7 @@
           "comment": {
             "type": "string",
             "maxLength": 2000,
-            "description": "AUDIT_COMMENT: what the secret is for (e.g. a ticket number), at most AUDIT_COMMENT_MAX characters. Goes into the audit log and the receipt, never into the secret. Required with AUDIT_COMMENT=required; refused (`comment_disabled`) with AUDIT_COMMENT=off."
+            "description": "AUDIT_COMMENT_MODE: what the secret is for (e.g. a ticket number), at most AUDIT_COMMENT_MAX characters. Goes into the audit log and the receipt, never into the secret. Required with AUDIT_COMMENT_MODE=required; refused (`comment_disabled`) with AUDIT_COMMENT_MODE=off."
           }
         }
       },
@@ -5479,12 +5479,12 @@
               "secret": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Plaintext (MIN_SECRET_CHARS to MAX_SECRET_CHARS characters)"
+                "description": "Plaintext (SECRET_MIN_CHARS to SECRET_MAX_CHARS characters)"
               },
               "passphrase": {
                 "type": "string",
                 "maxLength": 1000,
-                "description": "Required with REQUIRE_PASSPHRASE; at least MIN_PASSPHRASE_LENGTH characters and the classes of PASSPHRASE_COMPLEXITY"
+                "description": "Required with PASSPHRASE_REQUIRED; at least PASSPHRASE_MIN_LENGTH characters and the classes of PASSPHRASE_COMPLEXITY"
               }
             }
           }
@@ -5511,7 +5511,7 @@
               "string",
               "null"
             ],
-            "description": "null when receipts are switched off (ENABLE_RECEIPTS=false)"
+            "description": "null when receipts are switched off (RECEIPT_ENABLE=false)"
           },
           "secretPath": {
             "type": "string",
@@ -5543,7 +5543,7 @@
           },
           "comment": {
             "type": "string",
-            "description": "The stored comment (AUDIT_COMMENT)"
+            "description": "The stored comment (AUDIT_COMMENT_MODE)"
           }
         }
       },
@@ -5634,7 +5634,7 @@
               "string",
               "null"
             ],
-            "description": "While the secret can still be viewed null when ENABLE_RECEIPT_SHARE_LINK=false."
+            "description": "While the secret can still be viewed null when RECEIPT_SHARE_LINK_ENABLE=false."
           },
           "created": {
             "type": "string",
@@ -5666,7 +5666,7 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "Times of the views (no IPs are stored) Empty when ENABLE_VIEW_LOG=false."
+            "description": "Times of the views (no IPs are stored) Empty when RECEIPT_VIEW_LOG_ENABLE=false."
           },
           "recipients": {
             "type": "integer",
@@ -5680,7 +5680,7 @@
                 "null"
               ]
             },
-            "description": "Per view (same order as views): the name of the signed-in viewer, only for the creator and the responsible people (STATUS_ACCESS=signed-in) and when RECEIPT_SHOW_VIEWER includes name; else null"
+            "description": "Per view (same order as views): the name of the signed-in viewer, only for the creator and the responsible people (RECEIPT_ACCESS=signed-in) and when RECEIPT_SHOW_VIEWER includes name; else null"
           },
           "viewedByUser": {
             "type": "array",
@@ -5690,7 +5690,7 @@
                 "null"
               ]
             },
-            "description": "Per view: the address of the signed-in viewer, only for the creator and the responsible people (STATUS_ACCESS=signed-in) and when RECEIPT_SHOW_VIEWER includes email; else null"
+            "description": "Per view: the address of the signed-in viewer, only for the creator and the responsible people (RECEIPT_ACCESS=signed-in) and when RECEIPT_SHOW_VIEWER includes email; else null"
           },
           "creator": {
             "type": [
@@ -5706,7 +5706,7 @@
                 "description": "e-mail / user name"
               }
             },
-            "description": "STATUS_ACCESS=signed-in: who created the secret (null otherwise or when created without sign-in)"
+            "description": "RECEIPT_ACCESS=signed-in: who created the secret (null otherwise or when created without sign-in)"
           },
           "responsible": {
             "type": "object",
@@ -5729,10 +5729,10 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENT_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
+                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
               }
             },
-            "description": "STATUS_ACCESS=signed-in: the responsible people and groups"
+            "description": "RECEIPT_ACCESS=signed-in: the responsible people and groups"
           },
           "recipientNames": {
             "type": "object",
@@ -5755,18 +5755,18 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENT_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
+                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
               }
             },
-            "description": "STATUS_ACCESS=signed-in: the recipients (addresses and groups) by name; empty otherwise and for receipts from before this field (recipients keeps the count)"
+            "description": "RECEIPT_ACCESS=signed-in: the recipients (addresses and groups) by name; empty otherwise and for receipts from before this field (recipients keeps the count)"
           },
           "mayBurn": {
             "type": "boolean",
-            "description": "Whether the caller may burn it (STATUS_ACCESS=signed-in: the creator and the responsible people; an API token also needs the scope `burn`)"
+            "description": "Whether the caller may burn it (RECEIPT_ACCESS=signed-in: the creator and the responsible people; an API token also needs the scope `burn`)"
           },
           "comment": {
             "type": "string",
-            "description": "The comment given when the secret was created (AUDIT_COMMENT)"
+            "description": "The comment given when the secret was created (AUDIT_COMMENT_MODE)"
           }
         }
       },
@@ -5788,11 +5788,11 @@
                 "en"
               ]
             },
-            "description": "Languages the pages are served in (LANGUAGES; built in: en, de, more via TRANSLATIONS_DIR)"
+            "description": "Languages the pages are served in (LANG_AVAILABLE; built in: en, de, more via LANG_TRANSLATIONS_DIR)"
           },
           "defaultLang": {
             "type": "string",
-            "description": "Language when the visitor's choice and browser do not decide (DEFAULT_LANG)"
+            "description": "Language when the visitor's choice and browser do not decide (LANG_DEFAULT)"
           },
           "defaultTtl": {
             "type": "integer"
@@ -5814,15 +5814,15 @@
           },
           "minSecretChars": {
             "type": "integer",
-            "description": "MIN_SECRET_CHARS"
+            "description": "SECRET_MIN_CHARS"
           },
           "minPassphraseLength": {
             "type": "integer",
-            "description": "MIN_PASSPHRASE_LENGTH (0 = no minimum); enforced by the browser and by /v1/share"
+            "description": "PASSPHRASE_MIN_LENGTH (0 = no minimum); enforced by the browser and by /v1/share"
           },
           "requirePassphrase": {
             "type": "boolean",
-            "description": "REQUIRE_PASSPHRASE=true: every secret without a passphrase is refused (false with unless-recipients; see passphraseRule)"
+            "description": "PASSPHRASE_REQUIRED=true: every secret without a passphrase is refused (false with unless-recipients; see passphraseRule)"
           },
           "passphraseRule": {
             "type": "string",
@@ -5831,7 +5831,7 @@
               "always",
               "unless-recipients"
             ],
-            "description": "REQUIRE_PASSPHRASE: off, always, or unless-recipients (a secret without recipients needs a passphrase; passphrase_required otherwise)"
+            "description": "PASSPHRASE_REQUIRED: off, always, or unless-recipients (a secret without recipients needs a passphrase; passphrase_required otherwise)"
           },
           "confirmation": {
             "type": [
@@ -5863,7 +5863,7 @@
           },
           "features": {
             "type": "object",
-            "description": "Switchable features (ENABLE_*); false = switched off",
+            "description": "Switchable features (*_ENABLE); false = switched off",
             "required": [
               "passphrase",
               "views",
@@ -5932,11 +5932,11 @@
               },
               "shareMcp": {
                 "type": "boolean",
-                "description": "ENABLE_SERVER_CREATE_MCP: the MCP tool create_secret"
+                "description": "MCP_SERVER_CREATE_ENABLE: the MCP tool create_secret"
               },
               "openMcp": {
                 "type": "boolean",
-                "description": "ENABLE_SERVER_OPEN_MCP: the MCP tool open_secret"
+                "description": "MCP_SERVER_OPEN_ENABLE: the MCP tool open_secret"
               },
               "secretMetaApi": {
                 "type": "boolean"
@@ -6016,7 +6016,7 @@
               },
               "groupList": {
                 "type": "array",
-                "description": "The groups of RECIPIENT_GROUPS, only for a signed-in caller",
+                "description": "The groups of RECIPIENTS_GROUPS, only for a signed-in caller",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -6031,7 +6031,7 @@
               },
               "peopleSearch": {
                 "type": "boolean",
-                "description": "true with RECIPIENT_USER_GROUP: GET /v1/people suggests people"
+                "description": "true with RECIPIENTS_USER_GROUP: GET /v1/people suggests people"
               }
             }
           }
@@ -6066,7 +6066,7 @@
           },
           "docs": {
             "type": "string",
-            "description": "The API reference page; only with ENABLE_API_DOCS"
+            "description": "The API reference page; only with API_DOCS_ENABLE"
           },
           "openapi": {
             "type": "string",
@@ -6357,7 +6357,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Addresses and group names. A group from the directory search (RECIPIENT_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH=true)"
+            "description": "Addresses and group names. A group from the directory search (RECIPIENTS_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH_ENABLE=true)"
           },
           "recipientNames": {
             "type": "array",
@@ -6614,7 +6614,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Addresses and group names. A group from the directory search (RECIPIENT_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH=true)"
+            "description": "Addresses and group names. A group from the directory search (RECIPIENTS_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH_ENABLE=true)"
           },
           "recipientNames": {
             "type": "array",
@@ -6952,7 +6952,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "vnly_<id>_<secret>",
-        "description": "Personal API token (API_TOKENS=true), made on the API tokens page (`/settings/tokens`). Acts as its owner, only from its IP networks, with its scopes (create, read, status, burn), until it expires or is revoked. With API_TOKEN_REQUIRED=true the only way to call the API outside the server's own pages. Technical users' tokens (made by admins) may also have the scope `admin` for the admin API (API_ADMIN_TOKENS)."
+        "description": "Personal API token (API_TOKEN_ENABLE=true), made on the API tokens page (`/settings/tokens`). Acts as its owner, only from its IP networks, with its scopes (create, read, status, burn), until it expires or is revoked. With API_TOKEN_REQUIRED=true the only way to call the API outside the server's own pages. Technical users' tokens (made by admins) may also have the scope `admin` for the admin API (API_ADMIN_TOKEN_ENABLE)."
       }
     },
     "parameters": {
@@ -6960,7 +6960,7 @@
         "name": "X-Run-Id",
         "in": "header",
         "required": false,
-        "description": "Correlation id of the call (letters, digits and `_ . : @ / + = -`, at most 128). With AUDIT_LOG it goes into every audit event of the call and comes back in `X-Run-Id` and `X-Request-Id`; without one the server makes a UUID. `X-Request-Id` works the same.",
+        "description": "Correlation id of the call (letters, digits and `_ . : @ / + = -`, at most 128). With AUDIT_LOG_ENABLE it goes into every audit event of the call and comes back in `X-Run-Id` and `X-Request-Id`; without one the server makes a UUID. `X-Request-Id` works the same.",
         "schema": {
           "type": "string",
           "maxLength": 128,
@@ -7009,7 +7009,7 @@
     },
     "headers": {
       "RunId": {
-        "description": "The run id of the call (AUDIT_LOG)",
+        "description": "The run id of the call (AUDIT_LOG_ENABLE)",
         "schema": {
           "type": "string"
         }

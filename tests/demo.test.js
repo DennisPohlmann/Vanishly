@@ -14,13 +14,13 @@ const haveRedis = Boolean(process.env.REDIS_URL) || spawnSync('redis-server', ['
 test('demo mode: off by default; its limits must fit the test secret', () => {
   assert.equal(loadConfig({}).features.demo, false);
   assert.equal(loadConfig({ DEMO_MODE_ENABLE: 'true' }).features.demo, true);
-  assert.throws(() => loadConfig({ DEMO_MODE_ENABLE: 'true', MIN_SECRET_CHARS: String(DEMO_MODE_SECRET.length + 1) }), /DEMO_MODE_ENABLE/);
-  assert.throws(() => loadConfig({ DEMO_MODE_ENABLE: 'true', MAX_SECRET_CHARS: String(DEMO_MODE_SECRET.length - 1) }), /DEMO_MODE_ENABLE/);
+  assert.throws(() => loadConfig({ DEMO_MODE_ENABLE: 'true', SECRET_MIN_CHARS: String(DEMO_MODE_SECRET.length + 1) }), /DEMO_MODE_ENABLE/);
+  assert.throws(() => loadConfig({ DEMO_MODE_ENABLE: 'true', SECRET_MAX_CHARS: String(DEMO_MODE_SECRET.length - 1) }), /DEMO_MODE_ENABLE/);
   // DEMO_MODE_SECRET: an own test secret, only with demo mode, within the limits.
   assert.equal(loadConfig({ DEMO_MODE_ENABLE: 'true' }).demoSecret, DEMO_MODE_SECRET);
   assert.equal(loadConfig({ DEMO_MODE_ENABLE: 'true', DEMO_MODE_SECRET: 'Our test secret' }).demoSecret, 'Our test secret');
   assert.throws(() => loadConfig({ DEMO_MODE_SECRET: 'Our test secret' }), /DEMO_MODE_SECRET needs DEMO_MODE_ENABLE/);
-  assert.throws(() => loadConfig({ DEMO_MODE_ENABLE: 'true', DEMO_MODE_SECRET: 'x'.repeat(101), MAX_SECRET_CHARS: '100' }), /DEMO_MODE_SECRET/);
+  assert.throws(() => loadConfig({ DEMO_MODE_ENABLE: 'true', DEMO_MODE_SECRET: 'x'.repeat(101), SECRET_MAX_CHARS: '100' }), /DEMO_MODE_SECRET/);
 });
 
 test('demo mode: the server stores only the test secret', { skip: !haveRedis && 'no Redis' }, async () => {
@@ -32,7 +32,7 @@ test('demo mode: the server stores only the test secret', { skip: !haveRedis && 
     url = `redis://127.0.0.1:${port}`;
     await new Promise((r) => setTimeout(r, 300));
   }
-  const config = loadConfig({ REDIS_URL: url, REDIS_PREFIX: `demo${process.pid}:`, DEMO_MODE_ENABLE: 'true', DEMO_MODE_SECRET: 'Our <test> secret', ACCESS_LOG: 'false' });
+  const config = loadConfig({ REDIS_URL: url, REDIS_PREFIX: `demo${process.pid}:`, DEMO_MODE_ENABLE: 'true', DEMO_MODE_SECRET: 'Our <test> secret', ACCESS_LOG_ENABLE: 'false' });
   const store = await Store.connect(url, config);
   const srv = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' }).listen(0, '127.0.0.1');
   await new Promise((r) => srv.once('listening', r));
@@ -69,7 +69,7 @@ test('demo mode: the server stores only the test secret', { skip: !haveRedis && 
 });
 
 test('demo mode off: no notice, no test secret', async () => {
-  const config = loadConfig({ ACCESS_LOG: 'false' });
+  const config = loadConfig({ ACCESS_LOG_ENABLE: 'false' });
   // The home page needs no store.
   const srv = createApp({ config, store: /** @type {any} */ ({}), theme: loadTheme(config, 'test'), version: 'test' }).listen(0, '127.0.0.1');
   await new Promise((r) => srv.once('listening', r));

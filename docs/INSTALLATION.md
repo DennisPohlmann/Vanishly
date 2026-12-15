@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docker
 ```
 
 Edit `.env`: at least `BASE_URL` (your public address) and, behind a reverse
-proxy on the same host, `TRUST_PROXY=1` and `HSTS=true`. In a checkout:
+proxy on the same host, `TRUST_PROXY=1` and `HSTS_ENABLE=true`. In a checkout:
 `cd docker-compose/standalone && cp .env.example .env`. `.env` is required and
 git-ignored, keep real secrets only there. `docker-compose.yml` loads it with
 `env_file:` and sets no settings itself, so a variable set in your shell
@@ -101,14 +101,14 @@ docker run -d --name vanishly --network vanishly --restart unless-stopped \
 clients ([CLIENTS.md](CLIENTS.md)): up to version 3 `ENABLE_SHARE_API` and
 `ENABLE_OPEN_API` were on and covered the API and MCP. They are now four
 switches, all off by default, and the old names stop the start:
-`ENABLE_SERVER_CREATE_API` / `ENABLE_SERVER_OPEN_API` for `POST /api/v1/share`
-and `POST /api/v1/open`, `ENABLE_SERVER_CREATE_MCP` / `ENABLE_SERVER_OPEN_MCP`
+`API_SERVER_CREATE_ENABLE` / `API_SERVER_OPEN_ENABLE` for `POST /api/v1/share`
+and `POST /api/v1/open`, `MCP_SERVER_CREATE_ENABLE` / `MCP_SERVER_OPEN_ENABLE`
 for the MCP tools `create_secret` and `open_secret` (the MCP server, `/mcp`,
 stays on). If scripts (curl) or AI clients create secrets that way, set the
 matching ones to `true` in `.env`; better, move the scripts to a client,
 which encrypts on its own machine. The web pages are not affected.
 
-The older name `API_DOCS` (for `ENABLE_API_DOCS`) stops the start too: rename
+The older name `API_DOCS` (for `API_DOCS_ENABLE`) stops the start too: rename
 it in `.env`.
 
 Image tags: `latest` (newest release), `<major>.<minor>`, `<version>`,
@@ -157,7 +157,7 @@ helm test vanishly -n vanishly       # /healthz and the start page through the S
 ```yaml
 config:
   TRUST_PROXY: "10.0.0.0/8"   # the network of the ingress controller pods, as narrow as you can
-  HSTS: true
+  HSTS_ENABLE: true
 networkPolicy:                # with TRUST_PROXY: only the ingress controller may reach Vanishly
   enabled: true
   ingress:
@@ -266,14 +266,14 @@ container exit with code 78 (Compose restarts it again and again); the reason
 is in the log. With SELinux (Fedora, RHEL)
 mount the folder with `:ro,Z` instead of `:ro` in `docker-compose.yml`.
 Without Compose the folder is `/var/lib/vanishly/templates`
-(`TEMPLATES_DIR`). How to build one:
+(`TEMPLATE_DIR`). How to build one:
 [templates/README.md](../templates/README.md).
 
 Own translations work the same way: put `fr.json` (adds French) or
 `de.json` (replaces single German texts) into a folder, mount it with
 `- ./custom-translations:/var/lib/vanishly/translations:ro` and restart; the
 file format is in [CONFIG.md](CONFIG.md#languages). To serve English only,
-set `LANGUAGES=en`.
+set `LANG_AVAILABLE=en`.
 
 ## 7. Update
 
@@ -291,6 +291,12 @@ unpack the new archive over `/opt/vanishly` (your `/etc/vanishly/vanishly.env`
 is replaced by the example, so back it up first, or unpack without `etc/`:
 `tar -C / -xzf vanishly-<version>.tar.gz ./opt`) and `systemctl restart vanishly`.
 
+**Update to 5.0:** most settings have new names (area first, switches end
+in `_ENABLE`), and an old name still set stops the start and names the new
+one. Rename them in `.env` (or `vanishly.env`, the Helm values) before you
+update: the table and a `sed` command that does it are in
+[CONFIG.md](CONFIG.md#upgrading-to-50-renamed-settings).
+
 Open secrets survive an app update; a restart of Redis without persistence
 drops them (see [CONFIG.md](CONFIG.md#redis)).
 
@@ -298,9 +304,9 @@ Settings that contradict each other stop the start (exit code 78, the
 message names both) instead of being ignored. After an update check
 `docker compose logs vanishly` for these, which older versions accepted:
 `AUTH_API_AUDIENCE` with `API_TOKEN_REQUIRED=true` (set one of them),
-`ADMIN_BURN=true` without `ENABLE_BURN`, `ADMIN_UI`, admins or
-`AUDIT_LOG_REDIS=true` (remove it or add what it needs), and
-`RECEIPT_SHOW_VIEWER` set with `ENABLE_RECEIPTS=false` (remove it or turn
+`ADMIN_BURN_ENABLE=true` without `BURN_ENABLE`, `ADMIN_ENABLE`, admins or
+`AUDIT_LOG_REDIS_ENABLE=true` (remove it or add what it needs), and
+`RECEIPT_SHOW_VIEWER` set with `RECEIPT_ENABLE=false` (remove it or turn
 receipts on).
 
 ## 8. Troubleshooting
@@ -309,7 +315,7 @@ receipts on).
 |---|---|
 | `/healthz` answers 503 | Redis not reachable, read-only or out of memory: check `REDIS_URL`, `docker compose logs redis` |
 | Vanishly stops with exit code 69 | At start Redis was not reachable within 10 s or refused writes; the message names the reason. Docker restarts the container until Redis is ready |
-| Start fails with `template "x" not found` | the folder is missing in `TEMPLATES_DIR` and `templates/`, or has no `theme.css` |
+| Start fails with `template "x" not found` | the folder is missing in `TEMPLATE_DIR` and `templates/`, or has no `theme.css` |
 | Podman: `unknown mount option "uid=999"`, or `podman-compose up` hangs | an older `docker-compose.yml`: Podman refuses `uid=` on the Redis tmpfs; with `mode=0700` alone Redis (uid 999) cannot read `/data` and exits ("Permission denied"), and the old `condition: service_healthy` then waits for it forever. Use the current file (`/data:mode=1777`, plain `depends_on`) |
 | Redis exits with `can't open the RDB file ... Permission denied` | `/data` is not readable for uid 999; use `/data:mode=1777` as in the current `docker-compose.yml` |
 | Start fails with `invalid number` | a numeric setting is out of range ([CONFIG.md](CONFIG.md)) |
@@ -319,7 +325,7 @@ receipts on).
 | Page without JavaScript shows nothing | the encryption needs JavaScript; this is on purpose |
 | "The sign-in did not work" | the log says why (`auth: sign-in failed: ...`): wrong client secret, redirect URI not registered as `<BASE_URL>/auth/callback`, token of another tenant, or an account without an e-mail address / user name |
 | "The sign-in service is not reachable" | Vanishly cannot fetch `<issuer>/.well-known/openid-configuration`: check `ENTRA_TENANT_ID` / `OIDC_ISSUER` and outgoing HTTPS |
-| A recipient in a group gets "not shared with your account" | no `groups` claim in the token: add "Group claims" in the app registration, or `ENTRA_GRAPH=true` for users in more than 200 groups |
+| A recipient in a group gets "not shared with your account" | no `groups` claim in the token: add "Group claims" in the app registration, or `ENTRA_GRAPH_ENABLE=true` for users in more than 200 groups |
 
 Logs: `docker compose logs -f vanishly` or `journalctl -u vanishly -f`.
 
@@ -359,7 +365,7 @@ To try it on your own machine: [docker-compose/keycloak](../docker-compose/keycl
 
 ## 11. Audit log shipping
 
-The audit log (`AUDIT_LOG=true`, see [CONFIG.md](CONFIG.md#audit-log)) is
+The audit log (`AUDIT_LOG_ENABLE=true`, see [CONFIG.md](CONFIG.md#audit-log)) is
 one JSON object per line, on stdout and/or in `AUDIT_LOG_FILE`; the format
 (`AUDIT_LOG_FORMAT`) decides the field names: `ecs` for Elastic and most
 others, `otel` for OpenTelemetry pipelines. The chain fields stay inside
@@ -371,9 +377,9 @@ Keep the file on a volume (the container's root file system is read-only):
 services:
   vanishly:
     environment:
-      AUDIT_LOG: "true"
+      AUDIT_LOG_ENABLE: "true"
       AUDIT_LOG_FILE: /var/log/vanishly/audit.jsonl
-      AUDIT_LOG_STDOUT: "true"
+      AUDIT_LOG_STDOUT_ENABLE: "true"
       AUDIT_LOG_HMAC_KEY_FILE: /run/secrets/audit_hmac_key
     volumes:
       - audit:/var/log/vanishly
@@ -457,18 +463,18 @@ and Redis copies are written before the action goes on.
 
 In a cluster with a log collector (Fluent Bit, Promtail / Grafana Alloy,
 Filebeat, the OpenTelemetry Collector's `filelog` receiver) no exporter is
-needed: with `AUDIT_LOG_STDOUT=true` every pod writes one JSON line per
+needed: with `AUDIT_LOG_STDOUT_ENABLE=true` every pod writes one JSON line per
 event to stdout and the collector ships it like any other pod log.
 Settings for the chart (`helm upgrade --install vanishly ... -f audit.yaml`):
 
 ```yaml
 # audit.yaml
 config:
-  AUDIT_LOG: "true"
+  AUDIT_LOG_ENABLE: "true"
   AUDIT_LOG_FORMAT: ecs          # field names for Elastic, Loki, Splunk
-  AUDIT_LOG_STDOUT: "true"       # the copy the cluster's collector ships
-  AUDIT_LOG_REDIS: "true"        # the durable copy: fail-closed, admin view across all pods
-  AUDIT_COMMENT: optional
+  AUDIT_LOG_STDOUT_ENABLE: "true"       # the copy the cluster's collector ships
+  AUDIT_LOG_REDIS_ENABLE: "true"        # the durable copy: fail-closed, admin view across all pods
+  AUDIT_COMMENT_MODE: optional
   ADMIN_GROUPS: /vanishly-admins
 secretConfig:
   AUDIT_LOG_HMAC_KEY: change-me  # at least 32 random characters, e.g. openssl rand -base64 48
@@ -481,11 +487,11 @@ secretConfig:
   `event.dataset = vanishly.audit` (ECS; `Attributes["event.name"]`
   starting with `vanishly.` for `otel`) as audit events, e.g. in Loki
   `{app="vanishly"} | json | event_dataset="vanishly.audit"`, or switch the
-  access log off (`ACCESS_LOG=false`).
+  access log off (`ACCESS_LOG_ENABLE=false`).
 - **stdout alone is not fail-closed.** Vanishly cannot tell whether the
   collector got a line: when it lags or is down while the kubelet rotates
   the container logs (by default about 10 MiB × 5 files per container),
-  events are lost unnoticed. Hence `AUDIT_LOG_REDIS=true` (written before
+  events are lost unnoticed. Hence `AUDIT_LOG_REDIS_ENABLE=true` (written before
   the action goes on; with `AUDIT_LOG_FAIL=closed` the action is refused
   when that fails) and the HMAC key: a gap in the shipped copy then shows
   as a broken chain, and the `audit.checkpoint` events and the Redis copy
@@ -518,7 +524,7 @@ secretConfig:
 
 Vanishly's Redis keeps everything in memory by default: a restart loses the
 secrets, which is often wanted. The admin interface keeps more there: the
-audit log stream (`AUDIT_LOG_REDIS`), API tokens, technical users and token
+audit log stream (`AUDIT_LOG_REDIS_ENABLE`), API tokens, technical users and token
 permissions. For them Redis needs persistence; `/admin` warns without it.
 The (encrypted) secrets are then on disk as well; their keys still never
 reach the server.

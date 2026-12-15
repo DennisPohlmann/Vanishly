@@ -315,7 +315,7 @@
   "admin.tab.services": "Użytkownicy techniczni",
   "admin.tab.policies": "Uprawnienia tokenów",
   "admin.tab.users": "Użytkownicy",
-  "admin.warn.audit_not_in_redis": "Dziennik audytu nie jest zapisywany w Redis (AUDIT_LOG_REDIS=false): brakuje przeglądu sekretów, a zdarzenia z innych replik nie są wyświetlane.",
+  "admin.warn.audit_not_in_redis": "Dziennik audytu nie jest zapisywany w Redis (AUDIT_LOG_REDIS_ENABLE=false): brakuje przeglądu sekretów, a zdarzenia z innych replik nie są wyświetlane.",
   "admin.warn.no_persistence": "Redis nie zachowuje niczego po restarcie (brak pliku append-only, brak migawek): dziennik audytu w Redis, tokeny API, użytkownicy techniczni i uprawnienia tokenów zostaną utracone przy restarcie Redis. Włącz trwałość danych (docs/INSTALLATION.md).",
   "admin.warn.persistence_unknown": "Nie można sprawdzić, czy Redis zachowuje dane po restarcie (CONFIG niedozwolone); plik append-only jest wyłączony. Upewnij się, że Twój Redis ma trwałość danych dla dziennika audytu i tokenów.",
   "admin.tokensIntro": "Wszystkie tokeny API wszystkich użytkowników i użytkowników technicznych. Unieważnienie działa natychmiast i jest rejestrowane.",

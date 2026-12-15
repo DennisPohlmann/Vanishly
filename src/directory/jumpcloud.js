@@ -1,5 +1,5 @@
 // Vanishly - JumpCloud through its API with an API key (DIRECTORY_API_TOKEN,
-// of a read-only administrator). RECIPIENT_USER_GROUP is a user group id;
+// of a read-only administrator). RECIPIENTS_USER_GROUP is a user group id;
 // members of nested groups count. EU organisations: DIRECTORY_URL=https://console.eu.jumpcloud.com
 
 import { Directory, str } from './base.js';

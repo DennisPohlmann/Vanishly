@@ -83,9 +83,9 @@ config:
   # ingress controller: any other pod in the range could forge its address.
   TRUST_PROXY: ""
   # Send Strict-Transport-Security (false); only behind HTTPS.
-  HSTS: ""
+  HSTS_ENABLE: ""
   # One line per request on stdout, ids replaced by :id (true).
-  ACCESS_LOG: ""
+  ACCESS_LOG_ENABLE: ""
   # Prefix of all Redis keys (vanishly:).
   REDIS_PREFIX: ""
   # PEM file of an own CA for a rediss:// redis.external.url (mount it with extraVolumes).
@@ -96,38 +96,38 @@ config:
   # default, aurora, example-brand or a folder of templates.files (default).
   TEMPLATE: ""
   # auto, light or dark (the template's choice).
-  DEFAULT_MODE: ""
+  THEME_DEFAULT_MODE: ""
   # Where own templates are mounted (/var/lib/vanishly/templates).
-  TEMPLATES_DIR: ""
+  TEMPLATE_DIR: ""
   # Languages served, e.g. en,de (all translations: en,de,es,fr,it,nl,pl,pt).
-  LANGUAGES: ""
-  # When the browser names none of LANGUAGES (en).
-  DEFAULT_LANG: ""
+  LANG_AVAILABLE: ""
+  # When the browser names none of LANG_AVAILABLE (en).
+  LANG_DEFAULT: ""
   # Own translations (/var/lib/vanishly/translations); see the chart README.
-  TRANSLATIONS_DIR: ""
+  LANG_TRANSLATIONS_DIR: ""
   # == Expiry and views
   # Time spans: 30s, 15m (m = minutes), 8h, 7d, 2w, 6mo (months), 1y; a plain number is seconds.
-  # Expiry dropdown, e.g. 15m,1h,1d,7d (5m,1h,1d,3d,7d up to MAX_TTL).
+  # Expiry dropdown, e.g. 15m,1h,1d,7d (5m,1h,1d,3d,7d up to TTL_MAX).
   TTL_OPTIONS: ""
   # Preselected expiry, e.g. 1d (1 day or the closest option).
-  DEFAULT_TTL: ""
+  TTL_DEFAULT: ""
   # Longest expiry, 5m-1y (7d, or the largest TTL_OPTIONS entry).
-  MAX_TTL: ""
+  TTL_MAX: ""
   # Most views per secret, 1-100 (10).
-  MAX_VIEWS: ""
+  VIEWS_MAX: ""
   # How long a receipt stays after its secret is gone, 0-1y, e.g. 30d, 6mo (7d).
   RECEIPT_KEEP: ""
   # == Secret and passphrase rules
   # Longest secret in characters (10000).
-  MAX_SECRET_CHARS: ""
+  SECRET_MAX_CHARS: ""
   # Shortest secret in characters (1).
-  MIN_SECRET_CHARS: ""
+  SECRET_MIN_CHARS: ""
   # Shortest passphrase, 0 = any (0).
-  MIN_PASSPHRASE_LENGTH: ""
+  PASSPHRASE_MIN_LENGTH: ""
   # upper,lower,digit,symbol or all (none).
   PASSPHRASE_COMPLEXITY: ""
   # true: every secret needs a passphrase; unless-recipients: every secret without recipients (false).
-  REQUIRE_PASSPHRASE: ""
+  PASSPHRASE_REQUIRED: ""
   # Wrong passphrases before the secret burns (5).
   PASSPHRASE_ATTEMPTS: ""
   # == Confirmation checkbox before "Create secret link"
@@ -181,41 +181,41 @@ config:
   ADMIN_ALLOWED_IPS: ""
   ADMIN_DENIED_IPS: ""
   # == API (true = on)
-  ENABLE_API: ""
-  # The MCP server (on with the API); its create_secret / open_secret need ENABLE_SERVER_CREATE_MCP / ENABLE_SERVER_OPEN_MCP.
-  ENABLE_MCP: ""
-  MCP_OAUTH: ""
+  API_ENABLE: ""
+  # The MCP server (on with the API); its create_secret / open_secret need MCP_SERVER_CREATE_ENABLE / MCP_SERVER_OPEN_ENABLE.
+  MCP_ENABLE: ""
+  MCP_OAUTH_ENABLE: ""
   # MCP protocol versions /mcp speaks (2026-07-28,2025-11-25,2025-06-18); 2026-07-28 alone is strictest.
   MCP_PROTOCOL_VERSIONS: ""
-  ENABLE_API_DOCS: ""
-  ENABLE_API_LINK: ""
+  API_DOCS_ENABLE: ""
+  API_LINK_ENABLE: ""
   # Off by default: POST /api/v1/share and /open, where the server sees the secret (curl). The clients do not need them.
-  ENABLE_SERVER_CREATE_API: ""
-  ENABLE_SERVER_OPEN_API: ""
+  API_SERVER_CREATE_ENABLE: ""
+  API_SERVER_OPEN_ENABLE: ""
   # Off by default: the MCP tools create_secret and open_secret, apart from the API's switches.
-  ENABLE_SERVER_CREATE_MCP: ""
-  ENABLE_SERVER_OPEN_MCP: ""
-  ENABLE_SECRET_META_API: ""
-  ENABLE_CONFIG_API: ""
-  ENABLE_ME_API: ""
-  ENABLE_CREATE_API: ""
-  ENABLE_REVEAL_API: ""
-  ENABLE_RECEIPT_API: ""
-  ENABLE_API_INDEX: ""
+  MCP_SERVER_CREATE_ENABLE: ""
+  MCP_SERVER_OPEN_ENABLE: ""
+  API_SECRET_META_ENABLE: ""
+  API_CONFIG_ENABLE: ""
+  API_ME_ENABLE: ""
+  API_CREATE_ENABLE: ""
+  API_REVEAL_ENABLE: ""
+  API_RECEIPT_ENABLE: ""
+  API_INDEX_ENABLE: ""
   # == Features (true = on)
-  ENABLE_PASSPHRASE: ""
-  ENABLE_VIEWS: ""
-  ENABLE_RECEIPTS: ""
-  ENABLE_BURN: ""
-  ENABLE_VIEW_LOG: ""
-  ENABLE_RECEIPT_SHARE_LINK: ""
-  ENABLE_GENERATOR: ""
-  ENABLE_GENERATOR_EXTENDED: ""
-  ENABLE_LANG_SWITCH: ""
-  ENABLE_THEME_TOGGLE: ""
-  ENABLE_GITHUB_LINK: ""
+  PASSPHRASE_ENABLE: ""
+  VIEWS_ENABLE: ""
+  RECEIPT_ENABLE: ""
+  BURN_ENABLE: ""
+  RECEIPT_VIEW_LOG_ENABLE: ""
+  RECEIPT_SHARE_LINK_ENABLE: ""
+  GENERATOR_ENABLE: ""
+  GENERATOR_EXTENDED_ENABLE: ""
+  LANG_SWITCH_ENABLE: ""
+  THEME_TOGGLE_ENABLE: ""
+  GITHUB_LINK_ENABLE: ""
   # The user documentation /docs and /docs/clients and its "Docs" links.
-  ENABLE_DOCS: ""
+  DOCS_ENABLE: ""
   # Own user documentation (http:// or https://): the footer's "Docs" link points there instead of /docs.
   DOCS_URL: ""
   # Demo mode for a test system: every new secret becomes the test secret DEMO_MODE_SECRET (default false).
@@ -224,9 +224,9 @@ config:
   DEMO_MODE_SECRET: ""
   # == Clients (docs/CLIENTS.md)
   # The download page /downloads and GET /api/v1/downloads (the command line clients in the image).
-  ENABLE_DOWNLOADS: ""
+  DOWNLOADS_ENABLE: ""
   # The "Downloads" link in the footer, next to "API" (the page stays).
-  ENABLE_DOWNLOADS_LINK: ""
+  DOWNLOADS_LINK_ENABLE: ""
   # Older Vanishly clients (X-Vanishly-Client) get 426 with a link to /downloads, e.g. 3.1.0.
   CLIENT_MIN_VERSION: ""
   # Older clients keep working but show a notice to update, e.g. 3.2.0; not below CLIENT_MIN_VERSION.
@@ -246,7 +246,7 @@ config:
   # Entra ID: the unencrypted RSA key of that certificate (PEM file; may be the same file).
   ENTRA_CLIENT_KEY_FILE: ""
   # Entra ID: group search and large group lists via Microsoft Graph, needs GroupMember.Read.All (false).
-  ENTRA_GRAPH: ""
+  ENTRA_GRAPH_ENABLE: ""
   # Entra ID, national clouds only: sign-in host (https://login.microsoftonline.com).
   ENTRA_AUTHORITY: ""
   # Entra ID, national clouds only: Graph host (https://graph.microsoft.com).
@@ -267,7 +267,7 @@ config:
   # Only these e-mail domains sign in, e.g. example.com (any; required for google).
   AUTH_ALLOWED_DOMAINS: ""
   # Presets: people/group search in the provider's directory, see docs/providers (false).
-  DIRECTORY_API: ""
+  DIRECTORY_ENABLE: ""
   # Presets: directory API address where it differs from the issuer (Auth0 custom domain, JumpCloud EU).
   DIRECTORY_URL: ""
   # keycloak, auth0, ping: own client for the directory (the sign-in client).
@@ -299,36 +299,36 @@ config:
   # Sign out also at the provider: provider or local (provider; entra: local).
   AUTH_LOGOUT: ""
   # Sign in automatically when the provider still knows the visitor (false).
-  AUTH_AUTO_LOGIN: ""
+  AUTH_AUTO_LOGIN_ENABLE: ""
   # Who may create secrets: signed-in or anyone (signed-in).
   AUTH_CREATE: ""
   # Accept bearer tokens on the API with this audience, e.g. api://<client id> (off).
   AUTH_API_AUDIENCE: ""
   # Recipients field: off, optional or required (optional).
-  RECIPIENTS: ""
+  RECIPIENTS_MODE: ""
   # Most recipients per secret, 1-50 (10).
   RECIPIENTS_MAX: ""
   # Groups to choose from: Name=<group id>,... or * for a search in the directory (none).
-  RECIPIENT_GROUPS: ""
-  # People search in the form: the group whose members are suggested, needs ENTRA_GRAPH or DIRECTORY_API (off).
-  RECIPIENT_USER_GROUP: ""
+  RECIPIENTS_GROUPS: ""
+  # People search in the form: the group whose members are suggested, needs ENTRA_GRAPH_ENABLE or DIRECTORY_ENABLE (off).
+  RECIPIENTS_USER_GROUP: ""
   # Allowed e-mail domains of recipients, e.g. example.com,example.de (any).
-  RECIPIENT_DOMAINS: ""
-  # Entra ID with ENTRA_GRAPH: only addresses of users in the directory (false).
+  RECIPIENTS_DOMAINS: ""
+  # Entra ID with ENTRA_GRAPH_ENABLE: only addresses of users in the directory (false).
   RECIPIENTS_DIRECTORY_ONLY: ""
   # Who opened it, shown to creator and responsible: name, email, true (both) or false (true).
   RECEIPT_SHOW_VIEWER: ""
   # Responsible people/groups of a secret: off, optional or required (off).
-  RESPONSIBLE: ""
+  RESPONSIBLE_MODE: ""
   # Who sees the status page: link or signed-in (signed-in with sign-in, else link).
-  STATUS_ACCESS: ""
+  RECEIPT_ACCESS: ""
   # == Audit log (docs/CONFIG.md#audit-log)
   # In Kubernetes the cluster's log collector is enough (no exporter needed),
   # see docs/INSTALLATION.md#kubernetes. A typical setup:
   #   config:
-  #     AUDIT_LOG: "true"
-  #     AUDIT_LOG_STDOUT: "true"   # shipped by the collector; filter event.dataset=vanishly.audit
-  #     AUDIT_LOG_REDIS: "true"    # fail-closed copy; admin view across pods
+  #     AUDIT_LOG_ENABLE: "true"
+  #     AUDIT_LOG_STDOUT_ENABLE: "true"   # shipped by the collector; filter event.dataset=vanishly.audit
+  #     AUDIT_LOG_REDIS_ENABLE: "true"    # fail-closed copy; admin view across pods
   #     AUDIT_LOG_REDIS_MAXLEN: "200000"  # the built-in Redis is memory only: bound it,
   #                                       # or use an external persistent Redis
   #   secretConfig:
@@ -336,7 +336,7 @@ config:
   # Each pod keeps its own hash chain (instance = pod name); keep the shipped
   # lines unchanged (Loki raw line, or event.original in Elasticsearch).
   # Audit events (who, what, when, for whom), hash-chained (false).
-  AUDIT_LOG: ""
+  AUDIT_LOG_ENABLE: ""
   # Field names: ecs, otel or plain (ecs).
   AUDIT_LOG_FORMAT: ""
   # Pretty-printed over several lines, development only (false).
@@ -346,9 +346,9 @@ config:
   # fsync every event (true).
   AUDIT_LOG_FSYNC: ""
   # Events on stdout for log shipping (true without file and Redis stream).
-  AUDIT_LOG_STDOUT: ""
+  AUDIT_LOG_STDOUT_ENABLE: ""
   # Into the Redis stream, feeds the admin view across replicas (false).
-  AUDIT_LOG_REDIS: ""
+  AUDIT_LOG_REDIS_ENABLE: ""
   # Keep about this many events in the stream, 0 = all (0).
   AUDIT_LOG_REDIS_MAXLEN: ""
   # AUDIT_LOG_HMAC_KEY (signs every event) is a credential: set it through secretConfig or existingSecret.
@@ -379,12 +379,12 @@ config:
   # Webhook body: json or splunk (HEC envelope) (json).
   AUDIT_LOG_WEBHOOK_FORMAT: ""
   # Comment per secret for the audit log: off, optional or required (off).
-  AUDIT_COMMENT: ""
+  AUDIT_COMMENT_MODE: ""
   # Most characters of a comment, 10-2000 (500).
   AUDIT_COMMENT_MAX: ""
   # == API tokens and admins (need sign-in)
   # Personal API tokens, "API tokens" in the user menu (false).
-  API_TOKENS: ""
+  API_TOKEN_ENABLE: ""
   # Outside the server's own pages the API takes only these tokens (false).
   API_TOKEN_REQUIRED: ""
   # Only these addresses may make tokens (everyone signed in).
@@ -399,7 +399,7 @@ config:
   API_TOKEN_DEFAULT_EXPIRY: ""
   # Longest lifetime allowed, e.g. 1y (never = no cap).
   API_TOKEN_MAX_EXPIRY: ""
-  # Lifetime of the token an MCP client gets by signing in (MCP_OAUTH), at most API_TOKEN_MAX_EXPIRY (1d).
+  # Lifetime of the token an MCP client gets by signing in (MCP_OAUTH_ENABLE), at most API_TOKEN_MAX_EXPIRY (1d).
   MCP_OAUTH_TOKEN_EXPIRY: ""
   # Active (not revoked, not expired) tokens per user, 0-1000, 0 = no limit (10).
   API_TOKEN_MAX_PER_USER: ""
@@ -414,25 +414,25 @@ config:
   # Other scopes per group: <group>=<scopes>;... e.g. /support=read (none).
   API_TOKEN_SCOPES_BY_GROUP: ""
   # Admins set scopes and token limits per user and group on /admin (true, with admins).
-  API_TOKEN_ADMIN_POLICY: ""
+  API_TOKEN_ADMIN_POLICY_ENABLE: ""
   # Admins (addresses): the whole admin interface /admin and the admin API (none).
   ADMIN_USERS: ""
   # Admin groups, as in the groups claim (Keycloak: /vanishly-admins; Entra: object id) (none).
   ADMIN_GROUPS: ""
   # The admin interface /admin and the admin API at all (true).
-  ADMIN_UI: ""
+  ADMIN_ENABLE: ""
   # The audit log tab for admins (true).
-  AUDIT_ADMIN_VIEW: ""
-  # Admins may burn any secret (Secrets tab, admin API; needs ENABLE_BURN) (true).
-  ADMIN_BURN: ""
-  # "My secrets" in the user menu: own secrets and those for the user or their groups (needs AUDIT_LOG_REDIS) (true).
-  MY_SECRETS: ""
+  ADMIN_AUDIT_VIEW_ENABLE: ""
+  # Admins may burn any secret (Secrets tab, admin API; needs BURN_ENABLE) (true).
+  ADMIN_BURN_ENABLE: ""
+  # "My secrets" in the user menu: own secrets and those for the user or their groups (needs AUDIT_LOG_REDIS_ENABLE) (true).
+  MY_SECRETS_ENABLE: ""
   # The refs on "My secrets" (own secrets) and in the admins' Secrets tab (all) open the status page, with burn, without the link (needs receipts) (true).
-  SECRET_DETAILS: ""
+  MY_SECRETS_DETAILS_ENABLE: ""
   # Technical users (API only, made by admins) (true).
-  API_SERVICE_ACCOUNTS: ""
+  API_SERVICE_ACCOUNT_ENABLE: ""
   # The "admin" scope for technical users' tokens: the admin API by token (true, with admins).
-  API_ADMIN_TOKENS: ""
+  API_ADMIN_TOKEN_ENABLE: ""
   # Admin tokens must be bound to IP networks (true).
   API_ADMIN_TOKEN_REQUIRE_IP: ""
   # Longest lifetime of an admin token (90d).
@@ -461,18 +461,18 @@ extraEnv: []
 # -- More envFrom sources (configMapRef/secretRef). Templated with tpl.
 extraEnvFrom: []
 
-# Own design templates, mounted read-only at TEMPLATES_DIR. Vanishly reads
+# Own design templates, mounted read-only at TEMPLATE_DIR. Vanishly reads
 # only plain files (no symbolic links), so files from ConfigMaps (which
 # Kubernetes mounts as links) are copied into an emptyDir by an init
 # container first. Pick the folder with config.TEMPLATE.
 templates:
-  # -- Text template files by path below TEMPLATES_DIR, e.g. `my-brand/theme.css` with the CSS as value.
+  # -- Text template files by path below TEMPLATE_DIR, e.g. `my-brand/theme.css` with the CSS as value.
   files: {}
   # -- Binary template files by path, base64 encoded (`my-brand/assets/logo.png: iVBOR...`).
   binaryFiles: {}
-  # -- Existing ConfigMaps with template files; each `{name, items: [{key, path}]}` (path below TEMPLATES_DIR).
+  # -- Existing ConfigMaps with template files; each `{name, items: [{key, path}]}` (path below TEMPLATE_DIR).
   existingConfigMaps: []
-  # -- A volume source mounted directly at TEMPLATES_DIR instead (e.g. `persistentVolumeClaim: {claimName: x}`), not with files/existingConfigMaps. Its files must be plain files.
+  # -- A volume source mounted directly at TEMPLATE_DIR instead (e.g. `persistentVolumeClaim: {claimName: x}`), not with files/existingConfigMaps. Its files must be plain files.
   volume: {}
   copy:
     # -- Image of the init container that copies the files (default: the Vanishly image).

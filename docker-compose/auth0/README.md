@@ -24,7 +24,7 @@ All settings are in `.env`; the details of each are in
 4. For the search: a **Machine to Machine** application authorized for the
    **Auth0 Management API** with `read:users` and `read:roles` (or authorize
    the sign-in application and leave `DIRECTORY_CLIENT_*` empty). Without
-   the search set `DIRECTORY_API=false` in `.env`.
+   the search set `DIRECTORY_ENABLE=false` in `.env`.
 
 ## 2. Settings and start
 
@@ -49,10 +49,10 @@ Optional:
 | Setting | Example |
 |---|---|
 | `OIDC_GROUPS_CLAIM` | the claim of your Action, e.g. `https://ots.example.com/groups` |
-| `RECIPIENT_GROUPS` | `Finance=finance,IT=it` (role names; no group search with Auth0) |
+| `RECIPIENTS_GROUPS` | `Finance=finance,IT=it` (role names; no group search with Auth0) |
 | `DIRECTORY_CLIENT_ID` / `DIRECTORY_CLIENT_SECRET` | the Machine to Machine application |
 | `DIRECTORY_URL` | with a custom domain: `https://<tenant>.<region>.auth0.com` |
-| `RECIPIENT_USER_GROUP` | `rol_...`, the id of the role whose users the form suggests |
+| `RECIPIENTS_USER_GROUP` | `rol_...`, the id of the role whose users the form suggests |
 | `ADMIN_GROUPS` | a role name of the admins; or `ADMIN_USERS` with e-mail addresses |
 
 ```bash
@@ -62,7 +62,7 @@ docker compose logs vanishly
 
 A wrong or missing value stops the start with a message in the log. On a
 server put a reverse proxy with TLS in front of `127.0.0.1:3000` and set
-`BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS=true`
+`BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS_ENABLE=true`
 ([docs/INSTALLATION.md](../../docs/INSTALLATION.md)).
 
 ## How it is set up
@@ -71,7 +71,7 @@ server put a reverse proxy with TLS in front of `127.0.0.1:3000` and set
   [standalone](../standalone/docker-compose.yml)); it sets nothing itself
   and loads `.env` with `env_file:`. Port only on 127.0.0.1.
 - `.env` (from `.env.example`, git-ignored): every setting, first what this
-  example sets (`AUTH_PROVIDER=auth0`, `OIDC_*`, `AUTH_ALLOWED_DOMAINS`, `DIRECTORY_*`, `RECIPIENTS=optional`, the groups and admins), then the others with their defaults. `ENTRA_*` and
+  example sets (`AUTH_PROVIDER=auth0`, `OIDC_*`, `AUTH_ALLOWED_DOMAINS`, `DIRECTORY_*`, `RECIPIENTS_MODE=optional`, the groups and admins), then the others with their defaults. `ENTRA_*` and
   `LOCAL_*` are for other providers and stay empty.
 - Own templates: mount them in your `docker-compose.override.yml`, as in
   [standalone](../standalone/docker-compose.yml).

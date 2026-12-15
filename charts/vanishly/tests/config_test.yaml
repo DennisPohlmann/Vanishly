@@ -20,16 +20,16 @@ tests:
     template: templates/configmap.yaml
     set:
       config:
-        MAX_VIEWS: 5
-        HSTS: true
+        VIEWS_MAX: 5
+        HSTS_ENABLE: true
         TTL_OPTIONS: 15m,1h
         SOME_NEW_SETTING: x
     asserts:
       - equal:
           path: data
           value:
-            MAX_VIEWS: "5"
-            HSTS: "true"
+            VIEWS_MAX: "5"
+            HSTS_ENABLE: "true"
             TTL_OPTIONS: 15m,1h
             SOME_NEW_SETTING: x
 

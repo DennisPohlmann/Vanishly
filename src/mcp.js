@@ -1,8 +1,8 @@
-// Vanishly - MCP server (ENABLE_MCP) at /mcp: AI clients (Claude, Copilot,
+// Vanishly - MCP server (MCP_ENABLE) at /mcp: AI clients (Claude, Copilot,
 // Cursor, ...) create secrets and check or burn them. Streamable HTTP without
 // sessions or streams: every POST is one JSON-RPC message, answered as JSON.
 // Each tool runs the matching API endpoint in this process, so sign-in, API
-// tokens and their scopes, ENABLE_* switches, rate limits and the audit log
+// tokens and their scopes, *_ENABLE switches, rate limits and the audit log
 // apply exactly as for a script.
 //
 // Protocol versions (MCP_PROTOCOL_VERSIONS, the operator's allow list):
@@ -144,8 +144,8 @@ export function secretHints(v) {
 
 /**
  * @typedef {{ shareMcp: boolean, openMcp?: boolean, receipts: boolean, receiptApi: boolean, burn: boolean, mySecrets?: boolean, mySecretDetails?: boolean }} ToolFeatures
- *   shareMcp / openMcp: ENABLE_SERVER_CREATE_MCP / ENABLE_SERVER_OPEN_MCP, apart from the API's switches;
- *   mySecrets / mySecretDetails: MY_SECRETS / SECRET_DETAILS as the app has them on
+ *   shareMcp / openMcp: MCP_SERVER_CREATE_ENABLE / MCP_SERVER_OPEN_ENABLE, apart from the API's switches;
+ *   mySecrets / mySecretDetails: MY_SECRETS_ENABLE / MY_SECRETS_DETAILS_ENABLE as the app has them on
  */
 
 /**
@@ -190,7 +190,7 @@ export function headerValue(h) {
  *   texts?: (res: import('express').Response) => (key: string) => string,
  * }} o
  *   versions: MCP_PROTOCOL_VERSIONS (default all); ev: the audit log;
- *   challenge: with MCP_OAUTH the WWW-Authenticate value for a missing scope (step-up sign-in);
+ *   challenge: with MCP_OAUTH_ENABLE the WWW-Authenticate value for a missing scope (step-up sign-in);
  *   confirm: with CONFIRM_CHECKBOX the rule, in the language of the request:
  *   create_secret then asks the person by elicitation every time;
  *   texts: the translations in the language of the request (the questions by elicitation)
@@ -487,7 +487,7 @@ export function mcpRouter({ api, spec, features, version, origin, bodyLimit, ver
           const r = await call(req, res, method, url, body);
           if (r.status >= 400) {
             const code = String(r.body?.error || 'error');
-            // MCP_OAUTH: a missing scope asks the client to sign in again with it (step-up, CIS 3.3.4).
+            // MCP_OAUTH_ENABLE: a missing scope asks the client to sign in again with it (step-up, CIS 3.3.4).
             if (challenge && r.status === 403 && code === 'insufficient_scope') {
               await audit({ outcome: 'denied', reason: code, details: { tool: tool.name, scope: tool.scope } });
               res.set('WWW-Authenticate', challenge(req, tool.scope));

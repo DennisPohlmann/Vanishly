@@ -1,4 +1,4 @@
-// Vanishly - Microsoft Entra ID through Microsoft Graph (ENTRA_GRAPH=true).
+// Vanishly - Microsoft Entra ID through Microsoft Graph (ENTRA_GRAPH_ENABLE=true).
 // App-only token (client credentials): GroupMember.Read.All, for the people
 // search also User.Read.All.
 

@@ -284,50 +284,50 @@ function classes(v) {
 }
 
 // CONFIRM_TEXT_<language code>, e.g. CONFIRM_TEXT_FR, for every language,
-// also those added in TRANSLATIONS_DIR (checked in src/theme.js).
+// also those added in LANG_TRANSLATIONS_DIR (checked in src/theme.js).
 const CONFIRM_TEXT_LANG = /^CONFIRM_TEXT_(?!ANY$)([A-Z]{2,3})$/;
 
 // Every setting this app reads. A name one or two letters off one of these
-// is a typo (ENABLE_VEIWS) and stops the start, like any invalid value.
+// is a typo (VEIWS_ENABLE) and stops the start, like any invalid value.
 export const SETTINGS = [
-  'PORT', 'HOST', 'BASE_URL', 'REDIS_URL', 'REDIS_URL_FILE', 'REDIS_TLS_CA_FILE', 'REDIS_PREFIX', 'TRUST_PROXY', 'HSTS',
-  'SITE_NAME', 'TEMPLATE', 'TEMPLATES_DIR', 'TRANSLATIONS_DIR', 'LANGUAGES', 'DEFAULT_LANG', 'DEFAULT_MODE',
-  'TTL_OPTIONS', 'DEFAULT_TTL', 'MAX_TTL', 'MAX_VIEWS', 'MAX_SECRET_CHARS', 'MIN_SECRET_CHARS',
-  'MIN_PASSPHRASE_LENGTH', 'PASSPHRASE_COMPLEXITY', 'REQUIRE_PASSPHRASE', 'PASSPHRASE_ATTEMPTS',
+  'PORT', 'HOST', 'BASE_URL', 'REDIS_URL', 'REDIS_URL_FILE', 'REDIS_TLS_CA_FILE', 'REDIS_PREFIX', 'TRUST_PROXY', 'HSTS_ENABLE',
+  'SITE_NAME', 'TEMPLATE', 'TEMPLATE_DIR', 'LANG_TRANSLATIONS_DIR', 'LANG_AVAILABLE', 'LANG_DEFAULT', 'THEME_DEFAULT_MODE',
+  'TTL_OPTIONS', 'TTL_DEFAULT', 'TTL_MAX', 'VIEWS_MAX', 'SECRET_MAX_CHARS', 'SECRET_MIN_CHARS',
+  'PASSPHRASE_MIN_LENGTH', 'PASSPHRASE_COMPLEXITY', 'PASSPHRASE_REQUIRED', 'PASSPHRASE_ATTEMPTS',
   'CONFIRM_CHECKBOX', 'CONFIRM_TEXT', 'CONFIRM_TEXT_EN', 'CONFIRM_TEXT_DE',
   'GENERATOR_LENGTH', 'GENERATOR_COMPLEXITY',
   'GENERATOR_EXTENDED_LENGTH', 'GENERATOR_EXTENDED_COUNT', 'GENERATOR_EXTENDED_COMPLEXITY', 'GENERATOR_EXTENDED_PRONOUNCEABLE',
   'GENERATOR_EXTENDED_NO_AMBIGUOUS', 'GENERATOR_EXTENDED_NO_VOWELS', 'GENERATOR_EXTENDED_EXCLUDE', 'RECEIPT_KEEP',
   'RATE_LIMIT_CREATE', 'RATE_LIMIT_READ', 'RATE_LIMIT_WINDOW', 'RATE_LIMIT_KEY', 'RATE_LIMIT_KEY_FILE',
   'CREATE_ALLOWED_IPS', 'CREATE_DENIED_IPS', 'READ_ALLOWED_IPS', 'READ_DENIED_IPS', 'ADMIN_ALLOWED_IPS', 'ADMIN_DENIED_IPS',
-  'ACCESS_LOG',
-  'ENABLE_API', 'ENABLE_MCP', 'MCP_OAUTH', 'MCP_PROTOCOL_VERSIONS', 'MCP_OAUTH_TOKEN_EXPIRY', 'ENABLE_API_DOCS', 'ENABLE_API_LINK', 'ENABLE_SERVER_CREATE_API', 'ENABLE_SERVER_OPEN_API', 'ENABLE_SERVER_CREATE_MCP', 'ENABLE_SERVER_OPEN_MCP',
-  'ENABLE_SECRET_META_API', 'ENABLE_CONFIG_API', 'ENABLE_ME_API',
-  'ENABLE_CREATE_API', 'ENABLE_REVEAL_API', 'ENABLE_RECEIPT_API', 'ENABLE_API_INDEX',
-  'RESPONSIBLE', 'STATUS_ACCESS',
-  'ENABLE_PASSPHRASE', 'ENABLE_VIEWS', 'ENABLE_RECEIPTS', 'ENABLE_BURN', 'ENABLE_VIEW_LOG',
-  'ENABLE_RECEIPT_SHARE_LINK', 'ENABLE_GENERATOR', 'ENABLE_GENERATOR_EXTENDED', 'ENABLE_LANG_SWITCH', 'ENABLE_THEME_TOGGLE',
-  'ENABLE_GITHUB_LINK', 'ENABLE_DOCS', 'DOCS_URL', 'DEMO_MODE_ENABLE', 'DEMO_MODE_SECRET', 'VANISHLY_VERSION', 'ENABLE_DOWNLOADS', 'ENABLE_DOWNLOADS_LINK', 'CLIENT_MIN_VERSION', 'CLIENT_RECOMMENDED_VERSION',
-  'AUDIT_LOG', 'AUDIT_LOG_FORMAT', 'AUDIT_LOG_PRETTY', 'AUDIT_LOG_FILE', 'AUDIT_LOG_FSYNC', 'AUDIT_LOG_STDOUT',
-  'AUDIT_LOG_REDIS', 'AUDIT_LOG_REDIS_MAXLEN', 'AUDIT_LOG_HMAC_KEY', 'AUDIT_LOG_HMAC_KEY_FILE', 'AUDIT_LOG_FAIL',
+  'ACCESS_LOG_ENABLE',
+  'API_ENABLE', 'MCP_ENABLE', 'MCP_OAUTH_ENABLE', 'MCP_PROTOCOL_VERSIONS', 'MCP_OAUTH_TOKEN_EXPIRY', 'API_DOCS_ENABLE', 'API_LINK_ENABLE', 'API_SERVER_CREATE_ENABLE', 'API_SERVER_OPEN_ENABLE', 'MCP_SERVER_CREATE_ENABLE', 'MCP_SERVER_OPEN_ENABLE',
+  'API_SECRET_META_ENABLE', 'API_CONFIG_ENABLE', 'API_ME_ENABLE',
+  'API_CREATE_ENABLE', 'API_REVEAL_ENABLE', 'API_RECEIPT_ENABLE', 'API_INDEX_ENABLE',
+  'RESPONSIBLE_MODE', 'RECEIPT_ACCESS',
+  'PASSPHRASE_ENABLE', 'VIEWS_ENABLE', 'RECEIPT_ENABLE', 'BURN_ENABLE', 'RECEIPT_VIEW_LOG_ENABLE',
+  'RECEIPT_SHARE_LINK_ENABLE', 'GENERATOR_ENABLE', 'GENERATOR_EXTENDED_ENABLE', 'LANG_SWITCH_ENABLE', 'THEME_TOGGLE_ENABLE',
+  'GITHUB_LINK_ENABLE', 'DOCS_ENABLE', 'DOCS_URL', 'DEMO_MODE_ENABLE', 'DEMO_MODE_SECRET', 'VANISHLY_VERSION', 'DOWNLOADS_ENABLE', 'DOWNLOADS_LINK_ENABLE', 'CLIENT_MIN_VERSION', 'CLIENT_RECOMMENDED_VERSION',
+  'AUDIT_LOG_ENABLE', 'AUDIT_LOG_FORMAT', 'AUDIT_LOG_PRETTY', 'AUDIT_LOG_FILE', 'AUDIT_LOG_FSYNC', 'AUDIT_LOG_STDOUT_ENABLE',
+  'AUDIT_LOG_REDIS_ENABLE', 'AUDIT_LOG_REDIS_MAXLEN', 'AUDIT_LOG_HMAC_KEY', 'AUDIT_LOG_HMAC_KEY_FILE', 'AUDIT_LOG_FAIL',
   'AUDIT_LOG_IP', 'AUDIT_LOG_USER_AGENT', 'AUDIT_LOG_INSTANCE', 'AUDIT_LOG_CHECKPOINT', 'AUDIT_LOG_SYSLOG',
   'AUDIT_LOG_SYSLOG_CA_FILE', 'AUDIT_LOG_OTLP_URL', 'AUDIT_LOG_OTLP_HEADERS', 'AUDIT_LOG_OTLP_HEADERS_FILE',
   'AUDIT_LOG_WEBHOOK_URL', 'AUDIT_LOG_WEBHOOK_AUTH', 'AUDIT_LOG_WEBHOOK_AUTH_FILE', 'AUDIT_LOG_WEBHOOK_FORMAT',
-  'AUDIT_COMMENT', 'AUDIT_COMMENT_MAX',
+  'AUDIT_COMMENT_MODE', 'AUDIT_COMMENT_MAX',
   'AUTH_PROVIDER', 'ENTRA_TENANT_ID', 'ENTRA_CLIENT_ID', 'ENTRA_CLIENT_SECRET', 'ENTRA_CLIENT_SECRET_FILE',
   'ENTRA_CLIENT_CERTIFICATE_FILE', 'ENTRA_CLIENT_KEY_FILE',
-  'ENTRA_AUTHORITY', 'ENTRA_GRAPH', 'ENTRA_GRAPH_URL', 'ENTRA_SHOW_ADDRESS', 'OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET',
-  'OIDC_CLIENT_SECRET_FILE', 'OIDC_SCOPES', 'OIDC_GROUPS_CLAIM', 'AUTH_ALLOWED_DOMAINS', 'DIRECTORY_API', 'DIRECTORY_URL',
+  'ENTRA_AUTHORITY', 'ENTRA_GRAPH_ENABLE', 'ENTRA_GRAPH_URL', 'ENTRA_SHOW_ADDRESS', 'OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET',
+  'OIDC_CLIENT_SECRET_FILE', 'OIDC_SCOPES', 'OIDC_GROUPS_CLAIM', 'AUTH_ALLOWED_DOMAINS', 'DIRECTORY_ENABLE', 'DIRECTORY_URL',
   'DIRECTORY_CLIENT_ID', 'DIRECTORY_CLIENT_SECRET', 'DIRECTORY_CLIENT_SECRET_FILE', 'DIRECTORY_API_TOKEN',
   'DIRECTORY_API_TOKEN_FILE', 'DIRECTORY_GOOGLE_CREDENTIALS_FILE', 'DIRECTORY_GOOGLE_ADMIN',
-  'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS', 'RECIPIENTS_MAX', 'RECIPIENT_GROUPS',
-  'RECIPIENT_USER_GROUP', 'RECIPIENT_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
-  'ADMIN_USERS', 'ADMIN_GROUPS', 'AUDIT_ADMIN_VIEW', 'ADMIN_BURN',
-  'API_TOKENS', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
+  'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS',
+  'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
+  'ADMIN_USERS', 'ADMIN_GROUPS', 'ADMIN_AUDIT_VIEW_ENABLE', 'ADMIN_BURN_ENABLE',
+  'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
   'API_TOKEN_EXPIRY_OPTIONS', 'API_TOKEN_DEFAULT_EXPIRY', 'API_TOKEN_MAX_EXPIRY', 'API_TOKEN_MAX_PER_USER',
   'API_TOKEN_RATE_LIMIT', 'API_TOKEN_COMMENT', 'API_TOKEN_ALLOWED_SCOPES', 'API_TOKEN_DEFAULT_SCOPES',
-  'API_TOKEN_SCOPES_BY_GROUP', 'API_TOKEN_ADMIN_POLICY', 'API_SERVICE_ACCOUNTS', 'API_ADMIN_TOKENS',
-  'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT', 'ADMIN_UI', 'MY_SECRETS', 'SECRET_DETAILS',
+  'API_TOKEN_SCOPES_BY_GROUP', 'API_TOKEN_ADMIN_POLICY_ENABLE', 'API_SERVICE_ACCOUNT_ENABLE', 'API_ADMIN_TOKEN_ENABLE',
+  'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT', 'ADMIN_ENABLE', 'MY_SECRETS_ENABLE', 'MY_SECRETS_DETAILS_ENABLE',
 ];
 const AUTH_SETTINGS = SETTINGS.slice(SETTINGS.indexOf('ENTRA_TENANT_ID'));
 /**
@@ -409,13 +409,13 @@ function entraCertificate(env) {
  * AUTH_PROVIDER: the sign-in providers besides Entra. All use OpenID Connect
  * (OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET); a preset adds what the
  * provider needs: the groups claim, the issuer format and, with
- * DIRECTORY_API=true, the people and group search in its directory.
+ * DIRECTORY_ENABLE=true, the people and group search in its directory.
  *   groupsClaim  default of OIDC_GROUPS_CLAIM ('' = none: set it, or groups come from the directory)
  *   example      an issuer, for the error message
  *   issuer       the issuer's form (checked); slash: the issuer ends with "/"
  *   access       what the directory needs: client (client credentials), token (API token), google, aws
- *   userGroup    the form of RECIPIENT_USER_GROUP
- *   groupSearch  RECIPIENT_GROUPS=* works (the directory lists groups by the claim's value)
+ *   userGroup    the form of RECIPIENTS_USER_GROUP
+ *   groupSearch  RECIPIENTS_GROUPS=* works (the directory lists groups by the claim's value)
  *   lower        group values are compared in lower case
  *   paths        group values are paths: "finance" (mapper without full path) counts as "/finance"
  * @type {Record<string, { groupsClaim: string, example: string, issuer?: RegExp, slash?: boolean, access?: 'client' | 'token' | 'google' | 'aws', userGroup?: [RegExp, string], groupSearch?: boolean, lower?: boolean, paths?: boolean }>}
@@ -480,7 +480,7 @@ const PRESETS = {
 // local: Vanishly's own user accounts (src/users.js), no OpenID Connect.
 export const PROVIDERS = ['entra', ...Object.keys(PRESETS), 'local'];
 // What only the OpenID Connect providers use: refused with AUTH_PROVIDER=local.
-const OIDC_ONLY = ['AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN', 'AUTH_API_AUDIENCE', 'RECIPIENT_USER_GROUP', 'RECIPIENTS_DIRECTORY_ONLY'];
+const OIDC_ONLY = ['AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DIRECTORY_ONLY'];
 
 /**
  * A group value as it is compared and hashed (the same in config, token and form).
@@ -495,7 +495,7 @@ export function groupValue(v, lower, paths) {
 }
 
 /**
- * RECIPIENT_GROUPS: empty (no groups), "*" (search the directory) or
+ * RECIPIENTS_GROUPS: empty (no groups), "*" (search the directory) or
  * "Name=<group>,..." (the groups a sender may pick from): with Entra the
  * group object id, otherwise the value in the groups claim.
  * @param {string} v
@@ -521,7 +521,7 @@ function recipientGroups(v, entra, norm) {
 }
 
 /**
- * The directory of a preset (DIRECTORY_API=true): where it is and how
+ * The directory of a preset (DIRECTORY_ENABLE=true): where it is and how
  * Vanishly signs in to it. Credentials are checked here, used in src/directory/.
  * @param {NodeJS.ProcessEnv} env
  * @param {string} provider
@@ -557,14 +557,14 @@ function directoryConfig(env, provider, issuer, url) {
     if (Boolean(dir.clientId) !== Boolean(dir.clientSecret)) throw new Error('DIRECTORY_CLIENT_ID and DIRECTORY_CLIENT_SECRET go together');
   } else if (preset.access === 'token') {
     dir.token = named('DIRECTORY_API_TOKEN', () => secretValue(env, 'DIRECTORY_API_TOKEN'));
-    if (!dir.token) throw new Error(`DIRECTORY_API_TOKEN (or DIRECTORY_API_TOKEN_FILE) is required with AUTH_PROVIDER=${provider} and DIRECTORY_API=true`);
+    if (!dir.token) throw new Error(`DIRECTORY_API_TOKEN (or DIRECTORY_API_TOKEN_FILE) is required with AUTH_PROVIDER=${provider} and DIRECTORY_ENABLE=true`);
     if (!/^[\x21-\x7e]{8,512}$/.test(dir.token)) throw new Error('DIRECTORY_API_TOKEN: the API token as issued, no spaces');
   } else if (preset.access === 'google') {
     const file = env.DIRECTORY_GOOGLE_CREDENTIALS_FILE || '';
-    if (!file) throw new Error('DIRECTORY_GOOGLE_CREDENTIALS_FILE (the key file of a service account) is required with AUTH_PROVIDER=google and DIRECTORY_API=true');
+    if (!file) throw new Error('DIRECTORY_GOOGLE_CREDENTIALS_FILE (the key file of a service account) is required with AUTH_PROVIDER=google and DIRECTORY_ENABLE=true');
     const admin = (env.DIRECTORY_GOOGLE_ADMIN || '').trim().toLowerCase();
     if (!/^[^\s@]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(admin)) {
-      throw new Error('DIRECTORY_GOOGLE_ADMIN (the address of an admin the service account acts for) is required with AUTH_PROVIDER=google and DIRECTORY_API=true');
+      throw new Error('DIRECTORY_GOOGLE_ADMIN (the address of an admin the service account acts for) is required with AUTH_PROVIDER=google and DIRECTORY_ENABLE=true');
     }
     dir.google = named('DIRECTORY_GOOGLE_CREDENTIALS_FILE', () => {
       /** @type {any} */ let key;
@@ -594,7 +594,7 @@ function directoryConfig(env, provider, issuer, url) {
       tokenFile: env.AWS_WEB_IDENTITY_TOKEN_FILE || '',
     };
     if (!(aws.accessKeyId && aws.secretAccessKey) && !(aws.roleArn && aws.tokenFile)) {
-      throw new Error('DIRECTORY_API=true with AUTH_PROVIDER=cognito needs AWS credentials: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, or AWS_ROLE_ARN and AWS_WEB_IDENTITY_TOKEN_FILE');
+      throw new Error('DIRECTORY_ENABLE=true with AUTH_PROVIDER=cognito needs AWS credentials: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, or AWS_ROLE_ARN and AWS_WEB_IDENTITY_TOKEN_FILE');
     }
     dir.aws = aws;
   }
@@ -620,7 +620,7 @@ function authConfig(env, baseUrl) {
   const other = AUTH_SETTINGS.find(
     (k) => env[k] && (local ? /^(ENTRA|OIDC|DIRECTORY)_/.test(k) || OIDC_ONLY.includes(k) : k.startsWith('LOCAL_') || (entra ? /^(OIDC|DIRECTORY)_/.test(k) : k.startsWith('ENTRA_'))),
   );
-  if (other) throw new Error(`${other} does not apply to AUTH_PROVIDER=${provider}${entra && other.startsWith('DIRECTORY_') ? ' (Entra uses ENTRA_GRAPH)' : ''}`);
+  if (other) throw new Error(`${other} does not apply to AUTH_PROVIDER=${provider}${entra && other.startsWith('DIRECTORY_') ? ' (Entra uses ENTRA_GRAPH_ENABLE)' : ''}`);
   /** @param {string} name */
   const need = (name) => {
     if (!env[name]) throw new Error(`${name} is required with AUTH_PROVIDER=${provider}`);
@@ -683,52 +683,52 @@ function authConfig(env, baseUrl) {
   const groupsClaim = entra ? 'groups' : (env.OIDC_GROUPS_CLAIM || preset?.groupsClaim || '').trim();
   if (groupsClaim && !/^[\w.:/-]{1,200}$/.test(groupsClaim)) throw new Error('OIDC_GROUPS_CLAIM: the name of a claim, e.g. groups');
   const directoryOn = entra
-    ? named('ENTRA_GRAPH', () => flag(env.ENTRA_GRAPH, false))
-    : named('DIRECTORY_API', () => flag(env.DIRECTORY_API, false));
-  if (provider === 'oidc' && directoryOn) throw new Error('DIRECTORY_API needs a provider with a directory (keycloak, okta, auth0, google, ping, jumpcloud, cognito), not oidc');
+    ? named('ENTRA_GRAPH_ENABLE', () => flag(env.ENTRA_GRAPH_ENABLE, false))
+    : named('DIRECTORY_ENABLE', () => flag(env.DIRECTORY_ENABLE, false));
+  if (provider === 'oidc' && directoryOn) throw new Error('DIRECTORY_ENABLE needs a provider with a directory (keycloak, okta, auth0, google, ping, jumpcloud, cognito), not oidc');
   if (!directoryOn) {
     const set = ['DIRECTORY_URL', 'DIRECTORY_CLIENT_ID', 'DIRECTORY_CLIENT_SECRET', 'DIRECTORY_CLIENT_SECRET_FILE', 'DIRECTORY_API_TOKEN', 'DIRECTORY_API_TOKEN_FILE', 'DIRECTORY_GOOGLE_CREDENTIALS_FILE', 'DIRECTORY_GOOGLE_ADMIN'].find((k) => env[k]);
-    if (set) throw new Error(`${set} needs DIRECTORY_API=true`);
+    if (set) throw new Error(`${set} needs DIRECTORY_ENABLE=true`);
   }
   const directory = !entra && directoryOn ? directoryConfig(env, provider, issuer, url) : null;
   const graph = entra && directoryOn;
   const groupSearch = graph || Boolean(directory && preset?.groupSearch);
   const lower = entra || Boolean(preset?.lower);
   const groupPaths = Boolean(preset?.paths);
-  const groups = named('RECIPIENT_GROUPS', () => recipientGroups(env.RECIPIENT_GROUPS || '', entra, (id) => groupValue(id, lower, groupPaths)));
+  const groups = named('RECIPIENTS_GROUPS', () => recipientGroups(env.RECIPIENTS_GROUPS || '', entra, (id) => groupValue(id, lower, groupPaths)));
   if (groups.any && !groupSearch) {
     throw new Error(
       entra
-        ? 'RECIPIENT_GROUPS=* needs ENTRA_GRAPH=true (the group search uses Microsoft Graph)'
+        ? 'RECIPIENTS_GROUPS=* needs ENTRA_GRAPH_ENABLE=true (the group search uses Microsoft Graph)'
         : preset?.groupSearch
-          ? 'RECIPIENT_GROUPS=* needs DIRECTORY_API=true (the group search uses the directory)'
-          : `RECIPIENT_GROUPS=* is not available with AUTH_PROVIDER=${provider}; list the groups as Name=<value>`,
+          ? 'RECIPIENTS_GROUPS=* needs DIRECTORY_ENABLE=true (the group search uses the directory)'
+          : `RECIPIENTS_GROUPS=* is not available with AUTH_PROVIDER=${provider}; list the groups as Name=<value>`,
     );
   }
   if ((groups.any || groups.list.length) && !groupsClaim && !directory && !local) {
     throw new Error(
       provider === 'google'
-        ? 'RECIPIENT_GROUPS with AUTH_PROVIDER=google needs DIRECTORY_API=true (Google puts no groups into the token)'
-        : `RECIPIENT_GROUPS needs OIDC_GROUPS_CLAIM (the claim your ${provider} setup puts the groups into)`,
+        ? 'RECIPIENTS_GROUPS with AUTH_PROVIDER=google needs DIRECTORY_ENABLE=true (Google puts no groups into the token)'
+        : `RECIPIENTS_GROUPS needs OIDC_GROUPS_CLAIM (the claim your ${provider} setup puts the groups into)`,
     );
   }
-  const recipients = env.RECIPIENTS || 'optional';
-  if (!/^(off|optional|required)$/.test(recipients)) throw new Error('RECIPIENTS: off, optional or required');
-  if (recipients === 'off' && (groups.any || groups.list.length)) throw new Error('RECIPIENT_GROUPS needs RECIPIENTS=optional or required');
+  const recipients = env.RECIPIENTS_MODE || 'optional';
+  if (!/^(off|optional|required)$/.test(recipients)) throw new Error('RECIPIENTS_MODE: off, optional or required');
+  if (recipients === 'off' && (groups.any || groups.list.length)) throw new Error('RECIPIENTS_GROUPS needs RECIPIENTS_MODE=optional or required');
   // The people search of the form: the members of one group in the directory.
-  let userGroup = (env.RECIPIENT_USER_GROUP || '').trim();
+  let userGroup = (env.RECIPIENTS_USER_GROUP || '').trim();
   if (userGroup) {
     if (entra) {
       userGroup = userGroup.toLowerCase();
-      if (!GUID.test(userGroup)) throw new Error('RECIPIENT_USER_GROUP: the object id of a group, a GUID');
-      if (!graph) throw new Error('RECIPIENT_USER_GROUP needs ENTRA_GRAPH=true (the people search uses Microsoft Graph)');
+      if (!GUID.test(userGroup)) throw new Error('RECIPIENTS_USER_GROUP: the object id of a group, a GUID');
+      if (!graph) throw new Error('RECIPIENTS_USER_GROUP needs ENTRA_GRAPH_ENABLE=true (the people search uses Microsoft Graph)');
     } else {
-      if (!preset?.userGroup) throw new Error('RECIPIENT_USER_GROUP needs a provider with a directory (entra, keycloak, okta, auth0, google, ping, jumpcloud, cognito)');
-      if (!preset.userGroup[0].test(userGroup)) throw new Error(`RECIPIENT_USER_GROUP: ${preset.userGroup[1]}`);
-      if (!directory) throw new Error('RECIPIENT_USER_GROUP needs DIRECTORY_API=true (the people search uses the directory)');
+      if (!preset?.userGroup) throw new Error('RECIPIENTS_USER_GROUP needs a provider with a directory (entra, keycloak, okta, auth0, google, ping, jumpcloud, cognito)');
+      if (!preset.userGroup[0].test(userGroup)) throw new Error(`RECIPIENTS_USER_GROUP: ${preset.userGroup[1]}`);
+      if (!directory) throw new Error('RECIPIENTS_USER_GROUP needs DIRECTORY_ENABLE=true (the people search uses the directory)');
       if (preset.lower) userGroup = userGroup.toLowerCase();
     }
-    if (recipients === 'off') throw new Error('RECIPIENT_USER_GROUP needs RECIPIENTS=optional or required');
+    if (recipients === 'off') throw new Error('RECIPIENTS_USER_GROUP needs RECIPIENTS_MODE=optional or required');
   }
   // Sign out also at the provider (RP-initiated logout), so the next sign-in
   // asks again. Not for Entra by default: that ends the Microsoft 365 session too.
@@ -736,14 +736,14 @@ function authConfig(env, baseUrl) {
   if (!/^(provider|local)$/.test(logout)) throw new Error('AUTH_LOGOUT: provider or local');
   // Only addresses of users in the directory (Entra: UPN or mail, checked in Graph).
   const directoryOnly = named('RECIPIENTS_DIRECTORY_ONLY', () => flag(env.RECIPIENTS_DIRECTORY_ONLY, false));
-  if (directoryOnly && !graph) throw new Error('RECIPIENTS_DIRECTORY_ONLY needs AUTH_PROVIDER=entra with ENTRA_GRAPH=true (the addresses are checked in Microsoft Graph)');
+  if (directoryOnly && !graph) throw new Error('RECIPIENTS_DIRECTORY_ONLY needs AUTH_PROVIDER=entra with ENTRA_GRAPH_ENABLE=true (the addresses are checked in Microsoft Graph)');
   // The address shown for a person: the UPN (the sign-in name) or the mail address.
   const showAddress = env.ENTRA_SHOW_ADDRESS || 'upn';
   if (!/^(upn|mail)$/.test(showAddress)) throw new Error('ENTRA_SHOW_ADDRESS: upn or mail');
   const create = env.AUTH_CREATE || 'signed-in';
   if (!/^(signed-in|anyone)$/.test(create)) throw new Error('AUTH_CREATE: signed-in or anyone');
-  const domains = (env.RECIPIENT_DOMAINS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
-  for (const d of domains) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) throw new Error(`RECIPIENT_DOMAINS: "${d}" is no domain`);
+  const domains = (env.RECIPIENTS_DOMAINS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  for (const d of domains) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) throw new Error(`RECIPIENTS_DOMAINS: "${d}" is no domain`);
   const audience = env.AUTH_API_AUDIENCE || '';
   if (audience && !/^[\w.:@/-]{1,200}$/.test(audience)) throw new Error('AUTH_API_AUDIENCE: the audience of API tokens, e.g. api://<client id>');
   const scopes = env.OIDC_SCOPES || 'openid profile email';
@@ -770,33 +770,33 @@ function authConfig(env, baseUrl) {
       return list.map((g) => groupValue(g, lower, groupPaths));
     });
   // Admins: may read the audit log and see and revoke every API token.
-  // ADMIN_UI: the admin pages (/admin) and the admin API at all.
+  // ADMIN_ENABLE: the admin pages (/admin) and the admin API at all.
   // With AUTH_PROVIDER=local also the users with the role "admin".
-  const admin = { users: addresses('ADMIN_USERS'), groups: groupList('ADMIN_GROUPS'), auditView: sw('AUDIT_ADMIN_VIEW', true), ui: sw('ADMIN_UI', true), burn: sw('ADMIN_BURN', true), any: false };
-  // API_TOKENS: personal API tokens (src/tokens.js).
-  const tokensOn = sw('API_TOKENS', false);
+  const admin = { users: addresses('ADMIN_USERS'), groups: groupList('ADMIN_GROUPS'), auditView: sw('ADMIN_AUDIT_VIEW_ENABLE', true), ui: sw('ADMIN_ENABLE', true), burn: sw('ADMIN_BURN_ENABLE', true), any: false };
+  // API_TOKEN_ENABLE: personal API tokens (src/tokens.js).
+  const tokensOn = sw('API_TOKEN_ENABLE', false);
   if (!tokensOn) {
-    const set = SETTINGS.filter((k) => k.startsWith('API_TOKEN_')).find((k) => env[k]);
-    if (set) throw new Error(`${set} needs API_TOKENS=true`);
-    const svc = ['API_SERVICE_ACCOUNTS', 'API_ADMIN_TOKENS', 'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT'].find((k) => env[k]);
-    if (svc) throw new Error(`${svc} needs API_TOKENS=true`);
+    const set = SETTINGS.filter((k) => k.startsWith('API_TOKEN_') && k !== 'API_TOKEN_ENABLE').find((k) => env[k]);
+    if (set) throw new Error(`${set} needs API_TOKEN_ENABLE=true`);
+    const svc = ['API_SERVICE_ACCOUNT_ENABLE', 'API_ADMIN_TOKEN_ENABLE', 'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT'].find((k) => env[k]);
+    if (svc) throw new Error(`${svc} needs API_TOKEN_ENABLE=true`);
   }
   const tokens = tokensOn ? tokenConfig(env, { num, sw, addresses, groupList, normGroup: (g) => groupValue(g, lower, groupPaths), entra }) : null;
   const anyAdmin = local || admin.users.length > 0 || admin.groups.length > 0;
   admin.any = anyAdmin;
   // On by default where possible: only an explicit "true" without its prerequisites is an error.
   if (tokens?.adminPolicy && (!anyAdmin || !admin.ui)) {
-    if (env.API_TOKEN_ADMIN_POLICY) throw new Error('API_TOKEN_ADMIN_POLICY needs ADMIN_USERS or ADMIN_GROUPS (who sets the policies) and ADMIN_UI=true');
+    if (env.API_TOKEN_ADMIN_POLICY_ENABLE) throw new Error('API_TOKEN_ADMIN_POLICY_ENABLE needs ADMIN_USERS or ADMIN_GROUPS (who sets the policies) and ADMIN_ENABLE=true');
     tokens.adminPolicy = false;
   }
   // Technical users are managed by admins on /admin: without them, none.
   if (tokens && (!anyAdmin || !admin.ui)) tokens.services = false;
   if (tokens?.adminTokens.enabled && !tokens.services) {
-    if (env.API_ADMIN_TOKENS) throw new Error('API_ADMIN_TOKENS needs API_SERVICE_ACCOUNTS=true, ADMIN_USERS or ADMIN_GROUPS and ADMIN_UI=true');
+    if (env.API_ADMIN_TOKEN_ENABLE) throw new Error('API_ADMIN_TOKEN_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true, ADMIN_USERS or ADMIN_GROUPS and ADMIN_ENABLE=true');
     tokens.adminTokens.enabled = false;
   }
   if (tokens && !tokens.adminTokens.enabled) tokens.adminTokens.canIssueAdmin = false;
-  // ADMIN_BURN: admins may burn any secret (/admin, Secrets tab, needs ENABLE_BURN).
+  // ADMIN_BURN_ENABLE: admins may burn any secret (/admin, Secrets tab, needs BURN_ENABLE).
   admin.burn = admin.burn && admin.ui && anyAdmin;
   return {
     provider,
@@ -828,17 +828,17 @@ function authConfig(env, baseUrl) {
     directoryOnly,
     // A visitor who is not signed in is signed in silently (prompt=none) when
     // the provider still knows them; otherwise the page stays as it is.
-    autoLogin: named('AUTH_AUTO_LOGIN', () => flag(env.AUTH_AUTO_LOGIN, false)),
+    autoLogin: named('AUTH_AUTO_LOGIN_ENABLE', () => flag(env.AUTH_AUTO_LOGIN_ENABLE, false)),
     // RECEIPT_SHOW_VIEWER: which fields of the signed-in viewer the creator sees (null: none).
     showViewer: named('RECEIPT_SHOW_VIEWER', () => viewerFields(env.RECEIPT_SHOW_VIEWER)),
     admin,
-    // MY_SECRETS: "My secrets" in the user menu (needs AUDIT_LOG_REDIS, checked below).
-    mySecrets: sw('MY_SECRETS', true),
-    // SECRET_DETAILS: the creator opens the status page of a secret from "My secrets" (no link needed) and may burn it there.
-    secretDetails: sw('SECRET_DETAILS', true),
+    // MY_SECRETS_ENABLE: "My secrets" in the user menu (needs AUDIT_LOG_REDIS_ENABLE, checked below).
+    mySecrets: sw('MY_SECRETS_ENABLE', true),
+    // MY_SECRETS_DETAILS_ENABLE: the creator opens the status page of a secret from "My secrets" (no link needed) and may burn it there.
+    secretDetails: sw('MY_SECRETS_DETAILS_ENABLE', true),
     tokens,
     local: local ? localConfig(env, num) : null,
-    // Groups the identity must keep besides RECIPIENT_GROUPS (admins, token makers).
+    // Groups the identity must keep besides RECIPIENTS_GROUPS (admins, token makers).
     extraGroups: [...new Set([...admin.groups, ...(tokens?.groups || []), ...(tokens?.scopesByGroup.map((g) => g.group) || [])])],
   };
 }
@@ -920,7 +920,7 @@ function tokenConfig(env, h) {
 /**
  * Which scopes users may give their tokens: API_TOKEN_ALLOWED_SCOPES (all
  * users), API_TOKEN_SCOPES_BY_GROUP (members of a group, wins over the
- * former), API_TOKEN_ADMIN_POLICY (per user and group on /admin, wins over
+ * former), API_TOKEN_ADMIN_POLICY_ENABLE (per user and group on /admin, wins over
  * both); API_TOKEN_DEFAULT_SCOPES preselected.
  * @param {NodeJS.ProcessEnv} env
  * @param {{ sw: (n: string, d: boolean) => boolean, normGroup: (g: string) => string, entra: boolean }} h
@@ -955,12 +955,12 @@ function tokenScopes(env, h) {
     allowedScopes,
     defaultScopes,
     scopesByGroup,
-    adminPolicy: h.sw('API_TOKEN_ADMIN_POLICY', true),
-    // API_SERVICE_ACCOUNTS: technical users (API only, no sign-in), made by admins.
-    services: h.sw('API_SERVICE_ACCOUNTS', true),
-    // API_ADMIN_TOKENS: the "admin" scope for technical users' tokens (the admin API).
+    adminPolicy: h.sw('API_TOKEN_ADMIN_POLICY_ENABLE', true),
+    // API_SERVICE_ACCOUNT_ENABLE: technical users (API only, no sign-in), made by admins.
+    services: h.sw('API_SERVICE_ACCOUNT_ENABLE', true),
+    // API_ADMIN_TOKEN_ENABLE: the "admin" scope for technical users' tokens (the admin API).
     adminTokens: {
-      enabled: h.sw('API_ADMIN_TOKENS', true),
+      enabled: h.sw('API_ADMIN_TOKEN_ENABLE', true),
       requireIp: h.sw('API_ADMIN_TOKEN_REQUIRE_IP', true),
       maxExpiry: named('API_ADMIN_TOKEN_MAX_EXPIRY', () => parseExpiry(env.API_ADMIN_TOKEN_MAX_EXPIRY || '90d')),
       canIssueAdmin: h.sw('API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', true),
@@ -970,16 +970,16 @@ function tokenScopes(env, h) {
 }
 
 /**
- * AUDIT_LOG: the audit log (src/audit.js); null = off.
+ * AUDIT_LOG_ENABLE: the audit log (src/audit.js); null = off.
  * @param {NodeJS.ProcessEnv} env
  * @param {string} authSecret for the refs when AUDIT_LOG_HMAC_KEY is not set
  */
 function auditConfig(env, authSecret) {
   /** @param {string} name @param {boolean} def */
   const sw = (name, def) => named(name, () => flag(env[name], def));
-  if (!sw('AUDIT_LOG', false)) {
-    const set = SETTINGS.filter((k) => k.startsWith('AUDIT_LOG_') || k.startsWith('AUDIT_COMMENT')).find((k) => env[k] && !(k === 'AUDIT_COMMENT' && env[k] === 'off'));
-    if (set) throw new Error(`${set} needs AUDIT_LOG=true`);
+  if (!sw('AUDIT_LOG_ENABLE', false)) {
+    const set = SETTINGS.filter((k) => (k.startsWith('AUDIT_LOG_') && k !== 'AUDIT_LOG_ENABLE') || k.startsWith('AUDIT_COMMENT_')).find((k) => env[k] && !(k === 'AUDIT_COMMENT_MODE' && env[k] === 'off'));
+    if (set) throw new Error(`${set} needs AUDIT_LOG_ENABLE=true`);
     return null;
   }
   /** @param {string} name @param {RegExp} re @param {string} def @param {string} what */
@@ -995,9 +995,9 @@ function auditConfig(env, authSecret) {
     return v;
   };
   const file = pick('AUDIT_LOG_FILE', /^(|\/\S+)$/, '', 'an absolute path, e.g. /var/log/vanishly/audit.jsonl');
-  const redis = sw('AUDIT_LOG_REDIS', false);
-  const stdout = sw('AUDIT_LOG_STDOUT', !file && !redis);
-  if (!file && !redis && !stdout) throw new Error('AUDIT_LOG=true needs a sink: AUDIT_LOG_FILE, AUDIT_LOG_STDOUT or AUDIT_LOG_REDIS');
+  const redis = sw('AUDIT_LOG_REDIS_ENABLE', false);
+  const stdout = sw('AUDIT_LOG_STDOUT_ENABLE', !file && !redis);
+  if (!file && !redis && !stdout) throw new Error('AUDIT_LOG_ENABLE=true needs a sink: AUDIT_LOG_FILE, AUDIT_LOG_STDOUT_ENABLE or AUDIT_LOG_REDIS_ENABLE');
   const hmacKey = named('AUDIT_LOG_HMAC_KEY', () => secretValue(env, 'AUDIT_LOG_HMAC_KEY'));
   if (hmacKey && hmacKey.length < 32) throw new Error('AUDIT_LOG_HMAC_KEY: at least 32 characters (e.g. openssl rand -base64 48)');
   const syslog = named('AUDIT_LOG_SYSLOG', () => {
@@ -1059,7 +1059,78 @@ function auditConfig(env, authSecret) {
 
 // Settings that were renamed: set, they stop the start with the new name
 // (no second name for one setting).
-const RENAMED = { ENABLE_SHARE_API: 'ENABLE_SERVER_CREATE_API', ENABLE_OPEN_API: 'ENABLE_SERVER_OPEN_API', API_DOCS: 'ENABLE_API_DOCS' };
+// 5.0: area first, switches end in _ENABLE (upgrade table in docs/CONFIG.md).
+export const RENAMED = {
+  ENABLE_SHARE_API: 'API_SERVER_CREATE_ENABLE',
+  ENABLE_OPEN_API: 'API_SERVER_OPEN_ENABLE',
+  API_DOCS: 'API_DOCS_ENABLE',
+  HSTS: 'HSTS_ENABLE',
+  ACCESS_LOG: 'ACCESS_LOG_ENABLE',
+  TEMPLATES_DIR: 'TEMPLATE_DIR',
+  DEFAULT_MODE: 'THEME_DEFAULT_MODE',
+  ENABLE_THEME_TOGGLE: 'THEME_TOGGLE_ENABLE',
+  LANGUAGES: 'LANG_AVAILABLE',
+  DEFAULT_LANG: 'LANG_DEFAULT',
+  TRANSLATIONS_DIR: 'LANG_TRANSLATIONS_DIR',
+  ENABLE_LANG_SWITCH: 'LANG_SWITCH_ENABLE',
+  ENABLE_DOCS: 'DOCS_ENABLE',
+  ENABLE_GITHUB_LINK: 'GITHUB_LINK_ENABLE',
+  DEFAULT_TTL: 'TTL_DEFAULT',
+  MAX_TTL: 'TTL_MAX',
+  MAX_VIEWS: 'VIEWS_MAX',
+  ENABLE_VIEWS: 'VIEWS_ENABLE',
+  MAX_SECRET_CHARS: 'SECRET_MAX_CHARS',
+  MIN_SECRET_CHARS: 'SECRET_MIN_CHARS',
+  ENABLE_PASSPHRASE: 'PASSPHRASE_ENABLE',
+  REQUIRE_PASSPHRASE: 'PASSPHRASE_REQUIRED',
+  MIN_PASSPHRASE_LENGTH: 'PASSPHRASE_MIN_LENGTH',
+  ENABLE_GENERATOR: 'GENERATOR_ENABLE',
+  ENABLE_GENERATOR_EXTENDED: 'GENERATOR_EXTENDED_ENABLE',
+  ENABLE_RECEIPTS: 'RECEIPT_ENABLE',
+  ENABLE_RECEIPT_SHARE_LINK: 'RECEIPT_SHARE_LINK_ENABLE',
+  ENABLE_VIEW_LOG: 'RECEIPT_VIEW_LOG_ENABLE',
+  STATUS_ACCESS: 'RECEIPT_ACCESS',
+  ENABLE_BURN: 'BURN_ENABLE',
+  ENABLE_API: 'API_ENABLE',
+  ENABLE_API_DOCS: 'API_DOCS_ENABLE',
+  ENABLE_API_LINK: 'API_LINK_ENABLE',
+  ENABLE_API_INDEX: 'API_INDEX_ENABLE',
+  ENABLE_CREATE_API: 'API_CREATE_ENABLE',
+  ENABLE_REVEAL_API: 'API_REVEAL_ENABLE',
+  ENABLE_RECEIPT_API: 'API_RECEIPT_ENABLE',
+  ENABLE_SECRET_META_API: 'API_SECRET_META_ENABLE',
+  ENABLE_CONFIG_API: 'API_CONFIG_ENABLE',
+  ENABLE_ME_API: 'API_ME_ENABLE',
+  ENABLE_SERVER_CREATE_API: 'API_SERVER_CREATE_ENABLE',
+  ENABLE_SERVER_OPEN_API: 'API_SERVER_OPEN_ENABLE',
+  ENABLE_MCP: 'MCP_ENABLE',
+  ENABLE_SERVER_CREATE_MCP: 'MCP_SERVER_CREATE_ENABLE',
+  ENABLE_SERVER_OPEN_MCP: 'MCP_SERVER_OPEN_ENABLE',
+  MCP_OAUTH: 'MCP_OAUTH_ENABLE',
+  ENABLE_DOWNLOADS: 'DOWNLOADS_ENABLE',
+  ENABLE_DOWNLOADS_LINK: 'DOWNLOADS_LINK_ENABLE',
+  AUTH_AUTO_LOGIN: 'AUTH_AUTO_LOGIN_ENABLE',
+  DIRECTORY_API: 'DIRECTORY_ENABLE',
+  ENTRA_GRAPH: 'ENTRA_GRAPH_ENABLE',
+  RECIPIENT_GROUPS: 'RECIPIENTS_GROUPS',
+  RECIPIENT_USER_GROUP: 'RECIPIENTS_USER_GROUP',
+  RECIPIENT_DOMAINS: 'RECIPIENTS_DOMAINS',
+  AUDIT_LOG: 'AUDIT_LOG_ENABLE',
+  AUDIT_LOG_STDOUT: 'AUDIT_LOG_STDOUT_ENABLE',
+  AUDIT_LOG_REDIS: 'AUDIT_LOG_REDIS_ENABLE',
+  API_TOKENS: 'API_TOKEN_ENABLE',
+  API_TOKEN_ADMIN_POLICY: 'API_TOKEN_ADMIN_POLICY_ENABLE',
+  API_SERVICE_ACCOUNTS: 'API_SERVICE_ACCOUNT_ENABLE',
+  API_ADMIN_TOKENS: 'API_ADMIN_TOKEN_ENABLE',
+  ADMIN_UI: 'ADMIN_ENABLE',
+  ADMIN_BURN: 'ADMIN_BURN_ENABLE',
+  AUDIT_ADMIN_VIEW: 'ADMIN_AUDIT_VIEW_ENABLE',
+  MY_SECRETS: 'MY_SECRETS_ENABLE',
+  SECRET_DETAILS: 'MY_SECRETS_DETAILS_ENABLE',
+  RECIPIENTS: 'RECIPIENTS_MODE',
+  RESPONSIBLE: 'RESPONSIBLE_MODE',
+  AUDIT_COMMENT: 'AUDIT_COMMENT_MODE',
+};
 
 /** @param {NodeJS.ProcessEnv} env */
 export function loadConfig(env = process.env) {
@@ -1082,32 +1153,32 @@ export function loadConfig(env = process.env) {
   };
 
   const baseUrl = str('BASE_URL', /^https?:\/\/[^/\s]+(\/[^\s]*)?$/, '', 'must look like https://ots.example.com').replace(/\/+$/, '');
-  // LANGUAGES: the languages served (empty: every translation found);
-  // DEFAULT_LANG: the fallback (empty: en, or the first of LANGUAGES). Which
+  // LANG_AVAILABLE: the languages served (empty: every translation found);
+  // LANG_DEFAULT: the fallback (empty: en, or the first of LANG_AVAILABLE). Which
   // codes exist is checked when the translations are loaded (src/theme.js).
-  const languages = named('LANGUAGES', () => {
-    if (!env.LANGUAGES) return null;
-    const list = env.LANGUAGES.toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  const languages = named('LANG_AVAILABLE', () => {
+    if (!env.LANG_AVAILABLE) return null;
+    const list = env.LANG_AVAILABLE.toLowerCase().split(/[\s,;]+/).filter(Boolean);
     if (!list.length || list.some((l) => !/^[a-z]{2,3}$/.test(l))) throw new Error('a list of language codes, e.g. en or en,de');
     if (new Set(list).size !== list.length) throw new Error('a language is listed twice');
     return list;
   });
-  const defaultLang = str('DEFAULT_LANG', /^[a-z]{2,3}$/, '', 'a language code, e.g. en');
-  if (languages && defaultLang && !languages.includes(defaultLang)) throw new Error(`DEFAULT_LANG=${defaultLang} is not one of LANGUAGES`);
+  const defaultLang = str('LANG_DEFAULT', /^[a-z]{2,3}$/, '', 'a language code, e.g. en');
+  if (languages && defaultLang && !languages.includes(defaultLang)) throw new Error(`LANG_DEFAULT=${defaultLang} is not one of LANG_AVAILABLE`);
   const template = str('TEMPLATE', /^[a-z0-9_-]{1,32}$/, 'default', 'lower-case letters, digits, "-" and "_", at most 32 characters');
-  // The expiry dropdown: TTL_OPTIONS, otherwise the built-in steps up to MAX_TTL.
-  let maxTtl = named('MAX_TTL', () => seconds(env.MAX_TTL, 7 * 86400, 300, 365 * 86400));
+  // The expiry dropdown: TTL_OPTIONS, otherwise the built-in steps up to TTL_MAX.
+  let maxTtl = named('TTL_MAX', () => seconds(env.TTL_MAX, 7 * 86400, 300, 365 * 86400));
   let ttlOptions = [300, 3600, 86400, 259200, 604800, 1209600, 2592000, 7776000].filter((t) => t <= maxTtl);
   if (env.TTL_OPTIONS) {
     ttlOptions = named('TTL_OPTIONS', () => parseDurations(env.TTL_OPTIONS || ''));
-    if (!env.MAX_TTL) maxTtl = ttlOptions[ttlOptions.length - 1];
-    else if (ttlOptions[ttlOptions.length - 1] > maxTtl) throw new Error('TTL_OPTIONS has an entry above MAX_TTL');
+    if (!env.TTL_MAX) maxTtl = ttlOptions[ttlOptions.length - 1];
+    else if (ttlOptions[ttlOptions.length - 1] > maxTtl) throw new Error('TTL_OPTIONS has an entry above TTL_MAX');
   }
   let defaultTtl;
-  if (env.DEFAULT_TTL) {
-    defaultTtl = named('DEFAULT_TTL', () => parseDurations(env.DEFAULT_TTL || '')[0]);
-    if (defaultTtl > maxTtl) throw new Error('DEFAULT_TTL is above MAX_TTL');
-    if (env.TTL_OPTIONS && !ttlOptions.includes(defaultTtl)) throw new Error('DEFAULT_TTL must be one of TTL_OPTIONS');
+  if (env.TTL_DEFAULT) {
+    defaultTtl = named('TTL_DEFAULT', () => parseDurations(env.TTL_DEFAULT || '')[0]);
+    if (defaultTtl > maxTtl) throw new Error('TTL_DEFAULT is above TTL_MAX');
+    if (env.TTL_OPTIONS && !ttlOptions.includes(defaultTtl)) throw new Error('TTL_DEFAULT must be one of TTL_OPTIONS');
   } else {
     // 1 day if offered, otherwise the closest option to it
     defaultTtl = ttlOptions.reduce((a, b) => (Math.abs(b - 86400) < Math.abs(a - 86400) ? b : a));
@@ -1119,7 +1190,7 @@ export function loadConfig(env = process.env) {
     if (v.length > 1000) throw new Error(`${name}: at most 1000 characters`);
     return v;
   };
-  const maxSecretChars = num('MAX_SECRET_CHARS', 10000, 1, 1000000);
+  const maxSecretChars = num('SECRET_MAX_CHARS', 10000, 1, 1000000);
   const auth = authConfig(env, baseUrl);
   const config = {
     port: num('PORT', 3000, 1, 65535),
@@ -1146,14 +1217,14 @@ export function loadConfig(env = process.env) {
     redisPrefix: str('REDIS_PREFIX', /^[\w:.-]{1,64}$/, 'vanishly:', 'letters, digits and _ : . -, at most 64'),
     baseUrl,
     trustProxy: named('TRUST_PROXY', () => trustProxy(env.TRUST_PROXY)),
-    hsts: sw('HSTS', false),
+    hsts: sw('HSTS_ENABLE', false),
     template,
     // Name in the header and the page title; '' = the template's siteName (default Vanishly).
     siteName: str('SITE_NAME', /^[^\r\n]{1,80}$/, '', 'at most 80 characters on one line').trim(),
     // Light/dark at the first visit; '' = the template's defaultMode.
-    defaultMode: str('DEFAULT_MODE', /^(auto|light|dark)$/, '', 'auto, light or dark'),
-    templatesDir: str('TEMPLATES_DIR', /^\/\S*$/, '/var/lib/vanishly/templates', 'an absolute path'),
-    translationsDir: str('TRANSLATIONS_DIR', /^\/\S*$/, '/var/lib/vanishly/translations', 'an absolute path'),
+    defaultMode: str('THEME_DEFAULT_MODE', /^(auto|light|dark)$/, '', 'auto, light or dark'),
+    templatesDir: str('TEMPLATE_DIR', /^\/\S*$/, '/var/lib/vanishly/templates', 'an absolute path'),
+    translationsDir: str('LANG_TRANSLATIONS_DIR', /^\/\S*$/, '/var/lib/vanishly/translations', 'an absolute path'),
     defaultTtl,
     maxTtl,
     ttlOptions,
@@ -1168,17 +1239,17 @@ export function loadConfig(env = process.env) {
           .map((k) => [k.slice(13).toLowerCase(), text(k)]),
       ),
     },
-    maxViews: num('MAX_VIEWS', 10, 1, 100),
+    maxViews: num('VIEWS_MAX', 10, 1, 100),
     maxSecretChars,
-    minSecretChars: num('MIN_SECRET_CHARS', 1, 1, 1000000),
-    minPassphraseLength: num('MIN_PASSPHRASE_LENGTH', 0, 0, 1000),
+    minSecretChars: num('SECRET_MIN_CHARS', 1, 1, 1000000),
+    minPassphraseLength: num('PASSPHRASE_MIN_LENGTH', 0, 0, 1000),
     passphraseClasses: named('PASSPHRASE_COMPLEXITY', () => classes(env.PASSPHRASE_COMPLEXITY || '')),
-    // REQUIRE_PASSPHRASE: false (off), true (always) or unless-recipients
+    // PASSPHRASE_REQUIRED: false (off), true (always) or unless-recipients
     // (only for secrets without recipients).
-    passphraseRule: named('REQUIRE_PASSPHRASE', () =>
-      String(env.REQUIRE_PASSPHRASE || '').trim().toLowerCase() === 'unless-recipients'
+    passphraseRule: named('PASSPHRASE_REQUIRED', () =>
+      String(env.PASSPHRASE_REQUIRED || '').trim().toLowerCase() === 'unless-recipients'
         ? /** @type {'off' | 'always' | 'unless-recipients'} */ ('unless-recipients')
-        : flag(env.REQUIRE_PASSPHRASE, false)
+        : flag(env.PASSPHRASE_REQUIRED, false)
           ? 'always'
           : 'off',
     ),
@@ -1216,60 +1287,60 @@ export function loadConfig(env = process.env) {
     },
     languages,
     defaultLang,
-    // ENABLE_API=false: no public API; only this server's own pages may call it.
-    api: sw('ENABLE_API', true),
-    // ENABLE_MCP: the MCP server at /mcp (src/mcp.js); by default on with the API. Creating and
-    // opening over it follow ENABLE_SERVER_CREATE_MCP / ENABLE_SERVER_OPEN_MCP, so by default it lists, shows and burns.
-    mcp: sw('ENABLE_MCP', sw('ENABLE_API', true)),
-    // MCP_OAUTH: MCP clients sign in through the browser (OAuth, src/oauth.js); needs sign-in, API_TOKENS and MCP (checked below).
-    mcpOauth: sw('MCP_OAUTH', true),
+    // API_ENABLE=false: no public API; only this server's own pages may call it.
+    api: sw('API_ENABLE', true),
+    // MCP_ENABLE: the MCP server at /mcp (src/mcp.js); by default on with the API. Creating and
+    // opening over it follow MCP_SERVER_CREATE_ENABLE / MCP_SERVER_OPEN_ENABLE, so by default it lists, shows and burns.
+    mcp: sw('MCP_ENABLE', sw('API_ENABLE', true)),
+    // MCP_OAUTH_ENABLE: MCP clients sign in through the browser (OAuth, src/oauth.js); needs sign-in, API_TOKEN_ENABLE and MCP (checked below).
+    mcpOauth: sw('MCP_OAUTH_ENABLE', true),
     // MCP_PROTOCOL_VERSIONS: the MCP revisions /mcp serves (src/mcp.js), newest first.
     mcpVersions: named('MCP_PROTOCOL_VERSIONS', () => parseMcpVersions(env.MCP_PROTOCOL_VERSIONS)),
-    apiDocs: sw('ENABLE_API_DOCS', true),
+    apiDocs: sw('API_DOCS_ENABLE', true),
     // DOCS_URL: own documentation; the footer's "Docs" link points there instead of /docs.
     docsUrl: str('DOCS_URL', /^https?:\/\/[^/\s]+(\/\S*)?$/, '', 'an http(s):// address, e.g. https://wiki.example.com/vanishly'),
-    // Features an operator can switch off (ENABLE_*=false); on by default,
-    // except the four that let the server see a secret (ENABLE_SERVER_CREATE_API / _MCP, ENABLE_SERVER_OPEN_API / _MCP).
+    // Features an operator can switch off (*_ENABLE=false); on by default,
+    // except the four that let the server see a secret (API_/MCP_SERVER_CREATE_ENABLE, API_/MCP_SERVER_OPEN_ENABLE).
     features: {
-      passphrase: sw('ENABLE_PASSPHRASE', true),
-      views: sw('ENABLE_VIEWS', true),
-      receipts: sw('ENABLE_RECEIPTS', true),
-      burn: sw('ENABLE_BURN', true),
-      viewLog: sw('ENABLE_VIEW_LOG', true),
-      receiptShareLink: sw('ENABLE_RECEIPT_SHARE_LINK', true),
-      generator: sw('ENABLE_GENERATOR', true),
-      // ENABLE_GENERATOR_EXTENDED: "Generate specific password", on its own (GENERATOR_* are only its starting values).
-      generatorExtended: sw('ENABLE_GENERATOR_EXTENDED', true),
+      passphrase: sw('PASSPHRASE_ENABLE', true),
+      views: sw('VIEWS_ENABLE', true),
+      receipts: sw('RECEIPT_ENABLE', true),
+      burn: sw('BURN_ENABLE', true),
+      viewLog: sw('RECEIPT_VIEW_LOG_ENABLE', true),
+      receiptShareLink: sw('RECEIPT_SHARE_LINK_ENABLE', true),
+      generator: sw('GENERATOR_ENABLE', true),
+      // GENERATOR_EXTENDED_ENABLE: "Generate specific password", on its own (GENERATOR_* are only its starting values).
+      generatorExtended: sw('GENERATOR_EXTENDED_ENABLE', true),
       // The server encrypts / decrypts: over the API (POST /v1/share, /v1/open) and over MCP
       // (create_secret, open_secret) each on its own, since an AI client passes the secret on.
-      shareApi: sw('ENABLE_SERVER_CREATE_API', false),
-      openApi: sw('ENABLE_SERVER_OPEN_API', false),
-      shareMcp: sw('ENABLE_SERVER_CREATE_MCP', false),
-      openMcp: sw('ENABLE_SERVER_OPEN_MCP', false),
+      shareApi: sw('API_SERVER_CREATE_ENABLE', false),
+      openApi: sw('API_SERVER_OPEN_ENABLE', false),
+      shareMcp: sw('MCP_SERVER_CREATE_ENABLE', false),
+      openMcp: sw('MCP_SERVER_OPEN_ENABLE', false),
       // The download page /downloads and GET /api/v1/downloads (the command line clients).
-      downloads: sw('ENABLE_DOWNLOADS', true),
-      // ENABLE_DOWNLOADS_LINK: the "Downloads" link in the footer, next to "API".
-      downloadsLink: sw('ENABLE_DOWNLOADS_LINK', true),
+      downloads: sw('DOWNLOADS_ENABLE', true),
+      // DOWNLOADS_LINK_ENABLE: the "Downloads" link in the footer, next to "API".
+      downloadsLink: sw('DOWNLOADS_LINK_ENABLE', true),
       // Single API endpoints the web pages do not need (create and reveal only).
-      secretMetaApi: sw('ENABLE_SECRET_META_API', true),
-      configApi: sw('ENABLE_CONFIG_API', true),
-      meApi: sw('ENABLE_ME_API', true),
+      secretMetaApi: sw('API_SECRET_META_ENABLE', true),
+      configApi: sw('API_CONFIG_ENABLE', true),
+      meApi: sw('API_ME_ENABLE', true),
       // Endpoints the pages need: off, only this server's own pages may call them.
-      createApi: sw('ENABLE_CREATE_API', true),
-      revealApi: sw('ENABLE_REVEAL_API', true),
-      receiptApi: sw('ENABLE_RECEIPT_API', true),
-      apiIndex: sw('ENABLE_API_INDEX', true),
-      langSwitch: sw('ENABLE_LANG_SWITCH', true),
-      themeToggle: sw('ENABLE_THEME_TOGGLE', true),
-      apiLink: sw('ENABLE_API_LINK', true),
-      githubLink: sw('ENABLE_GITHUB_LINK', true),
+      createApi: sw('API_CREATE_ENABLE', true),
+      revealApi: sw('API_REVEAL_ENABLE', true),
+      receiptApi: sw('API_RECEIPT_ENABLE', true),
+      apiIndex: sw('API_INDEX_ENABLE', true),
+      langSwitch: sw('LANG_SWITCH_ENABLE', true),
+      themeToggle: sw('THEME_TOGGLE_ENABLE', true),
+      apiLink: sw('API_LINK_ENABLE', true),
+      githubLink: sw('GITHUB_LINK_ENABLE', true),
       // The user documentation /docs and /docs/clients and its "Docs" links.
-      docs: sw('ENABLE_DOCS', true),
+      docs: sw('DOCS_ENABLE', true),
       // DEMO_MODE_ENABLE: a test system; every new secret becomes DEMO_MODE_SECRET (off by default).
       demo: sw('DEMO_MODE_ENABLE', false),
     },
     demoSecret: env.DEMO_MODE_SECRET || DEMO_MODE_SECRET,
-    accessLog: sw('ACCESS_LOG', true),
+    accessLog: sw('ACCESS_LOG_ENABLE', true),
     // CLIENT_MIN_VERSION: Vanishly clients (X-Vanishly-Client) below it get 426;
     // CLIENT_RECOMMENDED_VERSION: below it they work and show a notice. Empty: no rule.
     clientVersions: {
@@ -1278,37 +1349,37 @@ export function loadConfig(env = process.env) {
     },
     auth,
     audit: auditConfig(env, auth?.secret || ''),
-    // AUDIT_COMMENT: a comment per secret for the audit log (off, optional,
+    // AUDIT_COMMENT_MODE: a comment per secret for the audit log (off, optional,
     // required); it is kept with the receipt, never with the secret.
     comment: {
-      mode: /** @type {'off' | 'optional' | 'required'} */ (str('AUDIT_COMMENT', /^(off|optional|required)$/, 'off', 'off, optional or required')),
+      mode: /** @type {'off' | 'optional' | 'required'} */ (str('AUDIT_COMMENT_MODE', /^(off|optional|required)$/, 'off', 'off, optional or required')),
       max: num('AUDIT_COMMENT_MAX', 500, 10, 2000),
     },
-    // RESPONSIBLE: people/groups who look after a secret (status, burn):
+    // RESPONSIBLE_MODE: people/groups who look after a secret (status, burn):
     // off, optional or required. Needs sign-in.
-    responsible: str('RESPONSIBLE', /^(off|optional|required)$/, 'off', 'off, optional or required'),
-    // STATUS_ACCESS: who may see the status page. link: whoever has the link
+    responsible: str('RESPONSIBLE_MODE', /^(off|optional|required)$/, 'off', 'off, optional or required'),
+    // RECEIPT_ACCESS: who may see the status page. link: whoever has the link
     // (without sign-in the only choice); signed-in: the creator, the
     // responsible people and those who opened the secret, after sign-in.
-    statusAccess: str('STATUS_ACCESS', /^(link|signed-in)$/, env.AUTH_PROVIDER && env.AUTH_PROVIDER !== 'none' ? 'signed-in' : 'link', 'link or signed-in'),
+    statusAccess: str('RECEIPT_ACCESS', /^(link|signed-in)$/, env.AUTH_PROVIDER && env.AUTH_PROVIDER !== 'none' ? 'signed-in' : 'link', 'link or signed-in'),
   };
   const cv = config.clientVersions;
   if (cv.min && cv.recommended && compareVersions(/** @type {number[]} */ (parseVersion(cv.recommended)), /** @type {number[]} */ (parseVersion(cv.min))) < 0) {
     throw new Error('CLIENT_RECOMMENDED_VERSION is below CLIENT_MIN_VERSION');
   }
-  if (config.minSecretChars > maxSecretChars) throw new Error('MIN_SECRET_CHARS is above MAX_SECRET_CHARS');
+  if (config.minSecretChars > maxSecretChars) throw new Error('SECRET_MIN_CHARS is above SECRET_MAX_CHARS');
   if (env.DEMO_MODE_SECRET && !config.features.demo) throw new Error('DEMO_MODE_SECRET needs DEMO_MODE_ENABLE=true');
   const demoLen = config.demoSecret.length;
   if (config.features.demo && (config.minSecretChars > demoLen || maxSecretChars < demoLen)) {
-    throw new Error(`DEMO_MODE_ENABLE=true needs MIN_SECRET_CHARS of at most ${demoLen} and MAX_SECRET_CHARS of at least ${demoLen} (the length of DEMO_MODE_SECRET)`);
+    throw new Error(`DEMO_MODE_ENABLE=true needs SECRET_MIN_CHARS of at most ${demoLen} and SECRET_MAX_CHARS of at least ${demoLen} (the length of DEMO_MODE_SECRET)`);
   }
   if (config.redisTlsCa && !config.redisUrl.startsWith('rediss://')) throw new Error('REDIS_TLS_CA_FILE needs a rediss:// REDIS_URL (TLS)');
-  /** REQUIRE_PASSPHRASE=true: every secret needs one. */
+  /** PASSPHRASE_REQUIRED=true: every secret needs one. */
   const requirePassphrase = config.passphraseRule === 'always';
   if (!config.features.passphrase) {
-    if (config.passphraseRule !== 'off') throw new Error(`REQUIRE_PASSPHRASE=${config.passphraseRule === 'always' ? 'true' : config.passphraseRule} needs ENABLE_PASSPHRASE=true`);
+    if (config.passphraseRule !== 'off') throw new Error(`PASSPHRASE_REQUIRED=${config.passphraseRule === 'always' ? 'true' : config.passphraseRule} needs PASSPHRASE_ENABLE=true`);
     if (config.minPassphraseLength || config.passphraseClasses.length) {
-      throw new Error('MIN_PASSPHRASE_LENGTH and PASSPHRASE_COMPLEXITY need ENABLE_PASSPHRASE=true');
+      throw new Error('PASSPHRASE_MIN_LENGTH and PASSPHRASE_COMPLEXITY need PASSPHRASE_ENABLE=true');
     }
   }
   if (config.generatorLength < config.generatorClasses.length) throw new Error('GENERATOR_LENGTH is too short for GENERATOR_COMPLEXITY');
@@ -1322,32 +1393,32 @@ export function loadConfig(env = process.env) {
   }
   if (!config.features.receipts) config.features.burn = config.features.viewLog = config.features.receiptShareLink = false;
   if (!config.features.views) config.maxViews = 1;
-  if (!config.auth && config.responsible !== 'off') throw new Error('RESPONSIBLE needs sign-in (AUTH_PROVIDER)');
-  if (!config.auth && config.statusAccess === 'signed-in') throw new Error('STATUS_ACCESS=signed-in needs sign-in (AUTH_PROVIDER)');
-  if (auth?.tokens?.comment === 'required' && !config.audit) throw new Error('API_TOKEN_COMMENT=required needs AUDIT_LOG=true (the comment goes into the audit log)');
-  if (auth && config.audit === null && env.AUDIT_ADMIN_VIEW && flag(env.AUDIT_ADMIN_VIEW, true)) throw new Error('AUDIT_ADMIN_VIEW needs AUDIT_LOG=true');
-  if (auth && config.audit && env.AUDIT_ADMIN_VIEW && flag(env.AUDIT_ADMIN_VIEW, true) && !config.audit.file && !config.audit.redis) {
-    throw new Error('AUDIT_ADMIN_VIEW needs AUDIT_LOG_FILE or AUDIT_LOG_REDIS=true (stdout cannot be read back)');
+  if (!config.auth && config.responsible !== 'off') throw new Error('RESPONSIBLE_MODE needs sign-in (AUTH_PROVIDER)');
+  if (!config.auth && config.statusAccess === 'signed-in') throw new Error('RECEIPT_ACCESS=signed-in needs sign-in (AUTH_PROVIDER)');
+  if (auth?.tokens?.comment === 'required' && !config.audit) throw new Error('API_TOKEN_COMMENT=required needs AUDIT_LOG_ENABLE=true (the comment goes into the audit log)');
+  if (auth && config.audit === null && env.ADMIN_AUDIT_VIEW_ENABLE && flag(env.ADMIN_AUDIT_VIEW_ENABLE, true)) throw new Error('ADMIN_AUDIT_VIEW_ENABLE needs AUDIT_LOG_ENABLE=true');
+  if (auth && config.audit && env.ADMIN_AUDIT_VIEW_ENABLE && flag(env.ADMIN_AUDIT_VIEW_ENABLE, true) && !config.audit.file && !config.audit.redis) {
+    throw new Error('ADMIN_AUDIT_VIEW_ENABLE needs AUDIT_LOG_FILE or AUDIT_LOG_REDIS_ENABLE=true (stdout cannot be read back)');
   }
   // An explicit "true" whose prerequisites are missing would do nothing: stop instead.
   const asked = (/** @type {string} */ name) => Boolean(env[name]) && flag(env[name], false);
-  if (auth && asked('ADMIN_BURN')) {
-    if (!config.features.burn) throw new Error('ADMIN_BURN=true needs ENABLE_BURN=true (and ENABLE_RECEIPTS=true)');
-    if (!auth.admin.ui) throw new Error('ADMIN_BURN=true needs ADMIN_UI=true');
-    if (!auth.admin.any) throw new Error('ADMIN_BURN=true needs admins (ADMIN_USERS or ADMIN_GROUPS)');
-    if (!config.audit?.redis) throw new Error('ADMIN_BURN=true needs AUDIT_LOG=true with AUDIT_LOG_REDIS=true (admins find the secrets in the audit stream)');
+  if (auth && asked('ADMIN_BURN_ENABLE')) {
+    if (!config.features.burn) throw new Error('ADMIN_BURN_ENABLE=true needs BURN_ENABLE=true (and RECEIPT_ENABLE=true)');
+    if (!auth.admin.ui) throw new Error('ADMIN_BURN_ENABLE=true needs ADMIN_ENABLE=true');
+    if (!auth.admin.any) throw new Error('ADMIN_BURN_ENABLE=true needs admins (ADMIN_USERS or ADMIN_GROUPS)');
+    if (!config.audit?.redis) throw new Error('ADMIN_BURN_ENABLE=true needs AUDIT_LOG_ENABLE=true with AUDIT_LOG_REDIS_ENABLE=true (admins find the secrets in the audit stream)');
   }
   if (auth && !config.features.burn) auth.admin.burn = false;
   if (auth?.showViewer && !config.features.receipts) {
-    if (env.RECEIPT_SHOW_VIEWER) throw new Error('RECEIPT_SHOW_VIEWER needs ENABLE_RECEIPTS=true (it is shown on the status page)');
+    if (env.RECEIPT_SHOW_VIEWER) throw new Error('RECEIPT_SHOW_VIEWER needs RECEIPT_ENABLE=true (it is shown on the status page)');
     auth.showViewer = null;
   }
   if (auth?.tokens?.required && auth.apiAudience) throw new Error('AUTH_API_AUDIENCE does not work with API_TOKEN_REQUIRED=true (the API then takes only Vanishly API tokens); set one of them');
-  if (auth && env.MY_SECRETS && flag(env.MY_SECRETS, true) && !config.audit?.redis) throw new Error('MY_SECRETS needs AUDIT_LOG=true with AUDIT_LOG_REDIS=true (the overview reads the audit stream)');
+  if (auth && env.MY_SECRETS_ENABLE && flag(env.MY_SECRETS_ENABLE, true) && !config.audit?.redis) throw new Error('MY_SECRETS_ENABLE needs AUDIT_LOG_ENABLE=true with AUDIT_LOG_REDIS_ENABLE=true (the overview reads the audit stream)');
   if (auth) auth.mySecrets = Boolean(auth.mySecrets && config.audit?.redis);
   if (auth) auth.admin.auditView = Boolean(auth.admin.auditView && auth.admin.ui && config.audit && (config.audit.file || config.audit.redis) && auth.admin.any);
-  if (config.mcp && !config.api) throw new Error('ENABLE_MCP=true needs ENABLE_API=true (the MCP tools call the API)');
-  if (asked('MCP_OAUTH') && !(config.mcp && auth?.tokens)) throw new Error('MCP_OAUTH=true needs ENABLE_MCP, sign-in (AUTH_PROVIDER) and API_TOKENS=true (the sign-in gives the client an API token)');
+  if (config.mcp && !config.api) throw new Error('MCP_ENABLE=true needs API_ENABLE=true (the MCP tools call the API)');
+  if (asked('MCP_OAUTH_ENABLE') && !(config.mcp && auth?.tokens)) throw new Error('MCP_OAUTH_ENABLE=true needs MCP_ENABLE, sign-in (AUTH_PROVIDER) and API_TOKEN_ENABLE=true (the sign-in gives the client an API token)');
   config.mcpOauth = Boolean(config.mcpOauth && config.mcp && auth?.tokens);
   if (!config.api) {
     config.apiDocs = false;

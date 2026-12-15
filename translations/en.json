@@ -315,7 +315,7 @@
   "admin.tab.services": "Technical users",
   "admin.tab.policies": "Token permissions",
   "admin.tab.users": "Users",
-  "admin.warn.audit_not_in_redis": "The audit log is not written to Redis (AUDIT_LOG_REDIS=false): the secrets overview is missing and other replicas' events are not shown.",
+  "admin.warn.audit_not_in_redis": "The audit log is not written to Redis (AUDIT_LOG_REDIS_ENABLE=false): the secrets overview is missing and other replicas' events are not shown.",
   "admin.warn.no_persistence": "Redis keeps nothing over a restart (no append-only file, no snapshots): the audit log in Redis, API tokens, technical users and token permissions are lost when Redis restarts. Turn on persistence (docs/INSTALLATION.md).",
   "admin.warn.persistence_unknown": "Could not check whether Redis keeps its data over a restart (CONFIG not allowed); the append-only file is off. Make sure your Redis has persistence for the audit log and the tokens.",
   "admin.tokensIntro": "All API tokens of all users and technical users. Revoking works at once and is logged.",

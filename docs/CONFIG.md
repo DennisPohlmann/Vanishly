@@ -14,11 +14,11 @@ An empty value means the default. The examples keep everything in `.env`; in
 your own `docker-compose.override.yml` you can add `environment:`, which wins
 per variable ([details](INSTALLATION.md#where-settings-can-come-from)).
 
-**Checked at start:** a value that is not valid (`PORT=abc`, `HSTS=maybe`,
-`DEFAULT_LANG=fr`, an unknown template, contradicting settings) or a name a
-letter or two off a real one (`ENABLE_VEIWS`) stops Vanishly with exit code
+**Checked at start:** a value that is not valid (`PORT=abc`, `HSTS_ENABLE=maybe`,
+`LANG_DEFAULT=fr`, an unknown template, contradicting settings) or a name a
+letter or two off a real one (`VEIWS_ENABLE`) stops Vanishly with exit code
 78 and a message naming the variable, e.g.
-`Vanishly: invalid setting: ENABLE_VEIWS: unknown setting, did you mean ENABLE_VIEWS?`.
+`Vanishly: invalid setting: VEIWS_ENABLE: unknown setting, did you mean VIEWS_ENABLE?`.
 The container then does not come up (`docker compose logs vanishly`).
 
 **Time spans** are written like `30m`, `8h`, `7d`, `6mo`, `1y` (`m` minutes,
@@ -34,30 +34,30 @@ The container then does not come up (`docker compose logs vanishly`).
 | `HOST` | `0.0.0.0` | Listen address (`127.0.0.1` in the systemd unit) |
 | `PORT` | `3000` | Listen port |
 | `TRUST_PROXY` | `false` | Reverse proxies in front: a number of hops (`1`), `loopback`, or address ranges; needed for correct client IPs in the rate limits |
-| `HSTS` | `false` | Send `Strict-Transport-Security` (only if served via HTTPS) |
+| `HSTS_ENABLE` | `false` | Send `Strict-Transport-Security` (only if served via HTTPS) |
 | `SITE_NAME` | (the template's `siteName`, otherwise `Vanishly`) | Name in the header and in the browser tab title (`<page> - <name>`), e.g. `ACME Secrets`; at most 80 characters. Wins over `siteName` in `template.json` |
 | `TEMPLATE` | `default` | Design template, see [templates/README.md](../templates/README.md) |
-| `DEFAULT_MODE` | (the template's `defaultMode`, usually `auto`) | Light or dark at the first visit: `auto` (the visitor's system setting), `light` or `dark`. A visitor's own choice with the button wins (unless `ENABLE_THEME_TOGGLE=false`) |
-| `TEMPLATES_DIR` | `/var/lib/vanishly/templates` | Folder with own templates; searched before the built-in `templates/` |
-| `DOCS_URL` | (none: the built-in `/docs`) | Own user documentation, e.g. `https://wiki.example.com/vanishly` (`http://` or `https://`): the "Docs" link in the footer points there instead of `/docs`. `/docs` and `/docs/clients` stay unless `ENABLE_DOCS=false`; then the download page's link to the client documentation also points to `DOCS_URL` |
-| `LANGUAGES` | (all translations: `en,de,es,fr,it,nl,pl,pt`) | Languages served, comma-separated. Only these count for `?lang=`, the `lang` cookie and `Accept-Language`. One language (`LANGUAGES=en`) serves every page in it and hides the language link; two show a link to the other one, more a language menu. A code without a translation stops the start |
-| `DEFAULT_LANG` | `en` (or the first of `LANGUAGES` without `en`) | Language when the browser names none of `LANGUAGES` (and no `?lang=` or cookie decides); must be one of `LANGUAGES` |
-| `TRANSLATIONS_DIR` | `/var/lib/vanishly/translations` | Folder with own translations: `<code>.json` (e.g. `fr.json`) adds a language, `de.json` replaces single German texts; missing keys come from English. Plain JSON files (`"key": "text"`) up to 512 KB, no symbolic links |
-| `TTL_OPTIONS` | (built-in steps) | Entries of the expiry dropdown, comma-separated: `15m,1h,1d,3d,7d` ([durations](#durations), 1 minute to 1 year). Without it the form offers 5m, 1h, 1d, 3d, 7d, 14d, 30d, 90d up to `MAX_TTL` |
-| `DEFAULT_TTL` | 1 day, or the option closest to it | Preselected expiry, also used by the API without `ttl`; with `TTL_OPTIONS` it must be one of them, e.g. `1d` ([durations](#durations)) |
-| `MAX_TTL` | `7d`, or the largest of `TTL_OPTIONS` | Longest expiry the API accepts, `5m` to `1y` ([durations](#durations)) |
-| `MAX_VIEWS` | `10` | Most views a secret can have (1 to 100) |
-| `MAX_SECRET_CHARS` | `10000` | Longest secret in characters |
-| `MIN_SECRET_CHARS` | `1` | Shortest secret in characters, e.g. `12` to refuse short passwords ([details](#minimum-lengths-and-passphrase-rules)) |
-| `MIN_PASSPHRASE_LENGTH` | `0` | Shortest passphrase in characters; `0` = any ([details](#minimum-lengths-and-passphrase-rules)) |
+| `THEME_DEFAULT_MODE` | (the template's `defaultMode`, usually `auto`) | Light or dark at the first visit: `auto` (the visitor's system setting), `light` or `dark`. A visitor's own choice with the button wins (unless `THEME_TOGGLE_ENABLE=false`) |
+| `TEMPLATE_DIR` | `/var/lib/vanishly/templates` | Folder with own templates; searched before the built-in `templates/` |
+| `DOCS_URL` | (none: the built-in `/docs`) | Own user documentation, e.g. `https://wiki.example.com/vanishly` (`http://` or `https://`): the "Docs" link in the footer points there instead of `/docs`. `/docs` and `/docs/clients` stay unless `DOCS_ENABLE=false`; then the download page's link to the client documentation also points to `DOCS_URL` |
+| `LANG_AVAILABLE` | (all translations: `en,de,es,fr,it,nl,pl,pt`) | Languages served, comma-separated. Only these count for `?lang=`, the `lang` cookie and `Accept-Language`. One language (`LANG_AVAILABLE=en`) serves every page in it and hides the language link; two show a link to the other one, more a language menu. A code without a translation stops the start |
+| `LANG_DEFAULT` | `en` (or the first of `LANG_AVAILABLE` without `en`) | Language when the browser names none of `LANG_AVAILABLE` (and no `?lang=` or cookie decides); must be one of `LANG_AVAILABLE` |
+| `LANG_TRANSLATIONS_DIR` | `/var/lib/vanishly/translations` | Folder with own translations: `<code>.json` (e.g. `fr.json`) adds a language, `de.json` replaces single German texts; missing keys come from English. Plain JSON files (`"key": "text"`) up to 512 KB, no symbolic links |
+| `TTL_OPTIONS` | (built-in steps) | Entries of the expiry dropdown, comma-separated: `15m,1h,1d,3d,7d` ([durations](#durations), 1 minute to 1 year). Without it the form offers 5m, 1h, 1d, 3d, 7d, 14d, 30d, 90d up to `TTL_MAX` |
+| `TTL_DEFAULT` | 1 day, or the option closest to it | Preselected expiry, also used by the API without `ttl`; with `TTL_OPTIONS` it must be one of them, e.g. `1d` ([durations](#durations)) |
+| `TTL_MAX` | `7d`, or the largest of `TTL_OPTIONS` | Longest expiry the API accepts, `5m` to `1y` ([durations](#durations)) |
+| `VIEWS_MAX` | `10` | Most views a secret can have (1 to 100) |
+| `SECRET_MAX_CHARS` | `10000` | Longest secret in characters |
+| `SECRET_MIN_CHARS` | `1` | Shortest secret in characters, e.g. `12` to refuse short passwords ([details](#minimum-lengths-and-passphrase-rules)) |
+| `PASSPHRASE_MIN_LENGTH` | `0` | Shortest passphrase in characters; `0` = any ([details](#minimum-lengths-and-passphrase-rules)) |
 | `PASSPHRASE_COMPLEXITY` | (none) | Character classes the passphrase must contain, comma-separated: `upper`, `lower`, `digit`, `symbol`, or `all` ([details](#minimum-lengths-and-passphrase-rules)) |
-| `REQUIRE_PASSPHRASE` | `false` | `true`: every secret needs a passphrase. `unless-recipients`: every secret without recipients needs one; with recipients (sign-in) it is optional. The form shows the field as required until a recipient is chosen; the API answers `passphrase_required` ("A passphrase is required when no recipients are given"). Without sign-in this means: always |
+| `PASSPHRASE_REQUIRED` | `false` | `true`: every secret needs a passphrase. `unless-recipients`: every secret without recipients needs one; with recipients (sign-in) it is optional. The form shows the field as required until a recipient is chosen; the API answers `passphrase_required` ("A passphrase is required when no recipients are given"). Without sign-in this means: always |
 | `CONFIRM_CHECKBOX` | `false` | `true`: the sender must tick a confirmation before creating the link; the API then needs `"confirmed": true` and otherwise answers `confirmation_required` with the same text as the checkbox. Over MCP the person confirms each secret in the AI client, never the model ([details](#confirmation-over-mcp-confirm_checkbox)) |
-| `CONFIRM_TEXT_<CODE>`, e.g. `CONFIRM_TEXT_EN`, `CONFIRM_TEXT_DE`, `CONFIRM_TEXT_PL` | (built-in text) | Own text of the confirmation in one language. Works for every language code, also for one added in `TRANSLATIONS_DIR` (`sv.json` → `CONFIRM_TEXT_SV`); a code without a translation stops the start. `CONFIRM_TEXT` is the text for all languages without their own. Default: "I confirm that this secret contains only one password: not several passwords, no user name and no links that together give access to a whole system." |
+| `CONFIRM_TEXT_<CODE>`, e.g. `CONFIRM_TEXT_EN`, `CONFIRM_TEXT_DE`, `CONFIRM_TEXT_PL` | (built-in text) | Own text of the confirmation in one language. Works for every language code, also for one added in `LANG_TRANSLATIONS_DIR` (`sv.json` → `CONFIRM_TEXT_SV`); a code without a translation stops the start. `CONFIRM_TEXT` is the text for all languages without their own. Default: "I confirm that this secret contains only one password: not several passwords, no user name and no links that together give access to a whole system." |
 | `PASSPHRASE_ATTEMPTS` | `5` | Wrong passphrases before the secret is destroyed |
 | `GENERATOR_LENGTH` | `20` | Length of the password of the "Generate" button (8 to 128); also the starting length in "Generate specific password" unless `GENERATOR_EXTENDED_LENGTH` is set |
 | `GENERATOR_COMPLEXITY` | `all` | Character classes of the generated password: `upper`, `lower`, `digit`, `symbol` or `all`; each chosen class appears at least once. Look-alikes (0/O, 1/l/I) are left out. Also the starting choice of capitals, numbers and symbols in "Generate specific password" unless `GENERATOR_EXTENDED_COMPLEXITY` is set |
-| `GENERATOR_EXTENDED_LENGTH` | (`GENERATOR_LENGTH`) | Starting length in "Generate specific password" (`ENABLE_GENERATOR_EXTENDED`), 1 to 128. All `GENERATOR_EXTENDED_*` are only where the dialog starts: every option can still be changed there, within 1 to 128 characters and 1 to 50 passwords. Unset, each follows the "Generate" button. Values that cannot make a password stop the start |
+| `GENERATOR_EXTENDED_LENGTH` | (`GENERATOR_LENGTH`) | Starting length in "Generate specific password" (`GENERATOR_EXTENDED_ENABLE`), 1 to 128. All `GENERATOR_EXTENDED_*` are only where the dialog starts: every option can still be changed there, within 1 to 128 characters and 1 to 50 passwords. Unset, each follows the "Generate" button. Values that cannot make a password stop the start |
 | `GENERATOR_EXTENDED_COUNT` | `1` | Starting number of passwords (one per line), 1 to 50 |
 | `GENERATOR_EXTENDED_COMPLEXITY` | (`GENERATOR_COMPLEXITY`) | Starting character classes: `upper`, `lower`, `digit`, `symbol` or `all`; ticks "at least one capital / number / symbol" (small letters are always used) |
 | `GENERATOR_EXTENDED_PRONOUNCEABLE` | `false` | `true`: starts with "easier to pronounce" instead of "completely random" (the "Generate" button is completely random) |
@@ -66,7 +66,7 @@ The container then does not come up (`docker compose logs vanishly`).
 | `GENERATOR_EXTENDED_EXCLUDE` | (none) | Starting "leave out these characters", at most 200 characters |
 | `RECEIPT_KEEP` | `7d` | How long a receipt (the status page) stays after its secret expired, `0` to `1y`, e.g. `1m`, `30d`, `6mo`, `1y` ([durations](#durations)); `0`: it goes with the secret |
 | `RATE_LIMIT_CREATE` | `30` | New secrets per client IP and window; `0` = off |
-| `RATE_LIMIT_READ` | `120` | Reads, reveals, receipts and burns per client IP and window; with sign-in also `/auth/login` and `/auth/callback` (own counter), with `MCP_OAUTH` also `/oauth/*` (own counter), with MCP also `/mcp` (own counter). With sign-in, all requests of one client IP together (not static files, `/healthz`) may reach 10 × the larger of `RATE_LIMIT_READ` and `RATE_LIMIT_CREATE` per window. `0` = off |
+| `RATE_LIMIT_READ` | `120` | Reads, reveals, receipts and burns per client IP and window; with sign-in also `/auth/login` and `/auth/callback` (own counter), with `MCP_OAUTH_ENABLE` also `/oauth/*` (own counter), with MCP also `/mcp` (own counter). With sign-in, all requests of one client IP together (not static files, `/healthz`) may reach 10 × the larger of `RATE_LIMIT_READ` and `RATE_LIMIT_CREATE` per window. `0` = off |
 | `RATE_LIMIT_WINDOW` | `10m` | Window of the rate limits, `1s` to `1d` ([durations](#durations)) |
 | `RATE_LIMIT_KEY` (`_FILE`) | (random per process) | At least 32 characters, no whitespace (`openssl rand -base64 48`): keys the IP hashes of the rate limits. Use the same value on all replicas so they share the limits. Unset: a random key per process, so limits are per process and reset on restart, with a warning at start (fine for one replica). Changing it starts the counters over. The Helm chart generates one |
 | `CREATE_ALLOWED_IPS`, `CREATE_DENIED_IPS` | (none: everybody) | Client IPs that may / may not create: the form, `POST /api/v1/secrets` and `/share`, people and group search, status page and burn ([details](#ip-access)) |
@@ -75,12 +75,12 @@ The container then does not come up (`docker compose logs vanishly`).
 | `MCP_PROTOCOL_VERSIONS` | `2026-07-28,2025-11-25,2025-06-18` | MCP protocol versions `/mcp` speaks, any of these three. Others (e.g. `2025-03-26`) are refused with error `-32022` and logged as `mcp.request_denied`. `2026-07-28` alone is the strictest choice; older clients then fail ([details](#mcp-server)) |
 | `CLIENT_MIN_VERSION` | (none) | Oldest Vanishly client allowed, e.g. `3.1.0`: an older one (by its `X-Vanishly-Client` header) gets `426 client_outdated` with a link to `/downloads` ([details](#client-versions)) |
 | `CLIENT_RECOMMENDED_VERSION` | (none) | Clients below it keep working but print a notice to update, e.g. `3.2.0`; not below `CLIENT_MIN_VERSION` ([details](#client-versions)) |
-| `ACCESS_LOG` | `true` | One line per request to stdout (method, path with ids replaced by `:id`, status, time) |
+| `ACCESS_LOG_ENABLE` | `true` | One line per request to stdout (method, path with ids replaced by `:id`, status, time) |
 
 ### Durations
 
-Every setting that takes a time span (`TTL_OPTIONS`, `DEFAULT_TTL`,
-`MAX_TTL`, `RECEIPT_KEEP`, `RATE_LIMIT_WINDOW`, `AUTH_SESSION_TTL` and the
+Every setting that takes a time span (`TTL_OPTIONS`, `TTL_DEFAULT`,
+`TTL_MAX`, `RECEIPT_KEEP`, `RATE_LIMIT_WINDOW`, `AUTH_SESSION_TTL` and the
 token lifetimes `API_TOKEN_EXPIRY_OPTIONS`, `API_TOKEN_DEFAULT_EXPIRY`,
 `API_TOKEN_MAX_EXPIRY`, `MCP_OAUTH_TOKEN_EXPIRY`,
 `API_ADMIN_TOKEN_MAX_EXPIRY`) reads the same format: a whole number and a
@@ -110,54 +110,55 @@ versions read `m` there as months: `API_TOKEN_MAX_EXPIRY=6m` now stops the
 start with `m means minutes; write 6mo for 6 months`, so a lifetime never
 turns into minutes unnoticed.
 
-### Switches (`ENABLE_*`)
+### Switches (`*_ENABLE`)
 
 Everything is on by default, except the four that let the server see a
-plaintext secret: `ENABLE_SERVER_CREATE_API` and `ENABLE_SERVER_OPEN_API`
-(for scripts over the API), `ENABLE_SERVER_CREATE_MCP` and
-`ENABLE_SERVER_OPEN_MCP` (for AI clients over MCP) are off and need `true`.
+plaintext secret: `API_SERVER_CREATE_ENABLE` and `API_SERVER_OPEN_ENABLE`
+(for scripts over the API), `MCP_SERVER_CREATE_ENABLE` and
+`MCP_SERVER_OPEN_ENABLE` (for AI clients over MCP) are off and need `true`.
 API and MCP have their own switches because over MCP the secret also
 passes the AI client and its provider. `false` (or `0`, `no`, `off`)
 switches the others off. Up to version 3 the API's two were on and were
 called `ENABLE_SHARE_API` and `ENABLE_OPEN_API` (and also gave the MCP
 tools); the old names now stop the start. When you upgrade and scripts use
-`POST /api/v1/share` or `POST /api/v1/open`, set the `_API` switches to
-`true`; when AI clients create or open secrets over `/mcp`, the `_MCP` ones
+`POST /api/v1/share` or `POST /api/v1/open`, set the `API_SERVER_*_ENABLE`
+switches to `true`; when AI clients create or open secrets over `/mcp`, the
+`MCP_SERVER_*_ENABLE` ones
 ([INSTALLATION.md](INSTALLATION.md#7-update)).
 
 | Variable | Off means |
 |---|---|
-| `ENABLE_API` | No public API: every API endpoint and `/api/openapi.json` answer 404, except the calls of this server's own pages; also switches off `ENABLE_API_DOCS`, `ENABLE_SERVER_CREATE_API`, `ENABLE_SERVER_OPEN_API`, `ENABLE_MCP` and the footer link ([details](#api-access)) |
-| `ENABLE_MCP` | The MCP server at `/mcp` (on by default, off with `ENABLE_API=false`); `false`: it answers 404, the API stays. `ENABLE_MCP=true` with `ENABLE_API=false` stops the start. Its tools `create_secret` and `open_secret` need `ENABLE_SERVER_CREATE_MCP` / `ENABLE_SERVER_OPEN_MCP`; without them it lists, shows and burns secrets only ([details](#mcp-server)) |
-| `MCP_OAUTH` | No browser sign-in for MCP clients: they need an API token made by hand, and `/mcp` works without one as far as the API does. On by default with sign-in, `API_TOKENS=true` and MCP; `MCP_OAUTH=true` without them stops the start ([details](#sign-in-of-mcp-clients-mcp_oauth)) |
-| `ENABLE_API_DOCS` | No API reference page at `/api` (browsers then get the JSON index there; up to version 3 also `API_DOCS`, which now stops the start) |
-| `ENABLE_API_LINK` | No "API" link in the footer; the API itself stays |
-| `ENABLE_SERVER_CREATE_API` | **Off by default.** `true`: `POST /api/v1/share` (the server encrypts, for scripts that cannot, e.g. curl); off it answers 404. The [clients](CLIENTS.md) encrypt themselves and do not need it |
-| `ENABLE_SERVER_OPEN_API` | **Off by default.** `true`: `POST /api/v1/open` (the server opens a link with its key and passphrase); off it answers 404. The clients decrypt themselves |
-| `ENABLE_SERVER_CREATE_MCP` | **Off by default.** `true`: the MCP tool `create_secret` (the server encrypts; the secret passes the AI client); off the tool is gone. Apart from `ENABLE_SERVER_CREATE_API` |
-| `ENABLE_SERVER_OPEN_MCP` | **Off by default.** `true`: the MCP tool `open_secret` (the server decrypts; the secret passes the AI client); off the tool is gone. Apart from `ENABLE_SERVER_OPEN_API` |
-| `ENABLE_DOWNLOADS_LINK` | No "Downloads" link in the footer (next to "API"); `/downloads` stays. The link is shown only when the server has binaries |
-| `ENABLE_DOWNLOADS` | No download page `/downloads` and no `GET /api/v1/downloads`; also no footer link. Without binaries in the app's `downloads/` folder (only the image has them) the page says so and the link is hidden ([details](#clients)) |
-| `ENABLE_SECRET_META_API` | `GET /api/v1/secrets/{id}` (a secret's state and passphrase parameters without using a view) answers 404; the reveal page gets what it needs with the page itself |
-| `ENABLE_CONFIG_API` | `GET /api/v1/config` (limits and options) answers 404; the pages do not use it |
-| `ENABLE_ME_API` | `GET /api/v1/me` (who is signed in) answers 404; the pages do not use it |
-| `ENABLE_CREATE_API` | `POST /api/v1/secrets` only for this server's form: scripts get 404 |
-| `ENABLE_REVEAL_API` | `POST /api/v1/secrets/{id}/reveal` only for this server's reveal page: scripts get 404 |
-| `ENABLE_RECEIPT_API` | `GET /api/v1/receipts/{id}` and `.../burn` only for this server's status page: scripts get 404 |
-| `ENABLE_API_INDEX` | `GET /api` and `GET /api/v1` (the index) answer 404 |
-| `ENABLE_PASSPHRASE` | No passphrase field; the API refuses passphrases (`passphrase_disabled`). Cannot be combined with `REQUIRE_PASSPHRASE`, `MIN_PASSPHRASE_LENGTH` or `PASSPHRASE_COMPLEXITY` |
-| `ENABLE_VIEWS` | No views dropdown: every secret can be opened once (`MAX_VIEWS` becomes 1) |
-| `ENABLE_RECEIPTS` | No status page for the sender: no receipt is stored, `/r/...` and the receipt endpoints answer 404, `receiptId` is `null`. Also switches off the next three |
-| `ENABLE_BURN` | No "Burn now" button; the burn endpoint answers 404 |
-| `ENABLE_VIEW_LOG` | The status page shows no view times, and none are stored |
-| `ENABLE_RECEIPT_SHARE_LINK` | The status page does not offer the share link again, and the receipt link no longer carries the key |
-| `ENABLE_GENERATOR` | No "Generate" button. "Generate specific password" has its own switch, `ENABLE_GENERATOR_EXTENDED` |
-| `ENABLE_GENERATOR_EXTENDED` | No "Generate specific password" (the dialog with length, how many and which characters). On its own, apart from `ENABLE_GENERATOR`; its starting values are the `GENERATOR_EXTENDED_*` settings |
-| `ENABLE_LANG_SWITCH` | No language link in the header; `?lang=` and the `lang` cookie no longer count, the browser language and `DEFAULT_LANG` still decide. To serve one language only, use `LANGUAGES` |
-| `ENABLE_THEME_TOGGLE` | No light/dark button; the template's `defaultMode` or the system setting decides |
-| `ENABLE_GITHUB_LINK` | No "Powered by Vanishly" link to GitHub in the footer |
-| `ENABLE_DOCS` | No user documentation: `/docs` and `/docs/clients` answer 404, and neither the footer nor the download page links to them (with `DOCS_URL` both link there instead) |
-| `DEMO_MODE_ENABLE` | **Off by default.** `true`: demo mode for a test system, so nobody stores real data there. Every new secret is replaced by the test secret `DEMO_MODE_SECRET` (default `Vanishly demo: this is a test secret.`; setting it without demo mode stops the start): the form starts with it and says next to the field that anything typed in by hand is overwritten when saving; `POST /api/v1/share` and the MCP tool `create_secret` store it whatever was sent (their answer has `"demo": true`). The server cannot see what a client encrypted, so `POST /api/v1/secrets` is then only for this server's form (the browser's `Sec-Fetch-Site` header, no access control): scripts and the [clients](CLIENTS.md) get `403 demo_mode`. The length of `DEMO_MODE_SECRET` must lie between `MIN_SECRET_CHARS` and `MAX_SECRET_CHARS`, or the start stops |
+| `API_ENABLE` | No public API: every API endpoint and `/api/openapi.json` answer 404, except the calls of this server's own pages; also switches off `API_DOCS_ENABLE`, `API_SERVER_CREATE_ENABLE`, `API_SERVER_OPEN_ENABLE`, `MCP_ENABLE` and the footer link ([details](#api-access)) |
+| `MCP_ENABLE` | The MCP server at `/mcp` (on by default, off with `API_ENABLE=false`); `false`: it answers 404, the API stays. `MCP_ENABLE=true` with `API_ENABLE=false` stops the start. Its tools `create_secret` and `open_secret` need `MCP_SERVER_CREATE_ENABLE` / `MCP_SERVER_OPEN_ENABLE`; without them it lists, shows and burns secrets only ([details](#mcp-server)) |
+| `MCP_OAUTH_ENABLE` | No browser sign-in for MCP clients: they need an API token made by hand, and `/mcp` works without one as far as the API does. On by default with sign-in, `API_TOKEN_ENABLE=true` and MCP; `MCP_OAUTH_ENABLE=true` without them stops the start ([details](#sign-in-of-mcp-clients-mcp_oauth_enable)) |
+| `API_DOCS_ENABLE` | No API reference page at `/api` (browsers then get the JSON index there; up to version 3 also `API_DOCS`, which now stops the start) |
+| `API_LINK_ENABLE` | No "API" link in the footer; the API itself stays |
+| `API_SERVER_CREATE_ENABLE` | **Off by default.** `true`: `POST /api/v1/share` (the server encrypts, for scripts that cannot, e.g. curl); off it answers 404. The [clients](CLIENTS.md) encrypt themselves and do not need it |
+| `API_SERVER_OPEN_ENABLE` | **Off by default.** `true`: `POST /api/v1/open` (the server opens a link with its key and passphrase); off it answers 404. The clients decrypt themselves |
+| `MCP_SERVER_CREATE_ENABLE` | **Off by default.** `true`: the MCP tool `create_secret` (the server encrypts; the secret passes the AI client); off the tool is gone. Apart from `API_SERVER_CREATE_ENABLE` |
+| `MCP_SERVER_OPEN_ENABLE` | **Off by default.** `true`: the MCP tool `open_secret` (the server decrypts; the secret passes the AI client); off the tool is gone. Apart from `API_SERVER_OPEN_ENABLE` |
+| `DOWNLOADS_LINK_ENABLE` | No "Downloads" link in the footer (next to "API"); `/downloads` stays. The link is shown only when the server has binaries |
+| `DOWNLOADS_ENABLE` | No download page `/downloads` and no `GET /api/v1/downloads`; also no footer link. Without binaries in the app's `downloads/` folder (only the image has them) the page says so and the link is hidden ([details](#clients)) |
+| `API_SECRET_META_ENABLE` | `GET /api/v1/secrets/{id}` (a secret's state and passphrase parameters without using a view) answers 404; the reveal page gets what it needs with the page itself |
+| `API_CONFIG_ENABLE` | `GET /api/v1/config` (limits and options) answers 404; the pages do not use it |
+| `API_ME_ENABLE` | `GET /api/v1/me` (who is signed in) answers 404; the pages do not use it |
+| `API_CREATE_ENABLE` | `POST /api/v1/secrets` only for this server's form: scripts get 404 |
+| `API_REVEAL_ENABLE` | `POST /api/v1/secrets/{id}/reveal` only for this server's reveal page: scripts get 404 |
+| `API_RECEIPT_ENABLE` | `GET /api/v1/receipts/{id}` and `.../burn` only for this server's status page: scripts get 404 |
+| `API_INDEX_ENABLE` | `GET /api` and `GET /api/v1` (the index) answer 404 |
+| `PASSPHRASE_ENABLE` | No passphrase field; the API refuses passphrases (`passphrase_disabled`). Cannot be combined with `PASSPHRASE_REQUIRED`, `PASSPHRASE_MIN_LENGTH` or `PASSPHRASE_COMPLEXITY` |
+| `VIEWS_ENABLE` | No views dropdown: every secret can be opened once (`VIEWS_MAX` becomes 1) |
+| `RECEIPT_ENABLE` | No status page for the sender: no receipt is stored, `/r/...` and the receipt endpoints answer 404, `receiptId` is `null`. Also switches off the next three |
+| `BURN_ENABLE` | No "Burn now" button; the burn endpoint answers 404 |
+| `RECEIPT_VIEW_LOG_ENABLE` | The status page shows no view times, and none are stored |
+| `RECEIPT_SHARE_LINK_ENABLE` | The status page does not offer the share link again, and the receipt link no longer carries the key |
+| `GENERATOR_ENABLE` | No "Generate" button. "Generate specific password" has its own switch, `GENERATOR_EXTENDED_ENABLE` |
+| `GENERATOR_EXTENDED_ENABLE` | No "Generate specific password" (the dialog with length, how many and which characters). On its own, apart from `GENERATOR_ENABLE`; its starting values are the `GENERATOR_EXTENDED_*` settings |
+| `LANG_SWITCH_ENABLE` | No language link in the header; `?lang=` and the `lang` cookie no longer count, the browser language and `LANG_DEFAULT` still decide. To serve one language only, use `LANG_AVAILABLE` |
+| `THEME_TOGGLE_ENABLE` | No light/dark button; the template's `defaultMode` or the system setting decides |
+| `GITHUB_LINK_ENABLE` | No "Powered by Vanishly" link to GitHub in the footer |
+| `DOCS_ENABLE` | No user documentation: `/docs` and `/docs/clients` answer 404, and neither the footer nor the download page links to them (with `DOCS_URL` both link there instead) |
+| `DEMO_MODE_ENABLE` | **Off by default.** `true`: demo mode for a test system, so nobody stores real data there. Every new secret is replaced by the test secret `DEMO_MODE_SECRET` (default `Vanishly demo: this is a test secret.`; setting it without demo mode stops the start): the form starts with it and says next to the field that anything typed in by hand is overwritten when saving; `POST /api/v1/share` and the MCP tool `create_secret` store it whatever was sent (their answer has `"demo": true`). The server cannot see what a client encrypted, so `POST /api/v1/secrets` is then only for this server's form (the browser's `Sec-Fetch-Site` header, no access control): scripts and the [clients](CLIENTS.md) get `403 demo_mode`. The length of `DEMO_MODE_SECRET` must lie between `SECRET_MIN_CHARS` and `SECRET_MAX_CHARS`, or the start stops |
 
 **Every API endpoint and its switch.** All are on by default, except
 `/api/v1/share`, `/api/v1/open` and `/mcp`. A switched-off
@@ -170,37 +171,37 @@ switched off, still answered for this server's own pages (the browser's
 
 | Endpoint | Switch | Off |
 |---|---|---|
-| `GET /api`, `GET /api/v1` | `ENABLE_API_INDEX` (JSON index; a browser still gets the API reference on `/api`) | 404 |
-| `GET /api/openapi.json`, `/api` (browser) | `ENABLE_API_DOCS` (docs page), `ENABLE_API` (everything) | 404 |
-| `GET /api/v1/config` | `ENABLE_CONFIG_API` | 404 |
-| `POST /api/v1/secrets` | `ENABLE_CREATE_API` | 404 for scripts, the form keeps working (`DEMO_MODE_ENABLE=true`: 403 `demo_mode` for scripts) |
-| `POST /api/v1/share` | `ENABLE_SERVER_CREATE_API` (off by default) | 404 |
-| `GET /api/v1/secrets/{id}` | `ENABLE_SECRET_META_API` | 404 (the reveal page does not need it) |
-| `POST /api/v1/secrets/{id}/reveal` | `ENABLE_REVEAL_API` | 404 for scripts, the reveal page keeps working |
-| `POST /api/v1/open` | `ENABLE_SERVER_OPEN_API` (off by default) | 404 |
-| `GET /api/v1/receipts/{id}` | `ENABLE_RECEIPT_API` (`ENABLE_RECEIPTS` also removes the status page) | 404 for scripts, the status page keeps working |
-| `POST /api/v1/receipts/{id}/burn` | `ENABLE_RECEIPT_API`, `ENABLE_BURN` | as above; `ENABLE_BURN=false` removes it for all |
-| `GET /api/v1/me` | `ENABLE_ME_API` (only with sign-in) | 404 |
-| `GET /api/v1/groups` | `RECIPIENT_GROUPS` (only then) | 404 |
-| `GET /api/v1/people` | `RECIPIENT_USER_GROUP` (only then) | 404 |
-| `GET /api/v1/downloads` | `ENABLE_DOWNLOADS` | 404 |
-| `POST /mcp` (MCP server) | `ENABLE_MCP`, `ENABLE_API` | 404 |
+| `GET /api`, `GET /api/v1` | `API_INDEX_ENABLE` (JSON index; a browser still gets the API reference on `/api`) | 404 |
+| `GET /api/openapi.json`, `/api` (browser) | `API_DOCS_ENABLE` (docs page), `API_ENABLE` (everything) | 404 |
+| `GET /api/v1/config` | `API_CONFIG_ENABLE` | 404 |
+| `POST /api/v1/secrets` | `API_CREATE_ENABLE` | 404 for scripts, the form keeps working (`DEMO_MODE_ENABLE=true`: 403 `demo_mode` for scripts) |
+| `POST /api/v1/share` | `API_SERVER_CREATE_ENABLE` (off by default) | 404 |
+| `GET /api/v1/secrets/{id}` | `API_SECRET_META_ENABLE` | 404 (the reveal page does not need it) |
+| `POST /api/v1/secrets/{id}/reveal` | `API_REVEAL_ENABLE` | 404 for scripts, the reveal page keeps working |
+| `POST /api/v1/open` | `API_SERVER_OPEN_ENABLE` (off by default) | 404 |
+| `GET /api/v1/receipts/{id}` | `API_RECEIPT_ENABLE` (`RECEIPT_ENABLE` also removes the status page) | 404 for scripts, the status page keeps working |
+| `POST /api/v1/receipts/{id}/burn` | `API_RECEIPT_ENABLE`, `BURN_ENABLE` | as above; `BURN_ENABLE=false` removes it for all |
+| `GET /api/v1/me` | `API_ME_ENABLE` (only with sign-in) | 404 |
+| `GET /api/v1/groups` | `RECIPIENTS_GROUPS` (only then) | 404 |
+| `GET /api/v1/people` | `RECIPIENTS_USER_GROUP` (only then) | 404 |
+| `GET /api/v1/downloads` | `DOWNLOADS_ENABLE` | 404 |
+| `POST /mcp` (MCP server) | `MCP_ENABLE`, `API_ENABLE` | 404 |
 
 **Create and reveal only.** To offer nothing but creating a secret and
 revealing it, in the form and for scripts:
 
 ```bash
-ENABLE_SERVER_CREATE_API=false # no server-side encryption for scripts (the default)
-ENABLE_SERVER_OPEN_API=false   # no server-side reveal for scripts (the default)
-ENABLE_SECRET_META_API=false  # no state lookup of a secret
-ENABLE_CONFIG_API=false       # no limits and options
-ENABLE_ME_API=false           # no "who is signed in"
-ENABLE_RECEIPT_API=false      # status page only in the browser
-ENABLE_API_INDEX=false        # no index under /api
+API_SERVER_CREATE_ENABLE=false # no server-side encryption for scripts (the default)
+API_SERVER_OPEN_ENABLE=false   # no server-side reveal for scripts (the default)
+API_SECRET_META_ENABLE=false  # no state lookup of a secret
+API_CONFIG_ENABLE=false       # no limits and options
+API_ME_ENABLE=false           # no "who is signed in"
+API_RECEIPT_ENABLE=false      # status page only in the browser
+API_INDEX_ENABLE=false        # no index under /api
 ```
 
 For the web form only, without any scripts, also set
-`ENABLE_CREATE_API=false` and `ENABLE_REVEAL_API=false`, or `ENABLE_API=false`
+`API_CREATE_ENABLE=false` and `API_REVEAL_ENABLE=false`, or `API_ENABLE=false`
 for the whole API.
 
 ### Sign-in and recipients (`AUTH_*`, `ENTRA_*`, `OIDC_*`, `DIRECTORY_*`, `LOCAL_*`, `RECIPIENT*`)
@@ -219,45 +220,45 @@ only that provider has) and what each supports:
 | `LOCAL_ADMIN_USERNAME`, `LOCAL_ADMIN_PASSWORD` (`_FILE`) | | `local` only: the first admin (an e-mail address and its password), created at the start only while Redis holds no users; afterwards ignored, so a changed password stays. Without users and without them the start fails. Both or neither |
 | `LOCAL_PASSWORD_MIN_LENGTH` | `12` | `local` only: minimum password length, 8 to 128 (at most 1024 characters); also checked for `LOCAL_ADMIN_PASSWORD` |
 | `LOCAL_LOGIN_ATTEMPTS` | `5` | `local` only: sign-ins (and checks of the current password) per account and `RATE_LIMIT_WINDOW`; over it the account is locked until the window ends, a success clears the count. Comes on top of the per-IP limit of `/auth/*` |
-| `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET` (`_FILE`), `ENTRA_CLIENT_CERTIFICATE_FILE`, `ENTRA_CLIENT_KEY_FILE`, `ENTRA_AUTHORITY`, `ENTRA_GRAPH`, `ENTRA_GRAPH_URL`, `ENTRA_SHOW_ADDRESS` | | `entra` only: tenant, app registration (client secret or certificate), national clouds, Microsoft Graph for the group and people search, the address shown for a person (UPN or mail address) ([entra.md](providers/entra.md#settings)) |
+| `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET` (`_FILE`), `ENTRA_CLIENT_CERTIFICATE_FILE`, `ENTRA_CLIENT_KEY_FILE`, `ENTRA_AUTHORITY`, `ENTRA_GRAPH_ENABLE`, `ENTRA_GRAPH_URL`, `ENTRA_SHOW_ADDRESS` | | `entra` only: tenant, app registration (client secret or certificate), national clouds, Microsoft Graph for the group and people search, the address shown for a person (UPN or mail address) ([entra.md](providers/entra.md#settings)) |
 | `OIDC_ISSUER` | (required for `oidc` and the presets) | Issuer URL, e.g. `https://sso.example.com/realms/main`; its `/.well-known/openid-configuration` must be reachable. Auth0 and JumpCloud keep their trailing `/` |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | (required for `oidc` and the presets) | The confidential client; `OIDC_CLIENT_SECRET_FILE` instead of the secret |
 | `OIDC_SCOPES` | `openid profile email` | Scopes to ask for (must include `openid`); add the scope that puts the groups into the ID token if your provider needs one |
 | `OIDC_GROUPS_CLAIM` | `groups` (`cognito:groups` for `cognito`, none for `auth0` and `google`) | The ID token claim with the user's groups, e.g. a namespaced claim of an Auth0 Action |
 | `AUTH_ALLOWED_DOMAINS` | (any) | Only accounts with an address of these domains sign in, e.g. `example.com`. Required for `google` (also checks the Workspace domain, `hd`) |
-| `DIRECTORY_API` | `false` | `true`: use the provider's directory for the people search, the group search and (Google) the groups of a user. Presets only; Entra uses `ENTRA_GRAPH`. Access per provider: [providers](providers/README.md) |
+| `DIRECTORY_ENABLE` | `false` | `true`: use the provider's directory for the people search, the group search and (Google) the groups of a user. Presets only; Entra uses `ENTRA_GRAPH_ENABLE`. Access per provider: [providers](providers/README.md) |
 | `DIRECTORY_CLIENT_ID`, `DIRECTORY_CLIENT_SECRET` | the sign-in client | `keycloak`, `auth0`, `ping`: a client of its own for the directory (service account, machine-to-machine app, worker); `DIRECTORY_CLIENT_SECRET_FILE` instead of the secret |
 | `DIRECTORY_API_TOKEN` (`_FILE`), `DIRECTORY_GOOGLE_CREDENTIALS_FILE`, `DIRECTORY_GOOGLE_ADMIN`, `AWS_*` | | The directory access of `okta` and `jumpcloud` (API token), `google` (service account) and `cognito` (AWS credentials); see their pages in [providers](providers/README.md) |
 | `DIRECTORY_URL` | from the issuer | The directory API's address, where it differs (Auth0 with a custom domain, JumpCloud EU, an internal Keycloak admin address) |
 | `AUTH_SECRET` | (required) | At least 32 random characters (`openssl rand -base64 48`); or `AUTH_SECRET_FILE`. Keys the hashes of the recipients: changing it locks every open restricted secret |
 | `AUTH_SESSION_TTL` | `8h` | Lifetime of a sign-in, `5m` to `7d` ([durations](#durations)) |
 | `AUTH_LOGOUT` | `provider` (Entra: `local`) | `provider`: "Sign out" also ends the session at the provider, which then asks again at the next sign-in; needs `<BASE_URL>/auth/logged-out` as post logout redirect URI there. `local`: only Vanishly signs out (with Entra the default, as the Microsoft session is shared with Microsoft 365) |
-| `AUTH_AUTO_LOGIN` | `false` | `true`: a visitor who is not signed in is signed in automatically when the provider still knows them (silent sign-in, `prompt=none`, once per browser tab); otherwise the page stays as it is. A sign-out in that tab is not undone |
+| `AUTH_AUTO_LOGIN_ENABLE` | `false` | `true`: a visitor who is not signed in is signed in automatically when the provider still knows them (silent sign-in, `prompt=none`, once per browser tab); otherwise the page stays as it is. A sign-out in that tab is not undone |
 | `AUTH_CREATE` | `signed-in` | Who may create secrets: `signed-in` or `anyone` (restricting a secret always needs a sign-in) |
-| `RECIPIENTS` | `optional` | `off` (no recipients field), `optional`, or `required` (every secret must name someone) |
+| `RECIPIENTS_MODE` | `optional` | `off` (no recipients field), `optional`, or `required` (every secret must name someone) |
 
 **`AUTH_PROVIDER=local` and the other settings.** These stop the start
 with `<NAME> does not apply to AUTH_PROVIDER=local`: every `ENTRA_*`,
 `OIDC_*` and `DIRECTORY_*`, `AUTH_ALLOWED_DOMAINS`, `AUTH_LOGOUT` (the
-sign-out is always local), `AUTH_AUTO_LOGIN` (no provider session),
-`AUTH_API_AUDIENCE` (no provider tokens; use `API_TOKENS`),
-`RECIPIENT_USER_GROUP` and `RECIPIENTS_DIRECTORY_ONLY` (no directory);
-`RECIPIENT_GROUPS=*` stops it too (no group search; list the groups). Required as
+sign-out is always local), `AUTH_AUTO_LOGIN_ENABLE` (no provider session),
+`AUTH_API_AUDIENCE` (no provider tokens; use `API_TOKEN_ENABLE`),
+`RECIPIENTS_USER_GROUP` and `RECIPIENTS_DIRECTORY_ONLY` (no directory);
+`RECIPIENTS_GROUPS=*` stops it too (no group search; list the groups). Required as
 with every provider: `BASE_URL`, `AUTH_SECRET`, and Redis with
 persistence (the accounts have no expiry; `/admin` warns without it).
-Groups come from the accounts, so `RECIPIENT_GROUPS=Name=<group>`,
+Groups come from the accounts, so `RECIPIENTS_GROUPS=Name=<group>`,
 `ADMIN_GROUPS` and `API_TOKEN_GROUPS` need no groups claim. The other way
 round, a `LOCAL_*` setting with any other `AUTH_PROVIDER` (or `none`) stops
 the start.
 | `RECIPIENTS_MAX` | `10` | Most recipients (addresses and groups) per secret, 1 to 50 |
-| `RECIPIENT_GROUPS` | (none) | Groups a sender may search for and pick in the form: `Name=<id>,...` (Entra: the group's object id; otherwise the value in the groups claim), or `*` for a search over all groups in the directory (Entra with `ENTRA_GRAPH=true`; `keycloak`, `okta`, `google`, `cognito` with `DIRECTORY_API=true`) |
-| `RECIPIENT_USER_GROUP` | (none) | People search in the form: the group whose members the form suggests while typing a name (Entra: object id; Keycloak: path or id; Okta, PingOne, JumpCloud: group id; Auth0: role id; Google: group address; Cognito: group name). Needs `ENTRA_GRAPH=true` or `DIRECTORY_API=true` ([details](#people-search)) |
-| `RECIPIENT_DOMAINS` | (any) | Allowed e-mail domains of recipients, e.g. `example.com,example.de` |
-| `RECIPIENTS_DIRECTORY_ONLY` | `false` | `true`: every recipient and responsible person must be a user in the directory. Entra with `ENTRA_GRAPH=true` (`User.Read.All`): looked up by UPN or mail when the secret is created; the UPN and the mail both count afterwards. Unknown addresses: `400 unknown_recipient`; Graph not reachable: `502 directory_unavailable`. With the people search (`RECIPIENT_USER_GROUP`) the form has no "Add" button: people are picked like groups, a full address still works with Enter ([entra.md](providers/entra.md#who-is-who)) |
+| `RECIPIENTS_GROUPS` | (none) | Groups a sender may search for and pick in the form: `Name=<id>,...` (Entra: the group's object id; otherwise the value in the groups claim), or `*` for a search over all groups in the directory (Entra with `ENTRA_GRAPH_ENABLE=true`; `keycloak`, `okta`, `google`, `cognito` with `DIRECTORY_ENABLE=true`) |
+| `RECIPIENTS_USER_GROUP` | (none) | People search in the form: the group whose members the form suggests while typing a name (Entra: object id; Keycloak: path or id; Okta, PingOne, JumpCloud: group id; Auth0: role id; Google: group address; Cognito: group name). Needs `ENTRA_GRAPH_ENABLE=true` or `DIRECTORY_ENABLE=true` ([details](#people-search)) |
+| `RECIPIENTS_DOMAINS` | (any) | Allowed e-mail domains of recipients, e.g. `example.com,example.de` |
+| `RECIPIENTS_DIRECTORY_ONLY` | `false` | `true`: every recipient and responsible person must be a user in the directory. Entra with `ENTRA_GRAPH_ENABLE=true` (`User.Read.All`): looked up by UPN or mail when the secret is created; the UPN and the mail both count afterwards. Unknown addresses: `400 unknown_recipient`; Graph not reachable: `502 directory_unavailable`. With the people search (`RECIPIENTS_USER_GROUP`) the form has no "Add" button: people are picked like groups, a full address still works with Enter ([entra.md](providers/entra.md#who-is-who)) |
 | `AUTH_API_AUDIENCE` | (none) | Accept bearer tokens on the API with this audience, e.g. `api://<client id>` ([details](#api-with-sign-in)). Not with `API_TOKEN_REQUIRED=true` (the start stops) |
-| `RECEIPT_SHOW_VIEWER` | `true` (with receipts) | What the creator and the responsible people see on the status page of each signed-in person who opened the secret: `name`, `email`, both (`name,email` or `true`) or `false` (nothing). Kept with the view time, only with `STATUS_ACCESS=signed-in`; never shown to who only has the link or opened it. IP address and browser are only in the admins' Secrets tab (from the audit log). Set, it needs `ENABLE_RECEIPTS=true` (the start stops otherwise) |
-| `RESPONSIBLE` | `off` | People or groups who look after a secret: `off`, `optional` or `required` (every secret must name one). In the form a folded "Responsible" section with the same picker as the recipients; on the API `responsible` and `responsibleGroups`. Checked like recipients, stored as keyed hashes |
-| `STATUS_ACCESS` | `signed-in` with sign-in, else `link` | Who may see the status page: `link` (whoever has the status link, as before) or `signed-in` (the creator, the responsible people and who opened the secret, after sign-in; only creator and responsible may burn it). See [Status page](#status-page) |
+| `RECEIPT_SHOW_VIEWER` | `true` (with receipts) | What the creator and the responsible people see on the status page of each signed-in person who opened the secret: `name`, `email`, both (`name,email` or `true`) or `false` (nothing). Kept with the view time, only with `RECEIPT_ACCESS=signed-in`; never shown to who only has the link or opened it. IP address and browser are only in the admins' Secrets tab (from the audit log). Set, it needs `RECEIPT_ENABLE=true` (the start stops otherwise) |
+| `RESPONSIBLE_MODE` | `off` | People or groups who look after a secret: `off`, `optional` or `required` (every secret must name one). In the form a folded "Responsible" section with the same picker as the recipients; on the API `responsible` and `responsibleGroups`. Checked like recipients, stored as keyed hashes |
+| `RECEIPT_ACCESS` | `signed-in` with sign-in, else `link` | Who may see the status page: `link` (whoever has the status link, as before) or `signed-in` (the creator, the responsible people and who opened the secret, after sign-in; only creator and responsible may burn it). See [Status page](#status-page) |
 
 ### Audit log (`AUDIT_LOG*`, `AUDIT_COMMENT*`)
 
@@ -268,13 +269,13 @@ or an OpenTelemetry Collector: [INSTALLATION.md](INSTALLATION.md#11-audit-log-sh
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AUDIT_LOG` | `false` | `true`: write an audit event for every action (who, what, when, for whom, comment, run id, source address), tamper-evident (hash chain). Works with and without sign-in |
+| `AUDIT_LOG_ENABLE` | `false` | `true`: write an audit event for every action (who, what, when, for whom, comment, run id, source address), tamper-evident (hash chain). Works with and without sign-in |
 | `AUDIT_LOG_FORMAT` | `ecs` | `ecs` (Elastic Common Schema: `@timestamp`, `event.action`, `user.name`, `source.ip`, `trace.id`, ...), `otel` (OpenTelemetry log data model: `Timestamp`, `SeverityText`, `Body`, `Attributes` with semantic conventions) or `plain` (Vanishly's own, short keys) |
 | `AUDIT_LOG_PRETTY` | `false` | `true`: pretty-printed JSON over several lines (for development; log shippers want one event per line). The verify command reads both |
 | `AUDIT_LOG_FILE` | (none) | Append-only file, one event per line, e.g. `/var/log/vanishly/audit.jsonl` (created with mode 0640). The chain continues there after a restart |
 | `AUDIT_LOG_FSYNC` | `true` | Flush every event to disk before the action goes on |
-| `AUDIT_LOG_STDOUT` | `true` when no file and no Redis, else `false` | Events on stdout too (Kubernetes / Docker log shipping) |
-| `AUDIT_LOG_REDIS` | `false` | Also into the Redis stream `<prefix>audit`; feeds the admin view across all replicas |
+| `AUDIT_LOG_STDOUT_ENABLE` | `true` when no file and no Redis, else `false` | Events on stdout too (Kubernetes / Docker log shipping) |
+| `AUDIT_LOG_REDIS_ENABLE` | `false` | Also into the Redis stream `<prefix>audit`; feeds the admin view across all replicas |
 | `AUDIT_LOG_REDIS_MAXLEN` | `0` | Keep about this many events in the stream (`0`: all; nothing is ever deleted unless set). The secrets overviews ("My secrets", the admin Secrets tab) read the newest 200 000 events of it; one read serves all requests for up to 3 seconds, until this replica logs a secret event (other replicas' events show after those seconds) |
 | `AUDIT_LOG_HMAC_KEY` (`_FILE`) | (none) | At least 32 characters: every event also gets an HMAC signature (`sig`), so a changed log cannot be re-chained without the key. Also keys the secret references and IP hashes (else `AUTH_SECRET`, else a random key per start) |
 | `AUDIT_LOG_FAIL` | `closed` | `closed`: an action whose event cannot be written (file, Redis) is refused or undone (503 `audit_unavailable`; a new secret is deleted again, a secret is not handed out, a sign-in is not completed). `open`: go on, report on stderr |
@@ -289,7 +290,7 @@ or an OpenTelemetry Collector: [INSTALLATION.md](INSTALLATION.md#11-audit-log-sh
 | `AUDIT_LOG_WEBHOOK_URL` | (none) | POST every event as JSON to this address |
 | `AUDIT_LOG_WEBHOOK_AUTH` (`_FILE`) | (none) | `Authorization` header of the webhook, e.g. `Bearer change-me` or `Splunk change-me` |
 | `AUDIT_LOG_WEBHOOK_FORMAT` | `json` | `json` (the event) or `splunk` (HTTP Event Collector envelope, batches) |
-| `AUDIT_COMMENT` | `off` | Comment field per secret (form and API, `comment` / `X-Audit-Comment`): `off`, `optional` or `required`. Needs `AUDIT_LOG`. It goes into the audit log and onto the status page, never into the secret |
+| `AUDIT_COMMENT_MODE` | `off` | Comment field per secret (form and API, `comment` / `X-Audit-Comment`): `off`, `optional` or `required`. Needs `AUDIT_LOG_ENABLE`. It goes into the audit log and onto the status page, never into the secret |
 | `AUDIT_COMMENT_MAX` | `500` | Most characters of a comment (10 to 2000) |
 
 ### API tokens and admins (`API_TOKEN*`, `ADMIN_*`)
@@ -298,36 +299,36 @@ Need sign-in. See [API tokens](#api-tokens) below.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `API_TOKENS` | `false` | `true`: signed-in users make personal API tokens on the page "API tokens" (user menu). A token acts as its owner, is shown once and stored only as an HMAC |
+| `API_TOKEN_ENABLE` | `false` | `true`: signed-in users make personal API tokens on the page "API tokens" (user menu). A token acts as its owner, is shown once and stored only as an HMAC |
 | `API_TOKEN_REQUIRED` | `false` | `true`: outside this server's own pages the API takes only these tokens: no anonymous calls, no session cookies from scripts, no other bearer tokens (`AUTH_API_AUDIENCE`) |
 | `API_TOKEN_USERS`, `API_TOKEN_GROUPS` | (everyone signed in) | Only these addresses / groups (as in the groups claim; Entra: object ids) may make tokens: the "activation" by the admins |
 | `API_TOKEN_IP_BINDING` | `optional` | `required`: every token must name the IP addresses or networks (IPv4/IPv6 CIDR) it works from; any other address is refused (403) and logged, which stops passing tokens on |
 | `API_TOKEN_EXPIRY_OPTIONS` | `30d,60d,90d,never` | Lifetimes a user may pick: `d` days, `w` weeks, `mo` calendar months, `y` calendar years, `never` ([durations](#durations); `m` is minutes, too short for a token) |
 | `API_TOKEN_DEFAULT_EXPIRY` | `90d` (or the longest choice) | Preselected lifetime; added to the choices if missing |
 | `API_TOKEN_MAX_EXPIRY` | `never` (no cap) | Longest lifetime allowed, e.g. `1y`: longer choices and `never` disappear, the server refuses them |
-| `MCP_OAUTH_TOKEN_EXPIRY` | `1d` | Lifetime of the token an MCP client gets by signing in (`MCP_OAUTH`): `d`, `w`, `mo` (months), `y` or `never` ([durations](#durations)), at most `API_TOKEN_MAX_EXPIRY`; not limited to `API_TOKEN_EXPIRY_OPTIONS`. No refresh tokens: the client signs in again when it expires |
+| `MCP_OAUTH_TOKEN_EXPIRY` | `1d` | Lifetime of the token an MCP client gets by signing in (`MCP_OAUTH_ENABLE`): `d`, `w`, `mo` (months), `y` or `never` ([durations](#durations)), at most `API_TOKEN_MAX_EXPIRY`; not limited to `API_TOKEN_EXPIRY_OPTIONS`. No refresh tokens: the client signs in again when it expires |
 | `API_TOKEN_MAX_PER_USER` | `10` | Active tokens per user, 0 to 1000 (`0`: no limit). Only active tokens count; revoked and expired ones do not. At the limit the API tokens page shows "10 of 10 active tokens" and a notice instead of the form, and the API refuses with `400 too_many_tokens` (logged as `api.token_create_denied`, reason `limit_reached`) |
 | `API_TOKEN_RATE_LIMIT` | `0` (off) | Calls per token per `RATE_LIMIT_WINDOW` |
-| `API_TOKEN_COMMENT` | `optional` | `required`: every POST with a token needs a comment (`X-Audit-Comment` or `comment`); needs `AUDIT_LOG` |
+| `API_TOKEN_COMMENT` | `optional` | `required`: every POST with a token needs a comment (`X-Audit-Comment` or `comment`); needs `AUDIT_LOG_ENABLE` |
 | `API_TOKEN_ALLOWED_SCOPES` | `create,read,status,burn` | What users may give their tokens: `create` (create secrets), `read` (retrieve/open them), `status` (status page), `burn` (destroy a secret by its receipt), or `none`. The form then offers only "only create", "only retrieve", "both" and the status and burn boxes as far as allowed. Tokens and admin policies made while `status` still included burn keep both; a value set here or in `API_TOKEN_SCOPES_BY_GROUP` with `status` but without `burn` no longer allows burn |
 | `API_TOKEN_DEFAULT_SCOPES` | `create,status,burn` (within the allowed ones) | Preselected in the form and used when the API call names no `scopes`; must be within `API_TOKEN_ALLOWED_SCOPES` |
 | `API_TOKEN_SCOPES_BY_GROUP` | (none) | Other scopes for the members of groups, wins over `API_TOKEN_ALLOWED_SCOPES` (several groups add up): `<group>=<scopes>;...`, e.g. `/support=read;/it=create,read,status,burn` (Entra: object ids). For GitOps |
-| `API_TOKEN_ADMIN_POLICY` | `true` (with admins) | Admins set the scopes and the token limit per user and per group on `/admin` ("Token permissions", stored in Redis). Order: user > group > `API_TOKEN_SCOPES_BY_GROUP` > `API_TOKEN_ALLOWED_SCOPES` / `API_TOKEN_MAX_PER_USER`. Needs `ADMIN_USERS` or `ADMIN_GROUPS` and `ADMIN_UI`: unset it is off without them, an explicit `true` is an error |
-| `ADMIN_USERS`, `ADMIN_GROUPS` | (none) | Admins get the whole admin interface (`/admin`, "Administration" in the user menu) and the admin API. `ADMIN_GROUPS` as in the groups claim, like `RECIPIENT_GROUPS` (Keycloak: `/vanishly-admins`; Entra: the object id); see [Admin interface](#admin-interface) |
-| `ADMIN_UI` | `true` | The admin interface and the admin API at all (`false`: neither) |
-| `AUDIT_ADMIN_VIEW` | `true` | The "Audit log" tab; needs `AUDIT_LOG` with `AUDIT_LOG_FILE` or `AUDIT_LOG_REDIS=true` |
-| `MY_SECRETS` | `true` (with `AUDIT_LOG_REDIS=true`) | "My secrets" in the user menu (`/secrets`, `GET /api/v1/me/secrets`): every signed-in user sees the secrets they created and those for them or one of their groups, as the audit log knows them (metadata only, like the admins' Secrets tab). Only with sign-in; `false`: no entry, page and endpoint answer 404. `true` without `AUDIT_LOG_REDIS=true` is an error |
-| `SECRET_DETAILS` | `true` | The refs on "My secrets" open the status page of the user's own secrets (`/secrets/<ref>`, `GET /api/v1/me/secrets/{ref}`, `POST .../burn`): state, views and who opened them (`RECEIPT_SHOW_VIEWER`) as with the receipt link, but without the link, and the burn button (`ENABLE_BURN`). Only for the creator, not for recipients; with the `CREATE_ALLOWED_IPS` like the receipt page. Admins get the same for every secret from the Secrets tab (`/admin/secrets/<ref>`, `GET /api/v1/admin/secrets/{ref}`; burn with `ADMIN_BURN`). Needs `ENABLE_RECEIPTS` (a receipt kept for `RECEIPT_KEEP`) and `AUDIT_LOG_REDIS=true`, "My secrets" also `MY_SECRETS`; `false`: plain refs, pages and endpoints answer 404 |
-| `ADMIN_BURN` | `true` | Admins may burn any secret that is not yet opened, expired or burned ("Burn" in the Secrets tab, `POST /api/v1/admin/secrets/{ref}/burn`); needs `ADMIN_UI`, admins, `ENABLE_BURN` and `AUDIT_LOG_REDIS=true`: left empty it switches itself off without them, set to `true` without them the start stops |
-| `API_SERVICE_ACCOUNTS` | `true` | Technical users: API-only accounts (e.g. `api_aap`) that admins make on `/admin` and issue tokens for; they cannot sign in |
-| `API_ADMIN_TOKENS` | `true` (with admins) | The scope `admin` for technical users' tokens: every admin function over the API. Only a signed-in admin can give it. Needs `API_SERVICE_ACCOUNTS`, admins and `ADMIN_UI`: unset it is off without them, an explicit `true` is an error |
+| `API_TOKEN_ADMIN_POLICY_ENABLE` | `true` (with admins) | Admins set the scopes and the token limit per user and per group on `/admin` ("Token permissions", stored in Redis). Order: user > group > `API_TOKEN_SCOPES_BY_GROUP` > `API_TOKEN_ALLOWED_SCOPES` / `API_TOKEN_MAX_PER_USER`. Needs `ADMIN_USERS` or `ADMIN_GROUPS` and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
+| `ADMIN_USERS`, `ADMIN_GROUPS` | (none) | Admins get the whole admin interface (`/admin`, "Administration" in the user menu) and the admin API. `ADMIN_GROUPS` as in the groups claim, like `RECIPIENTS_GROUPS` (Keycloak: `/vanishly-admins`; Entra: the object id); see [Admin interface](#admin-interface) |
+| `ADMIN_ENABLE` | `true` | The admin interface and the admin API at all (`false`: neither) |
+| `ADMIN_AUDIT_VIEW_ENABLE` | `true` | The "Audit log" tab; needs `AUDIT_LOG_ENABLE` with `AUDIT_LOG_FILE` or `AUDIT_LOG_REDIS_ENABLE=true` |
+| `MY_SECRETS_ENABLE` | `true` (with `AUDIT_LOG_REDIS_ENABLE=true`) | "My secrets" in the user menu (`/secrets`, `GET /api/v1/me/secrets`): every signed-in user sees the secrets they created and those for them or one of their groups, as the audit log knows them (metadata only, like the admins' Secrets tab). Only with sign-in; `false`: no entry, page and endpoint answer 404. `true` without `AUDIT_LOG_REDIS_ENABLE=true` is an error |
+| `MY_SECRETS_DETAILS_ENABLE` | `true` | The refs on "My secrets" open the status page of the user's own secrets (`/secrets/<ref>`, `GET /api/v1/me/secrets/{ref}`, `POST .../burn`): state, views and who opened them (`RECEIPT_SHOW_VIEWER`) as with the receipt link, but without the link, and the burn button (`BURN_ENABLE`). Only for the creator, not for recipients; with the `CREATE_ALLOWED_IPS` like the receipt page. Admins get the same for every secret from the Secrets tab (`/admin/secrets/<ref>`, `GET /api/v1/admin/secrets/{ref}`; burn with `ADMIN_BURN_ENABLE`). Needs `RECEIPT_ENABLE` (a receipt kept for `RECEIPT_KEEP`) and `AUDIT_LOG_REDIS_ENABLE=true`, "My secrets" also `MY_SECRETS_ENABLE`; `false`: plain refs, pages and endpoints answer 404 |
+| `ADMIN_BURN_ENABLE` | `true` | Admins may burn any secret that is not yet opened, expired or burned ("Burn" in the Secrets tab, `POST /api/v1/admin/secrets/{ref}/burn`); needs `ADMIN_ENABLE`, admins, `BURN_ENABLE` and `AUDIT_LOG_REDIS_ENABLE=true`: left empty it switches itself off without them, set to `true` without them the start stops |
+| `API_SERVICE_ACCOUNT_ENABLE` | `true` | Technical users: API-only accounts (e.g. `api_aap`) that admins make on `/admin` and issue tokens for; they cannot sign in |
+| `API_ADMIN_TOKEN_ENABLE` | `true` (with admins) | The scope `admin` for technical users' tokens: every admin function over the API. Only a signed-in admin can give it. Needs `API_SERVICE_ACCOUNT_ENABLE`, admins and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
 | `API_ADMIN_TOKEN_REQUIRE_IP` | `true` | Admin tokens must name the IP networks they work from |
 | `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`d`, `w`, `mo`, `y`; [durations](#durations)) |
 | `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens and, with `AUTH_PROVIDER=local`, create or promote admin accounts and set their passwords (`false`: only a signed-in admin) |
 | `API_ADMIN_COMMENT` | `required` | Every admin API call with a token needs `X-Audit-Comment` (`optional`: not) |
 
 The container sets `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000` and
-`TEMPLATES_DIR=/var/lib/vanishly/templates`.
+`TEMPLATE_DIR=/var/lib/vanishly/templates`.
 
 ## Redis
 
@@ -376,8 +377,8 @@ Vanishly is a different matter: `TRUST_PROXY` and `BASE_URL`, see
 
 ## Minimum lengths and passphrase rules
 
-`MIN_SECRET_CHARS`, `MIN_PASSPHRASE_LENGTH`, `PASSPHRASE_COMPLEXITY` and
-`REQUIRE_PASSPHRASE` show on the form ("At least 12 characters. Must contain
+`SECRET_MIN_CHARS`, `PASSPHRASE_MIN_LENGTH`, `PASSPHRASE_COMPLEXITY` and
+`PASSPHRASE_REQUIRED` show on the form ("At least 12 characters. Must contain
 an upper-case letter, a digit.", "Passphrase (required)") and the browser
 refuses input that breaks them, with a message. The classes are
 Unicode-aware (`Ä` counts as upper case); a space is not a symbol.
@@ -389,7 +390,7 @@ The server enforces them as far as it can see the data:
   judged from the size of the ciphertext (UTF-8 bytes; a secret with enough
   characters is never refused, a very short one with many multi-byte
   characters can pass), a missing passphrase is refused with
-  `REQUIRE_PASSPHRASE`. The passphrase length and complexity cannot be checked: the
+  `PASSPHRASE_REQUIRED`. The passphrase length and complexity cannot be checked: the
   passphrase never leaves the browser, which is the point of the end-to-end
   encryption.
 
@@ -427,11 +428,11 @@ nothing else is changed.
 
 - **Default:** the API is open like the web form; whoever can reach the
   site can create secrets with it, from a browser or a script.
-- **`ENABLE_API=false`:** the API answers only the pages of this server.
+- **`API_ENABLE=false`:** the API answers only the pages of this server.
 
 The server recognises its own pages by the
 `Sec-Fetch-Site: same-origin` header that browsers send. A script can fake
-it, so `ENABLE_API=false` keeps honest scripts and casual
+it, so `API_ENABLE=false` keeps honest scripts and casual
 users out, but it does not lock the site: anyone who can open the form can
 create secrets with it. To limit who may create secrets, use the built-in
 [sign-in](#sign-in-and-recipients) (`AUTH_PROVIDER`), or put a login in
@@ -444,9 +445,9 @@ for the recipients.
 AI clients that speak the [Model Context Protocol](https://modelcontextprotocol.io)
 (Claude, VS Code/Copilot, Cursor, ...) use Vanishly at `<BASE_URL>/mcp`
 (Streamable HTTP, one JSON answer per request, no sessions). On by default
-(`ENABLE_MCP`, with `ENABLE_API`). Its tools that hand the plaintext to the
+(`MCP_ENABLE`, with `API_ENABLE`). Its tools that hand the plaintext to the
 server, `create_secret` and `open_secret`, are only there with
-`ENABLE_SERVER_CREATE_MCP=true` / `ENABLE_SERVER_OPEN_MCP=true` (both off by default).
+`MCP_SERVER_CREATE_ENABLE=true` / `MCP_SERVER_OPEN_ENABLE=true` (both off by default).
 
 Protocol versions (`MCP_PROTOCOL_VERSIONS`, all three by default):
 `2026-07-28` (stateless: no `initialize`, `server/discover`, the version and
@@ -462,15 +463,15 @@ tool's input schema (unknown fields too) before the API is called.
 
 | Tool | Runs | Needs |
 |---|---|---|
-| `create_secret` | `POST /api/v1/share`: the secret is encrypted on the server, the answer has `shareUrl` (for the recipient) and `receiptUrl` | `ENABLE_SERVER_CREATE_MCP` |
-| `open_secret` | `POST /api/v1/open`: opens a link (uses up a view), the server decrypts, the answer has the secret | `ENABLE_SERVER_OPEN_MCP` |
-| `list_my_secrets` | `GET /api/v1/me/secrets`: the person's secrets (created by them or for them), metadata only, each with its `ref`; optional `status`, `limit`. A secret's comment comes as `creatorComment`: text of its creator, possibly someone else, for the model to treat as data | sign-in, `MY_SECRETS` |
-| `burn_my_secret` | `POST /api/v1/me/secrets/{ref}/burn`: burns a secret the person created, by its `ref`, after the person's yes ([below](#confirmation-of-burns-over-mcp)) | also `SECRET_DETAILS`, `ENABLE_BURN` |
-| `get_secret_status` | `GET /api/v1/receipts/{id}`, by receipt id or link | `ENABLE_RECEIPTS`, `ENABLE_RECEIPT_API` |
-| `burn_secret` | `POST /api/v1/receipts/{id}/burn`, after the person's yes ([below](#confirmation-of-burns-over-mcp)) | also `ENABLE_BURN` |
+| `create_secret` | `POST /api/v1/share`: the secret is encrypted on the server, the answer has `shareUrl` (for the recipient) and `receiptUrl` | `MCP_SERVER_CREATE_ENABLE` |
+| `open_secret` | `POST /api/v1/open`: opens a link (uses up a view), the server decrypts, the answer has the secret | `MCP_SERVER_OPEN_ENABLE` |
+| `list_my_secrets` | `GET /api/v1/me/secrets`: the person's secrets (created by them or for them), metadata only, each with its `ref`; optional `status`, `limit`. A secret's comment comes as `creatorComment`: text of its creator, possibly someone else, for the model to treat as data | sign-in, `MY_SECRETS_ENABLE` |
+| `burn_my_secret` | `POST /api/v1/me/secrets/{ref}/burn`: burns a secret the person created, by its `ref`, after the person's yes ([below](#confirmation-of-burns-over-mcp)) | also `MY_SECRETS_DETAILS_ENABLE`, `BURN_ENABLE` |
+| `get_secret_status` | `GET /api/v1/receipts/{id}`, by receipt id or link | `RECEIPT_ENABLE`, `API_RECEIPT_ENABLE` |
+| `burn_secret` | `POST /api/v1/receipts/{id}/burn`, after the person's yes ([below](#confirmation-of-burns-over-mcp)) | also `BURN_ENABLE` |
 
 Creating and opening secrets over MCP have their own switches, apart from
-the API's: `ENABLE_SERVER_CREATE_MCP` and `ENABLE_SERVER_OPEN_MCP` (both off
+the API's: `MCP_SERVER_CREATE_ENABLE` and `MCP_SERVER_OPEN_ENABLE` (both off
 by default). So scripts can use `POST /api/v1/share` while AI clients
 cannot create, or the other way round. With them off, MCP can only list the person's secrets, show their status and burn
 them. Each tool is the API call itself: the
@@ -483,10 +484,10 @@ a refusal comes back as a tool error with the API's `error` code.
 - **With sign-in** the client sends `Authorization: Bearer vnly_...` (an
   [API token](#api-tokens)) and acts as its owner, with the token's scopes
   (`create`, `read` for `open_secret`, `status`, `burn`); `API_TOKEN_REQUIRED` applies as on the API. With
-  `API_TOKENS=true` the client gets that token itself by a sign-in in the
-  browser ([below](#sign-in-of-mcp-clients-mcp_oauth)).
+  `API_TOKEN_ENABLE=true` the client gets that token itself by a sign-in in the
+  browser ([below](#sign-in-of-mcp-clients-mcp_oauth_enable)).
 - A browser `Origin` other than this server is refused (403).
-- With `AUDIT_LOG=true` every call is logged: `mcp.tool_called` (tool,
+- With `AUDIT_LOG_ENABLE=true` every call is logged: `mcp.tool_called` (tool,
   client name and version, protocol version, outcome), `mcp.request`
   (other methods) and `mcp.request_denied` (reason, e.g.
   `origin_not_allowed`, `header_mismatch`, `unsupported_protocol_version`),
@@ -533,9 +534,9 @@ can still burn on the status page or over the API.
   "headers": { "Authorization": "Bearer vnly_..." } } } }
 ```
 
-### Sign-in of MCP clients (`MCP_OAUTH`)
+### Sign-in of MCP clients (`MCP_OAUTH_ENABLE`)
 
-With sign-in and `API_TOKENS=true` an MCP client needs no token made by
+With sign-in and `API_TOKEN_ENABLE=true` an MCP client needs no token made by
 hand. Add only the URL; on the first call the client opens the browser,
 the person signs in with this server's sign-in (any `AUTH_PROVIDER`: Entra
 ID, Keycloak and the other OIDC providers, local accounts) and confirms on
@@ -582,20 +583,20 @@ claude mcp add --transport http vanishly https://ots.example.com/mcp
   `/.well-known/oauth-authorization-server/ots` at the host's root; route
   that to Vanishly's `/.well-known/oauth-authorization-server` in the
   reverse proxy.
-- `MCP_OAUTH=false`: no OAuth endpoints, `/mcp` as without it.
+- `MCP_OAUTH_ENABLE=false`: no OAuth endpoints, `/mcp` as without it.
 
 ## Clients
 
 Vanishly has client libraries and a command line client `vanishly`
 ([CLIENTS.md](CLIENTS.md)). They encrypt and decrypt on the user's machine
-like the web pages, so they need none of the `ENABLE_SERVER_*`
+like the web pages, so they need none of the `*_SERVER_*_ENABLE`
 switches.
 
 The image has the command line client for 14 platforms in
 `/app/downloads`; `/downloads` offers them with five checksums each
 (SHA-256, SHA-512, SHA3-256, SHA3-512, BLAKE2b-512), the checksum files
 (`/downloads/SHA256SUMS`, ...) and how to check the signature of the GitHub
-release. `GET /api/v1/downloads` gives the same as JSON. `ENABLE_DOWNLOADS=false`
+release. `GET /api/v1/downloads` gives the same as JSON. `DOWNLOADS_ENABLE=false`
 switches both off. The archive (`make package`) has no binaries; put them
 into `/opt/vanishly/downloads` yourself (`make clients` builds them) or
 leave the page off.
@@ -626,7 +627,7 @@ With any `AUTH_PROVIDER`:
 - **Senders** sign in with the "Sign in" link (`AUTH_CREATE=signed-in`, the
   default), then see the field "Only for these people". They add e-mail
   addresses (the user name, UPN or e-mail of the account) and, with
-  `RECIPIENT_GROUPS`, groups. Without anybody listed, the secret works as
+  `RECIPIENTS_GROUPS`, groups. Without anybody listed, the secret works as
   before: anyone with the link.
 - **Recipients** of a restricted secret see "Sign in to show it". After the
   sign-in they come back to the same link (the key after `#` is kept in
@@ -644,11 +645,11 @@ With any `AUTH_PROVIDER`:
   [providers](providers/README.md).
 - `AUTH_ALLOWED_DOMAINS` limits who may sign in at all, by the domain of
   the address (Google: and the Workspace domain).
-- With `RECIPIENT_GROUPS` the form has a group search (type at least 2
+- With `RECIPIENTS_GROUPS` the form has a group search (type at least 2
   letters, pick a suggestion): over the listed groups, or with `*` over
   the groups of the directory. Every signed-in sender can see the group
   names.
-- With `RECIPIENT_USER_GROUP` the address field also searches people, see
+- With `RECIPIENTS_USER_GROUP` the address field also searches people, see
   [People search](#people-search).
 - Redis stores the recipients only as keyed hashes (HMAC with
   `AUTH_SECRET`), the sessions under a hash of the cookie, with the name,
@@ -665,7 +666,7 @@ With any `AUTH_PROVIDER`:
   (`AUTH_LOGOUT=local`, a provider without a logout endpoint); with local
   accounts and a provider sign-out "Sign out" is enough. The page of a
   secret for somebody else always offers it.
-- **Automatic sign-in** (`AUTH_AUTO_LOGIN=true`): on the first page in a
+- **Automatic sign-in** (`AUTH_AUTO_LOGIN_ENABLE=true`): on the first page in a
   browser tab the page asks the provider without showing anything
   (`prompt=none`). Whoever is signed in there (e.g. in Microsoft 365 or the
   company Keycloak) is signed in to Vanishly and lands on the same page, a
@@ -676,8 +677,8 @@ With any `AUTH_PROVIDER`:
 
 ### People search
 
-With `RECIPIENT_USER_GROUP` and a directory (Entra with `ENTRA_GRAPH=true`,
-a preset with `DIRECTORY_API=true`) the field "Name or e-mail address"
+With `RECIPIENTS_USER_GROUP` and a directory (Entra with `ENTRA_GRAPH_ENABLE=true`,
+a preset with `DIRECTORY_ENABLE=true`) the field "Name or e-mail address"
 suggests people while the sender types (from 2 letters on): the members of
 that group whose name, e-mail or user name starts with the text. Arrow
 keys and Enter or a click add a person; several people can be added, and a
@@ -704,16 +705,16 @@ whole company searchable.
 
 ### Status page
 
-With `STATUS_ACCESS=link` (without sign-in the only choice) the status link
+With `RECEIPT_ACCESS=link` (without sign-in the only choice) the status link
 is the key: whoever has it sees the state and may burn the secret.
 
-With `STATUS_ACCESS=signed-in` (the default when sign-in is on) the status
+With `RECEIPT_ACCESS=signed-in` (the default when sign-in is on) the status
 page asks for a sign-in and shows the status only to:
 
 | Who | Sees the status | May burn |
 |---|---|---|
 | the creator (the signed-in sender) | yes | yes |
-| the responsible people and groups (`RESPONSIBLE`) | yes | yes |
+| the responsible people and groups (`RESPONSIBLE_MODE`) | yes | yes |
 | who opened the secret (signed in) | yes | no |
 | anybody else | no (`403 not_allowed`) | no |
 | not signed in | no (`401 login_required`, the page shows "Sign in") | no |
@@ -732,17 +733,17 @@ people, or before this setting existed, keeps the link access.
 
 ```bash
 AUTH_PROVIDER=entra            # or keycloak, oidc, ...
-RECIPIENTS=required            # every secret names who may open it
-RESPONSIBLE=required           # and who looks after it
-STATUS_ACCESS=signed-in        # status only for creator, responsible, openers
+RECIPIENTS_MODE=required            # every secret names who may open it
+RESPONSIBLE_MODE=required           # and who looks after it
+RECEIPT_ACCESS=signed-in        # status only for creator, responsible, openers
 RECEIPT_SHOW_VIEWER=name,email # creator and responsible see who opened it
 # The API only creates and reveals; the pages keep working:
-ENABLE_SERVER_CREATE_API=false
-ENABLE_SERVER_OPEN_API=false
-ENABLE_SECRET_META_API=false
-ENABLE_CONFIG_API=false
-ENABLE_ME_API=false
-ENABLE_API_INDEX=false
+API_SERVER_CREATE_ENABLE=false
+API_SERVER_OPEN_ENABLE=false
+API_SECRET_META_ENABLE=false
+API_CONFIG_ENABLE=false
+API_ME_ENABLE=false
+API_INDEX_ENABLE=false
 ```
 
 ### API with sign-in
@@ -762,7 +763,7 @@ name it by its display name where the token carries one (Entra:
 
 ## Audit log
 
-`AUDIT_LOG=true` writes one JSON event per action, for example (format
+`AUDIT_LOG_ENABLE=true` writes one JSON event per action, for example (format
 `plain`, pretty-printed; the default `ecs` carries the same content under
 ECS names):
 
@@ -815,17 +816,17 @@ ECS names):
   (names, addresses, IPs).
 
 ```sh
-AUDIT_LOG=true
+AUDIT_LOG_ENABLE=true
 AUDIT_LOG_FILE=/var/log/vanishly/audit.jsonl
-AUDIT_LOG_REDIS=true                      # admin view across replicas
+AUDIT_LOG_REDIS_ENABLE=true                      # admin view across replicas
 AUDIT_LOG_HMAC_KEY_FILE=/run/secrets/audit_hmac_key
-AUDIT_COMMENT=required
+AUDIT_COMMENT_MODE=required
 ADMIN_GROUPS=/vanishly-admins
 ```
 
 ## API tokens
 
-With `API_TOKENS=true` every signed-in user (or only `API_TOKEN_USERS` /
+With `API_TOKEN_ENABLE=true` every signed-in user (or only `API_TOKEN_USERS` /
 `API_TOKEN_GROUPS`) opens "API tokens" in the user menu and makes a token:
 name (e.g. `api_aap`), lifetime, allowed addresses, scopes (create secrets,
 open secrets, see the status, burn). The token (`vnly_<id>_<secret>`) is shown
@@ -839,7 +840,7 @@ do not count); the page shows how many are in use.
 "burn" (each on its own: a burn-only token learns only whether the secret
 was still there, never its status). Which
 of these a user may pick: `API_TOKEN_ALLOWED_SCOPES` for everyone,
-`API_TOKEN_SCOPES_BY_GROUP` per group, and with `API_TOKEN_ADMIN_POLICY=true`
+`API_TOKEN_SCOPES_BY_GROUP` per group, and with `API_TOKEN_ADMIN_POLICY_ENABLE=true`
 per user or group on `/admin` (also the token limit), in this order: user,
 group (several add up), `API_TOKEN_SCOPES_BY_GROUP`, the defaults. The
 policy of today counts at every call: when an admin takes a scope away,
@@ -877,18 +878,18 @@ in the user menu (`/admin`), with tabs:
 
 | Tab | What | Needs |
 |---|---|---|
-| Audit log | filter, export (CSV, JSON lines), hash chain check | `AUDIT_LOG` with a file or `AUDIT_LOG_REDIS` |
-| Secrets | every secret with creator, recipients, comment, expiry, state (not opened, opened, expired, burned) and who opened it when and how (web page, API, token, IP address and browser as far as `AUDIT_LOG_IP` and `AUDIT_LOG_USER_AGENT` record them); never content or keys; burn a secret that is not opened yet (`ADMIN_BURN`) | `AUDIT_LOG_REDIS=true` |
-| API tokens | all tokens of all users and technical users: owner, scopes, created, last used, expiry, networks, state; revoke | `API_TOKENS` |
-| Technical users | API-only accounts: create, change, disable, delete (revokes their tokens); issue, rotate (with a grace period) and revoke their tokens | `API_SERVICE_ACCOUNTS` |
-| Token permissions | scopes and token limit per user and group | `API_TOKEN_ADMIN_POLICY` |
+| Audit log | filter, export (CSV, JSON lines), hash chain check | `AUDIT_LOG_ENABLE` with a file or `AUDIT_LOG_REDIS_ENABLE` |
+| Secrets | every secret with creator, recipients, comment, expiry, state (not opened, opened, expired, burned) and who opened it when and how (web page, API, token, IP address and browser as far as `AUDIT_LOG_IP` and `AUDIT_LOG_USER_AGENT` record them); never content or keys; burn a secret that is not opened yet (`ADMIN_BURN_ENABLE`) | `AUDIT_LOG_REDIS_ENABLE=true` |
+| API tokens | all tokens of all users and technical users: owner, scopes, created, last used, expiry, networks, state; revoke | `API_TOKEN_ENABLE` |
+| Technical users | API-only accounts: create, change, disable, delete (revokes their tokens); issue, rotate (with a grace period) and revoke their tokens | `API_SERVICE_ACCOUNT_ENABLE` |
+| Token permissions | scopes and token limit per user and group | `API_TOKEN_ADMIN_POLICY_ENABLE` |
 
 Everything there is in the audit log with the admin's name, and also
 available over the API (`/api/v1/admin/...`, [INTERFACE.md](INTERFACE.md#admin-api)).
 
 **Admin group with Keycloak:** put the admins into a group (e.g.
 `vanishly-admins`), make sure the client's groups mapper puts it into the
-`groups` claim (as for `RECIPIENT_GROUPS`), and set
+`groups` claim (as for `RECIPIENTS_GROUPS`), and set
 `ADMIN_GROUPS=/vanishly-admins` (a name without path counts with `/` in
 front). Members are admins from their next sign-in.
 
@@ -899,7 +900,7 @@ append-only file (`--appendonly yes`) or snapshots: an external Redis, the
 Compose file with a volume, or the Helm chart's `redis.persistence.enabled`.
 Note that the (encrypted) secrets are then on disk too.
 
-**Admin tokens** (`API_ADMIN_TOKENS`, on by default with admins): a
+**Admin tokens** (`API_ADMIN_TOKEN_ENABLE`, on by default with admins): a
 signed-in admin issues a technical user a token with the scope `admin`
 (bound to networks, at most 90 days by default). It can do every admin
 function over the API, each call with `X-Audit-Comment`, and by default
@@ -908,7 +909,7 @@ cannot, and with local accounts it can neither create or promote an admin
 nor set an admin's password, which would be a way to sign in as one).
 Personal tokens never get `admin`.
 
-**Burning as admin** (`ADMIN_BURN`): the Secrets tab shows "Burn" for every
+**Burning as admin** (`ADMIN_BURN_ENABLE`): the Secrets tab shows "Burn" for every
 secret that is not opened, expired or burned yet; after a confirmation the
 secret is deleted at once. The audit log gets `secret.burned` with
 `reason: admin`, the admin and the comment.
@@ -920,19 +921,19 @@ French (`fr`), Italian (`it`), Dutch (`nl`), Polish (`pl`) and Portuguese
 (`pt`). Which one a visitor gets:
 
 1. the language link or menu in the header (`?lang=de`, remembered in the
-   `lang` cookie), while it is on (`ENABLE_LANG_SWITCH`, more than one
+   `lang` cookie), while it is on (`LANG_SWITCH_ENABLE`, more than one
    language);
 2. otherwise the browser (`Accept-Language`), if it names one of the
    served languages (a French browser gets French);
-3. otherwise `DEFAULT_LANG` (`en`).
+3. otherwise `LANG_DEFAULT` (`en`).
 
-Only the languages in `LANGUAGES` are served (default: all translations).
-`LANGUAGES=en` makes every page English: `?lang=`, the cookie and the
+Only the languages in `LANG_AVAILABLE` are served (default: all translations).
+`LANG_AVAILABLE=en` makes every page English: `?lang=`, the cookie and the
 browser are ignored and the language link disappears. With two languages
 the header shows a link to the other one, with more a menu of all of them
-(e.g. `LANGUAGES=en,de` for the old two-language header).
+(e.g. `LANG_AVAILABLE=en,de` for the old two-language header).
 
-Own translations go into `TRANSLATIONS_DIR` (with Docker Compose a mounted
+Own translations go into `LANG_TRANSLATIONS_DIR` (with Docker Compose a mounted
 folder, e.g. `./custom-translations:/var/lib/vanishly/translations:ro`):
 `sv.json` adds Swedish, `de.json` replaces single German texts. Each file is
 a JSON object of texts with the keys of `translations/en.json`; missing keys
@@ -940,3 +941,162 @@ come from English, `lang.name` is the name shown in the language link. The
 files are checked at start (plain files up to 512 KB, valid JSON, a
 language code as name); an error stops the start. A template can still
 override single texts per language in its `template.json` (`strings`).
+
+## Upgrading to 5.0: renamed settings
+
+Version 5.0 gives the settings one scheme: the area comes first, and every
+switch that turns a feature, page, output or endpoint on or off ends in
+`_ENABLE` (like `DEMO_MODE_ENABLE`). Settings with a value keep area and name
+(`TTL_MAX`, `LANG_DEFAULT`); the three with `off`/`optional`/`required` end in
+`_MODE`. Values and defaults did not change. An old name that is still set
+(even empty) stops the start with exit code 78 and names the new one, e.g.
+`Vanishly: invalid setting: ENABLE_GENERATOR_EXTENDED is now called GENERATOR_EXTENDED_ENABLE`;
+there are no aliases.
+
+Rename them in `.env`, `/etc/vanishly/vanishly.env`, a
+`docker-compose.override.yml` and the Helm values (the keys of the chart's
+`config` block are the same names). For an env file, this rewrites every old
+name and keeps a copy as `.env.bak`:
+
+```sh
+sed -i.bak -E \
+  -e 's/^(export +)?HSTS=/\1HSTS_ENABLE=/' \
+  -e 's/^(export +)?ACCESS_LOG=/\1ACCESS_LOG_ENABLE=/' \
+  -e 's/^(export +)?TEMPLATES_DIR=/\1TEMPLATE_DIR=/' \
+  -e 's/^(export +)?DEFAULT_MODE=/\1THEME_DEFAULT_MODE=/' \
+  -e 's/^(export +)?ENABLE_THEME_TOGGLE=/\1THEME_TOGGLE_ENABLE=/' \
+  -e 's/^(export +)?LANGUAGES=/\1LANG_AVAILABLE=/' \
+  -e 's/^(export +)?DEFAULT_LANG=/\1LANG_DEFAULT=/' \
+  -e 's/^(export +)?TRANSLATIONS_DIR=/\1LANG_TRANSLATIONS_DIR=/' \
+  -e 's/^(export +)?ENABLE_LANG_SWITCH=/\1LANG_SWITCH_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_DOCS=/\1DOCS_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_GITHUB_LINK=/\1GITHUB_LINK_ENABLE=/' \
+  -e 's/^(export +)?DEFAULT_TTL=/\1TTL_DEFAULT=/' \
+  -e 's/^(export +)?MAX_TTL=/\1TTL_MAX=/' \
+  -e 's/^(export +)?MAX_VIEWS=/\1VIEWS_MAX=/' \
+  -e 's/^(export +)?ENABLE_VIEWS=/\1VIEWS_ENABLE=/' \
+  -e 's/^(export +)?MAX_SECRET_CHARS=/\1SECRET_MAX_CHARS=/' \
+  -e 's/^(export +)?MIN_SECRET_CHARS=/\1SECRET_MIN_CHARS=/' \
+  -e 's/^(export +)?ENABLE_PASSPHRASE=/\1PASSPHRASE_ENABLE=/' \
+  -e 's/^(export +)?REQUIRE_PASSPHRASE=/\1PASSPHRASE_REQUIRED=/' \
+  -e 's/^(export +)?MIN_PASSPHRASE_LENGTH=/\1PASSPHRASE_MIN_LENGTH=/' \
+  -e 's/^(export +)?ENABLE_GENERATOR=/\1GENERATOR_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_GENERATOR_EXTENDED=/\1GENERATOR_EXTENDED_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_RECEIPTS=/\1RECEIPT_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_RECEIPT_SHARE_LINK=/\1RECEIPT_SHARE_LINK_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_VIEW_LOG=/\1RECEIPT_VIEW_LOG_ENABLE=/' \
+  -e 's/^(export +)?STATUS_ACCESS=/\1RECEIPT_ACCESS=/' \
+  -e 's/^(export +)?ENABLE_BURN=/\1BURN_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_API=/\1API_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_API_DOCS=/\1API_DOCS_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_API_LINK=/\1API_LINK_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_API_INDEX=/\1API_INDEX_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_CREATE_API=/\1API_CREATE_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_REVEAL_API=/\1API_REVEAL_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_RECEIPT_API=/\1API_RECEIPT_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_SECRET_META_API=/\1API_SECRET_META_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_CONFIG_API=/\1API_CONFIG_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_ME_API=/\1API_ME_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_SERVER_CREATE_API=/\1API_SERVER_CREATE_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_SERVER_OPEN_API=/\1API_SERVER_OPEN_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_MCP=/\1MCP_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_SERVER_CREATE_MCP=/\1MCP_SERVER_CREATE_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_SERVER_OPEN_MCP=/\1MCP_SERVER_OPEN_ENABLE=/' \
+  -e 's/^(export +)?MCP_OAUTH=/\1MCP_OAUTH_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_DOWNLOADS=/\1DOWNLOADS_ENABLE=/' \
+  -e 's/^(export +)?ENABLE_DOWNLOADS_LINK=/\1DOWNLOADS_LINK_ENABLE=/' \
+  -e 's/^(export +)?AUTH_AUTO_LOGIN=/\1AUTH_AUTO_LOGIN_ENABLE=/' \
+  -e 's/^(export +)?DIRECTORY_API=/\1DIRECTORY_ENABLE=/' \
+  -e 's/^(export +)?ENTRA_GRAPH=/\1ENTRA_GRAPH_ENABLE=/' \
+  -e 's/^(export +)?RECIPIENT_GROUPS=/\1RECIPIENTS_GROUPS=/' \
+  -e 's/^(export +)?RECIPIENT_USER_GROUP=/\1RECIPIENTS_USER_GROUP=/' \
+  -e 's/^(export +)?RECIPIENT_DOMAINS=/\1RECIPIENTS_DOMAINS=/' \
+  -e 's/^(export +)?AUDIT_LOG=/\1AUDIT_LOG_ENABLE=/' \
+  -e 's/^(export +)?AUDIT_LOG_STDOUT=/\1AUDIT_LOG_STDOUT_ENABLE=/' \
+  -e 's/^(export +)?AUDIT_LOG_REDIS=/\1AUDIT_LOG_REDIS_ENABLE=/' \
+  -e 's/^(export +)?API_TOKENS=/\1API_TOKEN_ENABLE=/' \
+  -e 's/^(export +)?API_TOKEN_ADMIN_POLICY=/\1API_TOKEN_ADMIN_POLICY_ENABLE=/' \
+  -e 's/^(export +)?API_SERVICE_ACCOUNTS=/\1API_SERVICE_ACCOUNT_ENABLE=/' \
+  -e 's/^(export +)?API_ADMIN_TOKENS=/\1API_ADMIN_TOKEN_ENABLE=/' \
+  -e 's/^(export +)?ADMIN_UI=/\1ADMIN_ENABLE=/' \
+  -e 's/^(export +)?ADMIN_BURN=/\1ADMIN_BURN_ENABLE=/' \
+  -e 's/^(export +)?AUDIT_ADMIN_VIEW=/\1ADMIN_AUDIT_VIEW_ENABLE=/' \
+  -e 's/^(export +)?MY_SECRETS=/\1MY_SECRETS_ENABLE=/' \
+  -e 's/^(export +)?SECRET_DETAILS=/\1MY_SECRETS_DETAILS_ENABLE=/' \
+  -e 's/^(export +)?RECIPIENTS=/\1RECIPIENTS_MODE=/' \
+  -e 's/^(export +)?RESPONSIBLE=/\1RESPONSIBLE_MODE=/' \
+  -e 's/^(export +)?AUDIT_COMMENT=/\1AUDIT_COMMENT_MODE=/' \
+  .env
+```
+
+| Old name (up to 4.x) | New name (5.0) |
+|---|---|
+| `HSTS` | `HSTS_ENABLE` |
+| `ACCESS_LOG` | `ACCESS_LOG_ENABLE` |
+| `TEMPLATES_DIR` | `TEMPLATE_DIR` |
+| `DEFAULT_MODE` | `THEME_DEFAULT_MODE` |
+| `ENABLE_THEME_TOGGLE` | `THEME_TOGGLE_ENABLE` |
+| `LANGUAGES` | `LANG_AVAILABLE` |
+| `DEFAULT_LANG` | `LANG_DEFAULT` |
+| `TRANSLATIONS_DIR` | `LANG_TRANSLATIONS_DIR` |
+| `ENABLE_LANG_SWITCH` | `LANG_SWITCH_ENABLE` |
+| `ENABLE_DOCS` | `DOCS_ENABLE` |
+| `ENABLE_GITHUB_LINK` | `GITHUB_LINK_ENABLE` |
+| `DEFAULT_TTL` | `TTL_DEFAULT` |
+| `MAX_TTL` | `TTL_MAX` |
+| `MAX_VIEWS` | `VIEWS_MAX` |
+| `ENABLE_VIEWS` | `VIEWS_ENABLE` |
+| `MAX_SECRET_CHARS` | `SECRET_MAX_CHARS` |
+| `MIN_SECRET_CHARS` | `SECRET_MIN_CHARS` |
+| `ENABLE_PASSPHRASE` | `PASSPHRASE_ENABLE` |
+| `REQUIRE_PASSPHRASE` | `PASSPHRASE_REQUIRED` |
+| `MIN_PASSPHRASE_LENGTH` | `PASSPHRASE_MIN_LENGTH` |
+| `ENABLE_GENERATOR` | `GENERATOR_ENABLE` |
+| `ENABLE_GENERATOR_EXTENDED` | `GENERATOR_EXTENDED_ENABLE` |
+| `ENABLE_RECEIPTS` | `RECEIPT_ENABLE` |
+| `ENABLE_RECEIPT_SHARE_LINK` | `RECEIPT_SHARE_LINK_ENABLE` |
+| `ENABLE_VIEW_LOG` | `RECEIPT_VIEW_LOG_ENABLE` |
+| `STATUS_ACCESS` | `RECEIPT_ACCESS` |
+| `ENABLE_BURN` | `BURN_ENABLE` |
+| `ENABLE_API` | `API_ENABLE` |
+| `ENABLE_API_DOCS` | `API_DOCS_ENABLE` |
+| `ENABLE_API_LINK` | `API_LINK_ENABLE` |
+| `ENABLE_API_INDEX` | `API_INDEX_ENABLE` |
+| `ENABLE_CREATE_API` | `API_CREATE_ENABLE` |
+| `ENABLE_REVEAL_API` | `API_REVEAL_ENABLE` |
+| `ENABLE_RECEIPT_API` | `API_RECEIPT_ENABLE` |
+| `ENABLE_SECRET_META_API` | `API_SECRET_META_ENABLE` |
+| `ENABLE_CONFIG_API` | `API_CONFIG_ENABLE` |
+| `ENABLE_ME_API` | `API_ME_ENABLE` |
+| `ENABLE_SERVER_CREATE_API` | `API_SERVER_CREATE_ENABLE` |
+| `ENABLE_SERVER_OPEN_API` | `API_SERVER_OPEN_ENABLE` |
+| `ENABLE_MCP` | `MCP_ENABLE` |
+| `ENABLE_SERVER_CREATE_MCP` | `MCP_SERVER_CREATE_ENABLE` |
+| `ENABLE_SERVER_OPEN_MCP` | `MCP_SERVER_OPEN_ENABLE` |
+| `MCP_OAUTH` | `MCP_OAUTH_ENABLE` |
+| `ENABLE_DOWNLOADS` | `DOWNLOADS_ENABLE` |
+| `ENABLE_DOWNLOADS_LINK` | `DOWNLOADS_LINK_ENABLE` |
+| `AUTH_AUTO_LOGIN` | `AUTH_AUTO_LOGIN_ENABLE` |
+| `DIRECTORY_API` | `DIRECTORY_ENABLE` |
+| `ENTRA_GRAPH` | `ENTRA_GRAPH_ENABLE` |
+| `RECIPIENT_GROUPS` | `RECIPIENTS_GROUPS` |
+| `RECIPIENT_USER_GROUP` | `RECIPIENTS_USER_GROUP` |
+| `RECIPIENT_DOMAINS` | `RECIPIENTS_DOMAINS` |
+| `AUDIT_LOG` | `AUDIT_LOG_ENABLE` |
+| `AUDIT_LOG_STDOUT` | `AUDIT_LOG_STDOUT_ENABLE` |
+| `AUDIT_LOG_REDIS` | `AUDIT_LOG_REDIS_ENABLE` |
+| `API_TOKENS` | `API_TOKEN_ENABLE` |
+| `API_TOKEN_ADMIN_POLICY` | `API_TOKEN_ADMIN_POLICY_ENABLE` |
+| `API_SERVICE_ACCOUNTS` | `API_SERVICE_ACCOUNT_ENABLE` |
+| `API_ADMIN_TOKENS` | `API_ADMIN_TOKEN_ENABLE` |
+| `ADMIN_UI` | `ADMIN_ENABLE` |
+| `ADMIN_BURN` | `ADMIN_BURN_ENABLE` |
+| `AUDIT_ADMIN_VIEW` | `ADMIN_AUDIT_VIEW_ENABLE` |
+| `MY_SECRETS` | `MY_SECRETS_ENABLE` |
+| `SECRET_DETAILS` | `MY_SECRETS_DETAILS_ENABLE` |
+| `RECIPIENTS` | `RECIPIENTS_MODE` |
+| `RESPONSIBLE` | `RESPONSIBLE_MODE` |
+| `AUDIT_COMMENT` | `AUDIT_COMMENT_MODE` |
+
+`ENABLE_SHARE_API`, `ENABLE_OPEN_API` and `API_DOCS`, renamed earlier, now
+name `API_SERVER_CREATE_ENABLE`, `API_SERVER_OPEN_ENABLE` and `API_DOCS_ENABLE`.

@@ -21,7 +21,7 @@ the details of each are in
    Authorization Servers → Claims**), filter e.g. matches regex `.*`.
 4. For the search: **Security → API → Tokens → Create token**, made by an
    admin with the **Read-only Administrator** role. Without it set
-   `DIRECTORY_API=false` in `.env`.
+   `DIRECTORY_ENABLE=false` in `.env`.
 
 ## 2. Settings and start
 
@@ -46,8 +46,8 @@ Optional:
 
 | Setting | Example |
 |---|---|
-| `RECIPIENT_GROUPS` | `IT=IT Admins,Finance=Finance` (group names), or `*` to search all groups |
-| `RECIPIENT_USER_GROUP` | `00g...`, the id of the group whose members the form suggests |
+| `RECIPIENTS_GROUPS` | `IT=IT Admins,Finance=Finance` (group names), or `*` to search all groups |
+| `RECIPIENTS_USER_GROUP` | `00g...`, the id of the group whose members the form suggests |
 | `ADMIN_GROUPS` | the group name of the admins; or `ADMIN_USERS` with e-mail addresses |
 
 ```bash
@@ -57,7 +57,7 @@ docker compose logs vanishly
 
 A wrong or missing value stops the start with a message in the log. On a
 server put a reverse proxy with TLS in front of `127.0.0.1:3000` and set
-`BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS=true`
+`BASE_URL=https://...`, `TRUST_PROXY=1` and `HSTS_ENABLE=true`
 ([docs/INSTALLATION.md](../../docs/INSTALLATION.md)).
 
 ## How it is set up
@@ -66,7 +66,7 @@ server put a reverse proxy with TLS in front of `127.0.0.1:3000` and set
   [standalone](../standalone/docker-compose.yml)); it sets nothing itself
   and loads `.env` with `env_file:`. Port only on 127.0.0.1.
 - `.env` (from `.env.example`, git-ignored): every setting, first what this
-  example sets (`AUTH_PROVIDER=okta`, `OIDC_*`, `DIRECTORY_API=true`, `RECIPIENTS=optional`, the groups and admins), then the others with their defaults. `ENTRA_*` and
+  example sets (`AUTH_PROVIDER=okta`, `OIDC_*`, `DIRECTORY_ENABLE=true`, `RECIPIENTS_MODE=optional`, the groups and admins), then the others with their defaults. `ENTRA_*` and
   `LOCAL_*` are for other providers and stay empty.
 - Own templates: mount them in your `docker-compose.override.yml`, as in
   [standalone](../standalone/docker-compose.yml).

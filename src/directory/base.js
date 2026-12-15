@@ -1,5 +1,5 @@
-// Vanishly - the directory behind the people search (RECIPIENT_USER_GROUP),
-// the group search (RECIPIENT_GROUPS=*) and groups that are not in the token.
+// Vanishly - the directory behind the people search (RECIPIENTS_USER_GROUP),
+// the group search (RECIPIENTS_GROUPS=*) and groups that are not in the token.
 // One backend per provider (src/directory/<provider>.js); this is what they share.
 //
 // A backend answers with raw entries; src/auth.js checks the addresses,
@@ -13,7 +13,7 @@ import * as client from 'openid-client';
 /** @typedef {{ id: string, name: string }} Group id: the value in the groups claim */
 /** @typedef {{ fetch: typeof fetch, oidc: () => Promise<client.Configuration> }} Context */
 
-// Members of RECIPIENT_USER_GROUP are listed once and searched here, kept
+// Members of RECIPIENTS_USER_GROUP are listed once and searched here, kept
 // this long and up to this many (backends without a search in one group).
 export const MEMBERS_TTL = 300000;
 export const MEMBERS_MAX = 5000;
@@ -111,7 +111,7 @@ export class Directory {
   }
 
   /**
-   * All members of RECIPIENT_USER_GROUP (backends without a search in a group).
+   * All members of RECIPIENTS_USER_GROUP (backends without a search in a group).
    * @returns {Promise<Person[]>}
    */
   async members() {
@@ -135,7 +135,7 @@ export class Directory {
   }
 
   /**
-   * Members of RECIPIENT_USER_GROUP that match term (2 to 64 characters, lower case).
+   * Members of RECIPIENTS_USER_GROUP that match term (2 to 64 characters, lower case).
    * @param {string} term
    * @returns {Promise<Person[]>}
    */
@@ -144,7 +144,7 @@ export class Directory {
   }
 
   /**
-   * Groups whose name starts with or contains term (RECIPIENT_GROUPS=*).
+   * Groups whose name starts with or contains term (RECIPIENTS_GROUPS=*).
    * @param {string} _term
    * @returns {Promise<Group[]>}
    */

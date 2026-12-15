@@ -175,7 +175,7 @@ imagePullSecrets:
 {{- end -}}
 
 {{- define "vanishly.templatesDir" -}}
-{{- $d := toString (default "" .Values.config.TEMPLATES_DIR) -}}
+{{- $d := toString (default "" .Values.config.TEMPLATE_DIR) -}}
 {{- if $d }}{{ $d }}{{ else }}/var/lib/vanishly/templates{{ end -}}
 {{- end -}}
 

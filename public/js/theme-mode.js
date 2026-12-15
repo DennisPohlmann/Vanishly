@@ -4,7 +4,7 @@
 (function () {
   var root = document.documentElement;
   var mode = null;
-  // Without the toggle (ENABLE_THEME_TOGGLE=false) an old choice no longer counts.
+  // Without the toggle (THEME_TOGGLE_ENABLE=false) an old choice no longer counts.
   if (root.getAttribute('data-mode-toggle') !== '0') {
     try {
       mode = localStorage.getItem('vanishly-mode');

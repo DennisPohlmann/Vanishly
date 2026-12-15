@@ -3,30 +3,30 @@
 Vanishly signs people in with OpenID Connect. `AUTH_PROVIDER` picks the
 provider; besides Microsoft Entra ID and a generic `oidc`, there are presets
 that know each provider's issuer format and groups claim and, with
-`DIRECTORY_API=true`, can search its directory for the form. Everything is
+`DIRECTORY_ENABLE=true`, can search its directory for the form. Everything is
 off by default; without a directory the sender types e-mail addresses.
 
-| Provider | `AUTH_PROVIDER` | Groups from | Group search (`RECIPIENT_GROUPS=*`) | People search (`RECIPIENT_USER_GROUP`) | Directory access | Status | Setup |
+| Provider | `AUTH_PROVIDER` | Groups from | Group search (`RECIPIENTS_GROUPS=*`) | People search (`RECIPIENTS_USER_GROUP`) | Directory access | Status | Setup |
 |---|---|---|---|---|---|---|---|
 | No sign-in (default) | `none` | – | – | – | – | default | [none.md](none.md) |
-| Microsoft Entra ID | `entra` | `groups` (object ids); Graph for users in more than 200 groups | yes (`ENTRA_GRAPH=true`) | yes, group id | app permissions in Graph | tests with stand-ins | [entra.md](entra.md) |
+| Microsoft Entra ID | `entra` | `groups` (object ids); Graph for users in more than 200 groups | yes (`ENTRA_GRAPH_ENABLE=true`) | yes, group id | app permissions in Graph | tests with stand-ins | [entra.md](entra.md) |
 | Keycloak | `keycloak` | `groups` (Group Membership mapper) | yes | yes, group path or id | service account client | tested end to end (Keycloak 26) | [keycloak.md](keycloak.md) |
 | Okta | `okta` | `groups` (groups claim) | yes | yes, group id | API token | tests with stand-ins | [okta.md](okta.md) |
 | Auth0 | `auth0` | a claim you add in an Action (`OIDC_GROUPS_CLAIM`) | no | yes, role id | machine-to-machine app | tests with stand-ins | [auth0.md](auth0.md) |
-| Google Workspace | `google` | the directory (`DIRECTORY_API=true`) | yes | yes, group address | service account, domain-wide delegation | tests with stand-ins | [google.md](google.md) |
+| Google Workspace | `google` | the directory (`DIRECTORY_ENABLE=true`) | yes | yes, group address | service account, domain-wide delegation | tests with stand-ins | [google.md](google.md) |
 | PingOne | `ping` | `groups` (attribute mapping) | no | yes, group id | worker app | tests with stand-ins | [ping.md](ping.md) |
 | JumpCloud | `jumpcloud` | `groups` (group attribute) | no | yes, user group id | API key | tests with stand-ins | [jumpcloud.md](jumpcloud.md) |
 | Amazon Cognito | `cognito` | `cognito:groups` | yes | yes, group name | IAM (keys or role) | tests with stand-ins | [cognito.md](cognito.md) |
 | Any other OpenID provider | `oidc` | `groups` (`OIDC_GROUPS_CLAIM`) | no | no | none | tested with mock-oauth2-server | [oidc.md](oidc.md) |
 | Vanishly's own accounts (no provider) | `local` | the groups an admin gives each user | no | no | – | tests (`tests/local.test.js`) | [local.md](local.md) |
 
-Every provider can offer fixed groups (`RECIPIENT_GROUPS=Name=<value>,...`;
-Google only with `DIRECTORY_API=true`). "Tests with stand-ins" means the
+Every provider can offer fixed groups (`RECIPIENTS_GROUPS=Name=<value>,...`;
+Google only with `DIRECTORY_ENABLE=true`). "Tests with stand-ins" means the
 automated tests run against stand-ins of the provider's APIs
 (`tests/directory.test.js`, `tests/auth.test.js`) that follow its
 documentation, not against a real tenant ([Tested](#tested)).
 
-`RECIPIENT_GROUPS=Name=<value>,...` takes the value the provider puts
+`RECIPIENTS_GROUPS=Name=<value>,...` takes the value the provider puts
 into the groups claim. "Group search" lets the sender search all groups
 instead. "People search" suggests the members of one group while the
 sender types a name.
@@ -43,9 +43,9 @@ sender types a name.
    `email_verified: false`): Vanishly matches recipients by it. User names
    people can choose themselves are not used.
 3. For groups: the groups claim in the **ID token** (or the directory, for
-   Google). The values in `RECIPIENT_GROUPS` and in the search must be the
+   Google). The values in `RECIPIENTS_GROUPS` and in the search must be the
    same as in that claim.
-4. For the search: `DIRECTORY_API=true` and the directory access in the
+4. For the search: `DIRECTORY_ENABLE=true` and the directory access in the
    table. The access is read-only; give it no more than the page names.
 
 The settings shared by all presets:
@@ -59,9 +59,9 @@ OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
 # AUTH_ALLOWED_DOMAINS=example.com # only these domains sign in (required for google)
 # OIDC_GROUPS_CLAIM=groups         # the claim with the groups (preset default)
-# RECIPIENT_GROUPS=Finance=finance,IT=it   # or * with a directory
-# DIRECTORY_API=true                # people / group search in the directory
-# RECIPIENT_USER_GROUP=...          # whose members the form suggests
+# RECIPIENTS_GROUPS=Finance=finance,IT=it   # or * with a directory
+# DIRECTORY_ENABLE=true                # people / group search in the directory
+# RECIPIENTS_USER_GROUP=...          # whose members the form suggests
 ```
 
 All settings: [CONFIG.md](../CONFIG.md#sign-in-and-recipients-auth_-entra_-oidc_-directory_-local_-recipient);
@@ -70,7 +70,7 @@ what sign-in changes for senders, recipients and the status page:
 
 ## How the search works
 
-- Vanishly lists the members of `RECIPIENT_USER_GROUP` once (at most 5000)
+- Vanishly lists the members of `RECIPIENTS_USER_GROUP` once (at most 5000)
   and keeps the list in memory for 5 minutes; a search filters it by the
   start of a name, the e-mail address or the user name (from 2 characters
   on, at most 10 hits). Entra and Google search in the directory instead.
@@ -134,7 +134,7 @@ Problems of one provider are on its page. For all of them:
 | Back on Vanishly, but still not signed in | The browser dropped the session cookie: open Vanishly at `BASE_URL` (same host, HTTPS) |
 | Log `auth: sign-in failed: the account has no e-mail address or user name` | No verified `email` in the ID token; see "What every provider needs" |
 | Log `auth: sign-in failed: account of a domain that may not sign in` | The address is not in `AUTH_ALLOWED_DOMAINS` |
-| A recipient gets "not shared with your account" | Signed in with another address than the one in the list, or the group is not in the token: compare the values in `RECIPIENT_GROUPS` with the groups claim |
+| A recipient gets "not shared with your account" | Signed in with another address than the one in the list, or the group is not in the token: compare the values in `RECIPIENTS_GROUPS` with the groups claim |
 | The form says the people search is not available, log `auth: people search failed: <provider> answered 401/403` | The directory access lacks a right from the provider's page, or its secret is wrong |
-| `AUTH_AUTO_LOGIN=true`, but nobody is signed in automatically | The provider has no session in this browser (sign in once by hand), or it answered with an error other than `login_required` (then the log has `auth: sign-in failed`); each tab tries once |
+| `AUTH_AUTO_LOGIN_ENABLE=true`, but nobody is signed in automatically | The provider has no session in this browser (sign in once by hand), or it answered with an error other than `login_required` (then the log has `auth: sign-in failed`); each tab tries once |
 | "Sign out" does not ask again at the next sign-in | `AUTH_LOGOUT=local`, or `<BASE_URL>/auth/logged-out` is not registered as post logout redirect URI |

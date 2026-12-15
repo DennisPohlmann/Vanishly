@@ -64,7 +64,7 @@ class ApiError extends Error {
  * @param {any} spec
  * @param {[string, string][]} on [method, path] pairs
  * @param {string} version
- * @param {boolean} [index] GET /api and /api/v1 (ENABLE_API_INDEX)
+ * @param {boolean} [index] GET /api and /api/v1 (API_INDEX_ENABLE)
  */
 export function servedSpec(spec, on, version, index = true) {
   const out = structuredClone(spec);
@@ -127,9 +127,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const app = express();
   // Sign-in (AUTH_PROVIDER); null = off, Vanishly works without any login.
   const auth = authIn === undefined ? (config.auth ? new Auth(config.auth, store) : null) : authIn;
-  // AUDIT_LOG (src/audit.js); null = off.
+  // AUDIT_LOG_ENABLE (src/audit.js); null = off.
   const audit = auditIn === undefined ? (config.audit ? new Audit(config.audit, { redis: store.redis, p: store.p, version }) : null) : auditIn;
-  // API_TOKENS (src/tokens.js): personal API tokens; needs sign-in.
+  // API_TOKEN_ENABLE (src/tokens.js): personal API tokens; needs sign-in.
   const tokens = auth?.c.tokens ? new Tokens(auth.c.tokens, store, auth.c, (k, v) => auth.hash(k, v)) : null;
   app.locals.audit = audit;
   app.locals.tokens = tokens;
@@ -162,7 +162,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     next();
   });
 
-  // AUDIT_LOG: a run id per request (X-Run-Id or X-Request-Id from the
+  // AUDIT_LOG_ENABLE: a run id per request (X-Run-Id or X-Request-Id from the
   // caller, else new) and the W3C trace context; both go into the events
   // and back in the answer.
   if (audit) {
@@ -191,9 +191,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     });
   }
 
-  // Language, only among the served ones (LANGUAGES): while visitors may
+  // Language, only among the served ones (LANG_AVAILABLE): while visitors may
   // switch, ?lang= (remembered in a cookie) and the cookie; then the
-  // browser's Accept-Language; then DEFAULT_LANG.
+  // browser's Accept-Language; then LANG_DEFAULT.
   const langs = theme.languages;
   app.use((req, res, next) => {
     const q = theme.langSwitch && typeof req.query.lang === 'string' ? req.query.lang : '';
@@ -207,7 +207,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       lang = c;
     } else {
       // The browser decides only when it names a served language ("*" or
-      // nothing: DEFAULT_LANG).
+      // nothing: LANG_DEFAULT).
       const pick = req.acceptsLanguages(...langs);
       const asked = String(req.headers['accept-language'] || '').toLowerCase();
       lang = pick && new RegExp(`(^|,)\\s*${pick}(-|;|,|$)`).test(asked) ? pick : theme.defaultLang;
@@ -314,7 +314,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const pageIpKind = (p) => {
     if (p === '/') return 'create';
     if (p.startsWith('/s/')) return 'read';
-    // The status pages: by the receipt link, or from "My secrets" (SECRET_DETAILS).
+    // The status pages: by the receipt link, or from "My secrets" (MY_SECRETS_DETAILS_ENABLE).
     if (p.startsWith('/r/') || p.startsWith('/secrets/')) return 'create';
     if (p === '/admin' || p.startsWith('/admin/')) return 'admin';
     return '';
@@ -326,9 +326,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const kind = apiIpKind(ipPath(req));
     next(kind && !ipOk(req, kind) ? new ApiError(403, 'ip_denied', 'Not allowed from this network') : undefined);
   });
-  // A switched-off endpoint (ENABLE_*): 404, but told apart from a wrong path.
+  // A switched-off endpoint (*_ENABLE): 404, but told apart from a wrong path.
   const disabled = () => new ApiError(404, 'endpoint_disabled', 'This endpoint is disabled on this server');
-  // ENABLE_DOWNLOADS: the command line clients in downloads/, read once (src/downloads.js).
+  // DOWNLOADS_ENABLE: the command line clients in downloads/, read once (src/downloads.js).
   const downloads = config.features.downloads ? loadDownloads(downloadsDir) : { files: [], sums: {} };
   // CLIENT_MIN_VERSION / CLIENT_RECOMMENDED_VERSION for Vanishly's own clients
   // (X-Vanishly-Client); calls without the header are not affected.
@@ -339,15 +339,15 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const dl = config.features.downloads ? { downloadUrl: `${origin(req)}/downloads` } : {};
     next(new ApiError(426, 'client_outdated', `This client is too old for this server; version ${config.clientVersions.min} or newer is needed`, { minVersion: config.clientVersions.min, ...dl }));
   });
-  // MY_SECRETS: "My secrets" (page, menu entry, API) only with sign-in and the audit stream in Redis.
+  // MY_SECRETS_ENABLE: "My secrets" (page, menu entry, API) only with sign-in and the audit stream in Redis.
   const mySecretsOn = Boolean(auth?.c.mySecrets && audit?.c.redis);
-  // SECRET_DETAILS: the status page of the user's own secrets from "My secrets" (needs receipts).
+  // MY_SECRETS_DETAILS_ENABLE: the status page of the user's own secrets from "My secrets" (needs receipts).
   const myDetailsOn = Boolean(mySecretsOn && auth?.c.secretDetails && config.features.receipts);
-  // SECRET_DETAILS: the same status page from the admins' Secrets tab (any secret).
+  // MY_SECRETS_DETAILS_ENABLE: the same status page from the admins' Secrets tab (any secret).
   const adminDetailsOn = Boolean(auth?.c.admin.ui && auth.c.secretDetails && audit?.c.redis && config.features.receipts);
   // AUTH_PROVIDER=local: the "Users" tab and its admin API.
   const usersOn = Boolean(users && auth?.c.admin.ui);
-  // The endpoints switched on (ENABLE_*, sign-in features): the /api index
+  // The endpoints switched on (*_ENABLE, sign-in features): the /api index
   // and the served OpenAPI document both list exactly these.
   const f = config.features;
   /** @type {[boolean | undefined, string, string][]} */
@@ -455,7 +455,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /** The comment of a request: the "comment" field, else X-Audit-Comment. @param {import('express').Request} req @param {any} b */
   const commentOf = (req, b) => (b && typeof b.comment === 'string' ? sanitizeText(b.comment, config.comment.max) : headerText(req, 'x-audit-comment', config.comment.max));
   /**
-   * AUDIT_COMMENT for a new secret: checked and returned (cleaned).
+   * AUDIT_COMMENT_MODE for a new secret: checked and returned (cleaned).
    * @param {import('express').Request} req @param {import('express').Response} res @param {any} b
    */
   const secretComment = (req, res, b) => {
@@ -477,7 +477,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    */
   const people = (p) => ({ users: p.users, groups: p.groups, ...(p.names?.some(Boolean) ? { names: p.names } : {}) });
   /**
-   * The pages show directory groups (RECIPIENT_GROUPS=*, kept by id in the
+   * The pages show directory groups (RECIPIENTS_GROUPS=*, kept by id in the
    * log) by name and mail, never by their id.
    * @param {{ recipients: string[] }[]} list
    */
@@ -487,7 +487,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return list;
   };
 
-  // API_TOKENS: refused tokens, API_TOKEN_REQUIRED, scopes, the token's rate
+  // API_TOKEN_ENABLE: refused tokens, API_TOKEN_REQUIRED, scopes, the token's rate
   // limit, API_TOKEN_COMMENT; and every token call is logged.
   if (tokens) {
     api.use(async (req, res, next) => {
@@ -613,7 +613,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * @param {import('express').Response} res
    */
   /**
-   * REQUIRE_PASSPHRASE: is a passphrase needed for a secret with these
+   * PASSPHRASE_REQUIRED: is a passphrase needed for a secret with these
    * recipients? The error says why.
    * @param {unknown[]} to
    */
@@ -681,20 +681,20 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       groupNames.push(auth.c.groups.list.find((x) => x.id === g)?.name || g);
     }
     const list = [...new Set(names)];
-    // Their full names to show next to the address (RECIPIENT_USER_GROUP).
+    // Their full names to show next to the address (RECIPIENTS_USER_GROUP).
     return { ids: [...ids], users: list, groups: [...new Set(groupNames)], names: await Promise.all(list.map((u) => auth.nameOf(u))) };
   };
   /** "recipients" (addresses) and "recipientGroups": who may open it. @param {any} b @param {import('express').Response} res */
   const recipientsOf = (b, res) =>
     peopleOf(b.recipients, b.recipientGroups, res, { field: 'recipients', groupField: 'recipientGroups', mode: auth?.c.recipients || 'optional', code: 'recipient', what: 'recipient', required: 'This server requires at least one recipient' });
   /**
-   * "responsible" and "responsibleGroups" (RESPONSIBLE): who looks after it:
-   * may see the status and burn it (STATUS_ACCESS=signed-in).
+   * "responsible" and "responsibleGroups" (RESPONSIBLE_MODE): who looks after it:
+   * may see the status and burn it (RECEIPT_ACCESS=signed-in).
    * @param {any} b @param {import('express').Response} res
    */
   const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', mode: config.responsible, code: 'responsible', what: 'responsible person', required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
   /**
-   * What the receipt keeps for the status page (STATUS_ACCESS=signed-in):
+   * What the receipt keeps for the status page (RECEIPT_ACCESS=signed-in):
    * the creator, the responsible people, the recipients and their names to show.
    * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[], names: string[] }} resp @param {{ ids: string[], users: string[], groups: string[], names: string[] }} rcp
    */
@@ -773,18 +773,18 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const viewerName = (res) => {
     const u = userOf(res);
     const f = auth?.c.showViewer;
-    // Only shown to the creator and the responsible people (STATUS_ACCESS=signed-in): else not kept.
+    // Only shown to the creator and the responsible people (RECEIPT_ACCESS=signed-in): else not kept.
     if (!f || !u || config.statusAccess !== 'signed-in') return '';
     /** @param {string} v */ const clean = (v) => String(v || '').replace(/[\t\r\n]/g, ' ');
     return `${f.name ? clean(u.name || u.mail || u.user) : ''}\t${f.email ? clean(u.mail || u.user) : ''}`;
   };
-  /** STATUS_ACCESS=signed-in: who opened it may see the status. @param {import('express').Response} res */
+  /** RECEIPT_ACCESS=signed-in: who opened it may see the status. @param {import('express').Response} res */
   const openerOf = (res) => {
     const u = userOf(res);
     return config.statusAccess === 'signed-in' && u?.user && !u.app ? auth?.hash('u', u.user) || '' : '';
   };
   /**
-   * STATUS_ACCESS=signed-in: may this user see the status of the receipt
+   * RECEIPT_ACCESS=signed-in: may this user see the status of the receipt
    * (creator, responsible, opened it) or burn it (creator, responsible)?
    * Receipts without creator and responsible (anonymous, older) keep link access.
    * @param {any} r from store.receipt() @param {import('express').Response} res @param {'view' | 'burn'} action
@@ -803,7 +803,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return { view, burn };
   };
 
-  // ENABLE_API=false: the API only answers the pages of this server. Browsers
+  // API_ENABLE=false: the API only answers the pages of this server. Browsers
   // mark their own fetches with Sec-Fetch-Site; scripts could fake that
   // header, so this hides the API from casual use but is no access control.
   /** @param {import('express').Request} req */
@@ -836,13 +836,13 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return new ApiError(400, 'confirmation_required', `${rule} ${hint}`, { rule });
   };
 
-  // ENABLE_CONFIG_API / ENABLE_ME_API / ENABLE_SECRET_META_API=false: 404,
+  // API_CONFIG_ENABLE / API_ME_ENABLE / API_SECRET_META_ENABLE=false: 404,
   // the web pages do not use these endpoints.
   /** @param {boolean} on */
   const switchedOff = (on) => {
     if (!on) throw disabled();
   };
-  // ENABLE_CREATE_API / ENABLE_REVEAL_API / ENABLE_RECEIPT_API=false: the
+  // API_CREATE_ENABLE / API_REVEAL_ENABLE / API_RECEIPT_ENABLE=false: the
   // web pages need these, so they still answer this server's own pages
   // (Sec-Fetch-Site; a guard against casual use, no access control).
   /** @param {boolean} on @param {import('express').Request} req */
@@ -918,7 +918,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.json(u ? { signedIn: true, name: u.name, user: u.user, ...(u.mail ? { mail: u.mail } : {}), app: Boolean(u.app) } : { signedIn: false });
   });
 
-  // RECIPIENT_GROUPS: group search for the form (the directory with "*", otherwise the listed groups).
+  // RECIPIENTS_GROUPS: group search for the form (the directory with "*", otherwise the listed groups).
   api.get('/v1/groups', limit('read'), async (req, res) => {
     if (!auth?.c.groups.any && !auth?.c.groups.list.length) throw disabled();
     if (!userOf(res)) throw new ApiError(401, 'login_required', 'Sign in first');
@@ -931,7 +931,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
   });
 
-  // RECIPIENT_USER_GROUP: people search for the form (Microsoft Graph).
+  // RECIPIENTS_USER_GROUP: people search for the form (Microsoft Graph).
   api.get('/v1/people', limit('read'), async (req, res) => {
     if (!auth?.c.userGroup) throw disabled();
     if (!userOf(res) || userOf(res)?.app) throw new ApiError(401, 'login_required', 'Sign in first');
@@ -977,7 +977,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (b.verifier && !config.features.passphrase) {
       throw new ApiError(400, 'passphrase_disabled', 'Passphrases are switched off on this server');
     }
-    // MIN_PASSPHRASE_LENGTH cannot be checked here: the passphrase never
+    // PASSPHRASE_MIN_LENGTH cannot be checked here: the passphrase never
     // leaves the browser. The form enforces it; /v1/share checks it.
     if (config.confirmCheckbox && b.confirmed !== true) throw confirmationRequired(res);
     const comment = secretComment(req, res, b);
@@ -1092,7 +1092,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     throw new ApiError(404, 'not_found', 'Unknown, viewed, burned or expired');
   });
 
-  // ENABLE_RECEIPTS=false / ENABLE_BURN=false: these endpoints answer 404.
+  // RECEIPT_ENABLE=false / BURN_ENABLE=false: these endpoints answer 404.
   /** @type {import('express').RequestHandler} */
   const receiptsOn = (_req, _res, next) => next(config.features.receipts ? undefined : disabled());
 
@@ -1163,7 +1163,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       viewedBy: config.features.viewLog ? r.viewers.map((n) => (f?.name && n) || null) : [],
       // And the address of each signed-in viewer.
       viewedByUser: config.features.viewLog ? r.viewerUsers.map((u) => (f?.email && u) || null) : [],
-      // STATUS_ACCESS=signed-in: who created it, who is responsible and who gets it.
+      // RECEIPT_ACCESS=signed-in: who created it, who is responsible and who gets it.
       creator: signedIn ? r.who?.creator || null : null,
       responsible: signedIn && r.who ? r.who.responsible : { users: [], groups: [] },
       // And the recipients by name (receipts from before keep only the count).
@@ -1225,7 +1225,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
   /**
    * Who may use the admin API: a signed-in admin (ADMIN_USERS, ADMIN_GROUPS),
-   * or a technical user's token with the scope "admin" (API_ADMIN_TOKENS),
+   * or a technical user's token with the scope "admin" (API_ADMIN_TOKEN_ENABLE),
    * which must carry a comment (API_ADMIN_COMMENT=required). Refusals of
    * tokens are logged as "api.scope_denied".
    * @param {import('express').Request} req @param {import('express').Response} res
@@ -1323,7 +1323,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.json(Tokens.view(t));
   });
 
-  // API_TOKEN_ADMIN_POLICY: per user and per group, which scopes tokens may
+  // API_TOKEN_ADMIN_POLICY_ENABLE: per user and per group, which scopes tokens may
   // have and how many; set by admins on /admin.
   api.get('/v1/admin/token-policies', limit('read'), async (req, res) => {
     if (!tokens?.c.adminPolicy) throw disabled();
@@ -1331,7 +1331,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.json({
       scopes: SCOPES,
       defaults: { allowedScopes: tokens.c.allowedScopes, defaultScopes: tokens.c.defaultScopes, maxPerUser: tokens.c.maxPerUser, scopesByGroup: tokens.c.scopesByGroup },
-      // Groups to pick from (RECIPIENT_GROUPS list); otherwise typed, or searched (RECIPIENT_GROUPS=*).
+      // Groups to pick from (RECIPIENTS_GROUPS list); otherwise typed, or searched (RECIPIENTS_GROUPS=*).
       groups: auth?.c.groups.list || [],
       groupSearch: Boolean(auth?.c.groups.any),
       peopleSearch: Boolean(auth?.c.userGroup),
@@ -1405,7 +1405,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return status;
   };
 
-  // MY_SECRETS: the signed-in user's secrets as the audit log knows them: made
+  // MY_SECRETS_ENABLE: the signed-in user's secrets as the audit log knows them: made
   // by them, or for them or one of their groups (metadata only, like /v1/admin/secrets).
   /**
    * The signed-in user for "My secrets": a session, or an API token of the
@@ -1435,7 +1435,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   /**
-   * SECRET_DETAILS: the receipt of a secret the signed-in user created, by
+   * MY_SECRETS_DETAILS_ENABLE: the receipt of a secret the signed-in user created, by
    * its audit ref (no link needed). Only the creator: recipients see the list
    * row, not the status page.
    * @param {import('express').Request} req @param {import('express').Response} res @param {'status' | 'burn'} scope
@@ -1485,17 +1485,17 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.json({ count: list.length, details: adminDetailsOn, secrets: await showGroups(list) });
   });
 
-  // SECRET_DETAILS: an admin opens the status page of any secret, by its ref, as its creator sees it.
+  // MY_SECRETS_DETAILS_ENABLE: an admin opens the status page of any secret, by its ref, as its creator sees it.
   api.get('/v1/admin/secrets/:ref', limit('read'), async (req, res) => {
     if (!adminDetailsOn || !auth) throw disabled();
     const u = await adminActor(req, res);
     const { r, refs } = await receiptByRef(String(req.params.ref), () => true);
     await ev(req, res, 'receipt.viewed', { secret: refs, details: { state: r.state, via: 'admin', admin: u.name || u.user } }, true);
-    // Burn with POST /v1/admin/secrets/{ref}/burn (ADMIN_BURN).
+    // Burn with POST /v1/admin/secrets/{ref}/burn (ADMIN_BURN_ENABLE).
     res.json({ ...receiptBody(r, { view: true, burn: true }, res, false), mayBurn: Boolean(config.features.burn && auth.c.admin.burn) });
   });
 
-  // ADMIN_BURN: an admin destroys a secret, found by its ref from the list above.
+  // ADMIN_BURN_ENABLE: an admin destroys a secret, found by its ref from the list above.
   api.post('/v1/admin/secrets/:ref/burn', limit('create'), async (req, res) => {
     if (!audit?.c.redis || !auth?.c.admin.burn) throw disabled();
     const u = await adminActor(req, res);
@@ -1877,7 +1877,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   const spec = JSON.parse(readFileSync(join(ROOT, 'openapi', 'openapi.json'), 'utf8'));
-  // ENABLE_MCP: the MCP server; its tools run the API endpoints above.
+  // MCP_ENABLE: the MCP server; its tools run the API endpoints above.
   const mcpFeatures = { ...config.features, mySecrets: mySecretsOn, mySecretDetails: myDetailsOn };
   if (config.mcp) {
     const mcpScopes = toolScopes(mcpFeatures);
@@ -1896,7 +1896,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         },
       }),
     );
-    // MCP_OAUTH: /mcp needs a signed-in person; without (or with a refused
+    // MCP_OAUTH_ENABLE: /mcp needs a signed-in person; without (or with a refused
     // token) a 401 that points the client to the browser sign-in (src/oauth.js).
     if (config.mcpOauth) {
       app.post('/mcp', async (req, res, next) => {
@@ -1926,7 +1926,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         bodyLimit: Math.max(64 * 1024, config.maxSecretChars * 8),
         versions: config.mcpVersions,
         ev,
-        // MCP_OAUTH: a missing scope is a 403 the client answers by signing in again (step-up).
+        // MCP_OAUTH_ENABLE: a missing scope is a 403 the client answers by signing in again (step-up).
         challenge: config.mcpOauth ? (req, scope) => `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${prmUrl(req)}"` : undefined,
         // CONFIRM_CHECKBOX: create_secret asks the person (elicitation) with the rule of the form.
         confirm: config.confirmCheckbox ? (res) => ({ rule: confirmRule(/** @type {string} */ (res.locals.lang)) }) : undefined,
@@ -1984,7 +1984,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       `</span><span class="nav-caret" aria-hidden="true"></span></summary>` +
       `<div class="nav-menu-panel">` +
       (mySecretsOn ? `<a class="nav-menu-item" href="/secrets">${escapeHtml(t['nav.mySecrets'])}</a>` : '') +
-      // API_TOKENS: the user's own tokens; admins: the audit log and all tokens.
+      // API_TOKEN_ENABLE: the user's own tokens; admins: the audit log and all tokens.
       (tokens?.mayCreate(u) ? `<a class="nav-menu-item" href="/settings/tokens">${escapeHtml(t['nav.tokens'])}</a>` : '') +
       (auth.c.admin.ui && auth.isAdmin(u) ? `<a class="nav-menu-item" href="/admin">${escapeHtml(t['nav.admin'])}</a>` : '') +
       (users && !u.token ? `<a class="nav-menu-item" href="/settings/password">${escapeHtml(t['nav.password'])}</a>` : '') +
@@ -2009,9 +2009,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const bodyClasses = [
       // "New secret" in the header only for those who may create one.
       signedOut && auth?.c.createNeedsLogin ? 'no-new-link' : '',
-      // AUTH_AUTO_LOGIN: the page script tries a silent sign-in once per tab.
+      // AUTH_AUTO_LOGIN_ENABLE: the page script tries a silent sign-in once per tab.
       signedOut && auth?.c.autoLogin ? 'auto-login' : '',
-      // The footer link (ENABLE_DOWNLOADS_LINK) only when this server has clients to offer.
+      // The footer link (DOWNLOADS_LINK_ENABLE) only when this server has clients to offer.
       config.features.downloads && config.features.downloadsLink && downloads.files.length ? '' : 'no-downloads-link',
     ].filter(Boolean);
     return theme.page(view, lang(res), { authNav: authNav(req, res), bodyClasses, ...ctx }, COMMON);
@@ -2059,7 +2059,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     });
   }
 
-  // MCP_OAUTH: MCP clients sign in through the browser and get an API token (src/oauth.js).
+  // MCP_OAUTH_ENABLE: MCP clients sign in through the browser and get an API token (src/oauth.js).
   if (auth && tokens && config.mcpOauth) {
     const oauthLimit = limiter({
       store,
@@ -2109,7 +2109,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       const providerError = typeof req.query.error === 'string' ? req.query.error.replace(/[^\w.-]/g, '').slice(0, 40) : '';
       const bound = auth.boundState(req);
       try {
-        // AUTH_AUTO_LOGIN: nobody signed in at the provider, so back to the page, no error.
+        // AUTH_AUTO_LOGIN_ENABLE: nobody signed in at the provider, so back to the page, no error.
         const declined = providerError ? await auth.silentDeclined(search, bound) : null;
         if (declined) {
           auth.dropState(res);
@@ -2279,7 +2279,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   /**
    * The "Only for" field of the form: addresses, and groups from
-   * RECIPIENT_GROUPS (a search in the list, or in the directory with "*").
+   * RECIPIENTS_GROUPS (a search in the list, or in the directory with "*").
    * @param {import('express').Response} res
    */
   /** @param {import('express').Response} res can this sender choose recipients? */
@@ -2306,7 +2306,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
   /**
    * The picker for people and groups: "Only for these people" (recipients)
-   * or "Responsible" (RESPONSIBLE), with the same people and group search.
+   * or "Responsible" (RESPONSIBLE_MODE), with the same people and group search.
    * @param {import('express').Response} res @param {'recipients' | 'responsible'} kind
    */
   const pickerBlock = (res, kind) => {
@@ -2317,7 +2317,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const required = kind === 'recipients' ? auth.c.recipients === 'required' : config.responsible === 'required';
     const g = auth.c.groups;
     const people = Boolean(auth.c.userGroup);
-    // RECIPIENT_GROUPS: a group search (ARIA combobox like the people search), in the directory with "*", otherwise in the listed groups.
+    // RECIPIENTS_GROUPS: a group search (ARIA combobox like the people search), in the directory with "*", otherwise in the listed groups.
     const groups =
       g.any || g.list.length
         ? `<label for="${ids.groupSearch}">${escapeHtml(t['home.groupSearch'])}</label>` +
@@ -2334,7 +2334,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       `<fieldset class="field recipients${kind === 'responsible' ? ' responsible' : ''}" id="${ids.wrap}" data-kind="${kind}" data-max="${auth.c.recipientsMax}" data-required="${required ? '1' : '0'}"${people ? ' data-people="1"' : ''}>` +
       `<legend>${escapeHtml(legend)}</legend>` +
       (people
-        ? // RECIPIENT_USER_GROUP: the same field searches people (ARIA combobox); an address typed in full still works.
+        ? // RECIPIENTS_USER_GROUP: the same field searches people (ARIA combobox); an address typed in full still works.
           `<label for="${ids.email}">${escapeHtml(t['home.recipientPerson'])}</label>` +
           `<div class="copy-row combo"><input type="text" id="${ids.email}" maxlength="254" autocomplete="off" spellcheck="false" ` +
           `role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${ids.results}" aria-describedby="${ids.peopleHint} ${ids.hint}">` +
@@ -2380,7 +2380,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         return `<option value="${n}">${label}</option>`;
       })
       .join('');
-    // AUDIT_COMMENT: what the secret is for; into the audit log, not the secret.
+    // AUDIT_COMMENT_MODE: what the secret is for; into the audit log, not the secret.
     const cm = config.comment;
     const commentBlock =
       cm.mode === 'off'
@@ -2425,7 +2425,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     );
   });
 
-  // ENABLE_DOWNLOADS: the download page and the files of downloads/, only
+  // DOWNLOADS_ENABLE: the download page and the files of downloads/, only
   // the names read at the start (no path from the request reaches the disk).
   if (config.features.downloads) {
     const byName = new Map(downloads.files.map((d) => [d.name, d]));
@@ -2496,7 +2496,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   // The user documentation, served by the app itself without external links (works air-gapped).
   // Sections of switched-off features are hidden by the classes (base.css).
   const docsClasses = [auth ? '' : 'no-auth', mySecretsOn ? '' : 'no-mysecrets', tokens ? '' : 'no-tokens'].filter(Boolean).join(' ');
-  // ENABLE_DOCS=false: both pages answer 404.
+  // DOCS_ENABLE=false: both pages answer 404.
   for (const [path, view, title] of config.features.docs ? [['/docs', 'docs', 'docs.title'], ['/docs/clients', 'docs-clients', 'docs.clients.title']] : []) {
     app.get(path, (req, res) => {
       const t = theme.strings[lang(res)];
@@ -2532,7 +2532,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           // Locked: nothing about the secret (passphrase, views) for others.
           passphrase: m.passphrase && !locked ? '1' : '0',
           // What the browser needs to derive the passphrase verifier, so the
-          // reveal works without GET /v1/secrets/{id} (ENABLE_SECRET_META_API).
+          // reveal works without GET /v1/secrets/{id} (API_SECRET_META_ENABLE).
           salt: m.passphrase && !locked ? m.salt : '',
           iterations: m.passphrase && !locked ? String(m.iterations) : '',
           viewsLeft: locked ? '' : m.viewsLeft,
@@ -2546,7 +2546,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     );
   });
 
-  // API_TOKENS: the user's own tokens ("API tokens" in the user menu).
+  // API_TOKEN_ENABLE: the user's own tokens ("API tokens" in the user menu).
   app.get('/settings/tokens', async (req, res, next) => {
     if (!tokens) return next();
     const t = theme.strings[lang(res)];
@@ -2595,7 +2595,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     );
   });
 
-  // MY_SECRETS: the user's own secrets and those for their groups ("My secrets" in the user menu).
+  // MY_SECRETS_ENABLE: the user's own secrets and those for their groups ("My secrets" in the user menu).
   app.get('/secrets', (req, res, next) => {
     if (!mySecretsOn) return next();
     const t = theme.strings[lang(res)];
@@ -2604,7 +2604,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   // Admins: the audit log (filter, export, chain check) and all API tokens.
-  // SECRET_DETAILS: the status page of any secret from the admins' Secrets tab.
+  // MY_SECRETS_DETAILS_ENABLE: the status page of any secret from the admins' Secrets tab.
   app.get('/admin/secrets/:ref', async (req, res, next) => {
     if (!adminDetailsOn || !auth) return next();
     const ref = String(req.params.ref);
@@ -2661,7 +2661,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     );
   });
 
-  // SECRET_DETAILS: the status page of an own secret, by its ref from "My secrets".
+  // MY_SECRETS_DETAILS_ENABLE: the status page of an own secret, by its ref from "My secrets".
   app.get('/secrets/:ref', (req, res, next) => {
     if (!myDetailsOn) return next();
     const ref = String(req.params.ref);

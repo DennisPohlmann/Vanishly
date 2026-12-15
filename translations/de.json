@@ -315,7 +315,7 @@
   "admin.tab.services": "Technische Benutzer",
   "admin.tab.policies": "Token-Berechtigungen",
   "admin.tab.users": "Benutzer",
-  "admin.warn.audit_not_in_redis": "Das Audit-Log wird nicht in Redis geschrieben (AUDIT_LOG_REDIS=false): die Übersicht der Geheimnisse fehlt, und Ereignisse anderer Instanzen werden nicht gezeigt.",
+  "admin.warn.audit_not_in_redis": "Das Audit-Log wird nicht in Redis geschrieben (AUDIT_LOG_REDIS_ENABLE=false): die Übersicht der Geheimnisse fehlt, und Ereignisse anderer Instanzen werden nicht gezeigt.",
   "admin.warn.no_persistence": "Redis behält nichts über einen Neustart (keine Append-only-Datei, keine Snapshots): Audit-Log in Redis, API-Tokens, technische Benutzer und Token-Berechtigungen gehen beim Neustart von Redis verloren. Persistenz einschalten (docs/INSTALLATION.md).",
   "admin.warn.persistence_unknown": "Ob Redis seine Daten über einen Neustart behält, ließ sich nicht prüfen (CONFIG nicht erlaubt); die Append-only-Datei ist aus. Stellen Sie sicher, dass Ihr Redis Persistenz hat.",
   "admin.tokensIntro": "Alle API-Tokens aller Benutzer und technischen Benutzer. Widerrufen wirkt sofort und wird protokolliert.",

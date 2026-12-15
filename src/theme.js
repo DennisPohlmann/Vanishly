@@ -1,7 +1,7 @@
 // Vanishly - design templates, page rendering and translations.
 //
 // Translations are one JSON file per language (key -> text): the built-in
-// translations/ folder (en, de, fr, es, it, nl, pl, pt), then TRANSLATIONS_DIR, whose files replace
+// translations/ folder (en, de, fr, es, it, nl, pl, pt), then LANG_TRANSLATIONS_DIR, whose files replace
 // texts or add languages (fr.json adds French). Missing keys fall back to
 // English.
 //
@@ -10,7 +10,7 @@
 //   theme.css      required: the CSS variables for light and dark mode
 //   assets/        optional: images, fonts, extra CSS, served at /theme/assets/
 //   views/         optional: own HTML for layout, home, secret, receipt, error
-// It is looked up in TEMPLATES_DIR first (mounted, survives updates), then in
+// It is looked up in TEMPLATE_DIR first (mounted, survives updates), then in
 // the built-in templates/ folder. Views it does not bring come from views/.
 
 import { createHash } from 'node:crypto';
@@ -132,8 +132,8 @@ function safeUrl(url) {
 }
 
 /**
- * Loads a template with its views and the translations. LANGUAGES (empty:
- * all found) and DEFAULT_LANG (empty: en, or the first served) are checked
+ * Loads a template with its views and the translations. LANG_AVAILABLE (empty:
+ * all found) and LANG_DEFAULT (empty: en, or the first served) are checked
  * against the translations; with one language the language link is off.
  * @param {{ template: string, templatesDir: string, translationsDir?: string, languages?: string[] | null,
  *   defaultLang?: string, defaultMode?: string, siteName?: string, confirmText?: Record<string, string>, apiDocs?: boolean, docsUrl?: string, features?: Record<string, boolean> }} config
@@ -161,14 +161,14 @@ export function loadTheme(config, version) {
   const all = loadTranslations(config.translationsDir);
   const languages = config.languages?.length ? config.languages : Object.keys(all);
   for (const l of languages) {
-    if (!all[l]) throw new Error(`LANGUAGES: no translation for "${l}" (translations/ or TRANSLATIONS_DIR)`);
+    if (!all[l]) throw new Error(`LANG_AVAILABLE: no translation for "${l}" (translations/ or LANG_TRANSLATIONS_DIR)`);
   }
   // CONFIRM_TEXT_<CODE> needs a translation of that language (catches typos like CONFIRM_TEXT_GE).
   for (const l of Object.keys(config.confirmText || {})) {
-    if (l !== 'any' && !all[l]) throw new Error(`CONFIRM_TEXT_${l.toUpperCase()}: no translation for "${l}" (translations/ or TRANSLATIONS_DIR)`);
+    if (l !== 'any' && !all[l]) throw new Error(`CONFIRM_TEXT_${l.toUpperCase()}: no translation for "${l}" (translations/ or LANG_TRANSLATIONS_DIR)`);
   }
   const defaultLang = config.defaultLang || (languages.includes('en') ? 'en' : languages[0]);
-  if (!languages.includes(defaultLang)) throw new Error(`DEFAULT_LANG=${defaultLang} is not one of LANGUAGES (${languages.join(',')})`);
+  if (!languages.includes(defaultLang)) throw new Error(`LANG_DEFAULT=${defaultLang} is not one of LANG_AVAILABLE (${languages.join(',')})`);
   // The template's own texts (template.json "strings") on top.
   /** @type {Record<string, Record<string, string>>} */
   const strings = {};
@@ -192,7 +192,7 @@ export function loadTheme(config, version) {
       .filter(Boolean)
       .join('');
 
-  // Body classes for switched-off features (ENABLE_*=false); base.css hides them.
+  // Body classes for switched-off features (*_ENABLE=false); base.css hides them.
   const f = config.features || {};
   const langSwitch = f.langSwitch !== false && languages.length > 1;
   const featureClasses = [
@@ -208,7 +208,7 @@ export function loadTheme(config, version) {
     [f.themeToggle, 'no-theme-toggle'],
     [f.apiLink, 'no-api-link'],
     [f.githubLink, 'no-github-link'],
-    // DOCS_URL keeps the "Docs" links even with ENABLE_DOCS=false.
+    // DOCS_URL keeps the "Docs" links even with DOCS_ENABLE=false.
     [f.docs !== false || !!config.docsUrl, 'no-docs'],
   ]
     .filter(([enabled]) => enabled === false)
@@ -216,7 +216,7 @@ export function loadTheme(config, version) {
     .join(' ');
   const apiHref = config.apiDocs === false ? '/api/openapi.json' : '/api';
 
-  // DEFAULT_MODE, otherwise the template's defaultMode, otherwise the system.
+  // THEME_DEFAULT_MODE, otherwise the template's defaultMode, otherwise the system.
   const mode = [config.defaultMode, meta.defaultMode].find((m) => ['light', 'dark', 'auto'].includes(m)) || 'auto';
 
   /** @param {string} l */

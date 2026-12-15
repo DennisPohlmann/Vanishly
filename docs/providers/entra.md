@@ -33,13 +33,13 @@ outside the tenant away, the built-in sign-in decides per secret.
 | `ENTRA_CLIENT_CERTIFICATE_FILE` | | Instead of the client secret: PEM file with the certificate uploaded to the app registration ([below](#certificate-instead-of-a-client-secret)) |
 | `ENTRA_CLIENT_KEY_FILE` | | The unencrypted RSA private key of that certificate (PEM; may be the same file) |
 | `ENTRA_AUTHORITY` | `https://login.microsoftonline.com` | Only for national clouds, e.g. `https://login.microsoftonline.us` |
-| `ENTRA_GRAPH` | `false` | `true`: use Microsoft Graph for the group and people search and for users in more than 200 groups (see below) |
+| `ENTRA_GRAPH_ENABLE` | `false` | `true`: use Microsoft Graph for the group and people search and for users in more than 200 groups (see below) |
 | `ENTRA_GRAPH_URL` | `https://graph.microsoft.com` | Only for national clouds |
 | `ENTRA_SHOW_ADDRESS` | `upn` | The address shown for a person in the header, the people search, the status page and the view log: `upn` (the sign-in name, e.g. `jdoe@example.com`) or `mail` (the mail address, e.g. `john.doe@example.com`; see [Who is who](#who-is-who)) |
 
 Plus `BASE_URL` and `AUTH_SECRET`, and the general sign-in settings in
 [CONFIG.md](../CONFIG.md#sign-in-and-recipients-auth_-entra_-oidc_-directory_-local_-recipient).
-`DIRECTORY_*` does not apply to Entra; it uses `ENTRA_GRAPH`.
+`DIRECTORY_*` does not apply to Entra; it uses `ENTRA_GRAPH_ENABLE`.
 
 ## Certificate instead of a client secret
 
@@ -79,17 +79,17 @@ The UPN often differs from the mail address (`jdoe@example.com` and
 `john.doe@example.com`). The UPN stays the key (API tokens, `ADMIN_USERS`,
 the audit log); `ENTRA_SHOW_ADDRESS=mail` only changes the address shown,
 and the people search then adds a person with their mail address. Vanishly
-takes it from Microsoft Graph (`ENTRA_GRAPH=true` with `User.Read.All`,
+takes it from Microsoft Graph (`ENTRA_GRAPH_ENABLE=true` with `User.Read.All`,
 the user's `mail`, kept 5 minutes), otherwise from the `email` claim when
 `xms_edov` is set; without one it shows the UPN.
 
 UPN and mail address both work as recipient, in the form and on the API,
-whatever `ENTRA_SHOW_ADDRESS` says: with `ENTRA_GRAPH=true` Vanishly adds
+whatever `ENTRA_SHOW_ADDRESS` says: with `ENTRA_GRAPH_ENABLE=true` Vanishly adds
 the user's mail from Graph to the names they match at sign-in, so a secret
 for `john.doe@example.com` opens for the account `jdoe@example.com`
 (without Graph only when the `email` claim is verified).
 
-`RECIPIENTS_DIRECTORY_ONLY=true` (needs `ENTRA_GRAPH=true` and
+`RECIPIENTS_DIRECTORY_ONLY=true` (needs `ENTRA_GRAPH_ENABLE=true` and
 `User.Read.All`) refuses addresses that are no user of the tenant: each
 recipient and responsible person is looked up in Graph (`userPrincipalName`
 or `mail`) when the secret is created, and both the UPN and the mail of the
@@ -99,25 +99,25 @@ user found are stored. Mail aliases (`proxyAddresses`) are not matched.
 
 **Token configuration** → **Add groups claim** → "Security groups" (ID
 token: "Group ID"). The values are the groups' object ids:
-`RECIPIENT_GROUPS=IT Admins=<group object id>,HR=<group object id>`.
+`RECIPIENTS_GROUPS=IT Admins=<group object id>,HR=<group object id>`.
 The form searches these groups by name (no Graph needed); with
-`RECIPIENT_GROUPS=*` and `ENTRA_GRAPH=true` it searches all groups of the
+`RECIPIENTS_GROUPS=*` and `ENTRA_GRAPH_ENABLE=true` it searches all groups of the
 tenant instead. Such a group is kept by its object id; with
-`ENTRA_GRAPH=true` "My secrets" and the administration show it by name and
+`ENTRA_GRAPH_ENABLE=true` "My secrets" and the administration show it by name and
 mail address from Graph instead (looked up once in ten minutes).
 
 Users in more than 200 groups get no `groups` claim. Vanishly then asks
-Microsoft Graph when `ENTRA_GRAPH=true`; otherwise such a user cannot open
+Microsoft Graph when `ENTRA_GRAPH_ENABLE=true`; otherwise such a user cannot open
 secrets for a group.
 
 ## Group and people search (Graph)
 
 **API permissions** → Microsoft Graph → **Application permissions** →
-`GroupMember.Read.All` (group search with `RECIPIENT_GROUPS=*`, users in
+`GroupMember.Read.All` (group search with `RECIPIENTS_GROUPS=*`, users in
 more than 200 groups) and `User.Read.All` (people search) → **Grant admin
-consent**, then `ENTRA_GRAPH=true`.
+consent**, then `ENTRA_GRAPH_ENABLE=true`.
 
-`RECIPIENT_USER_GROUP` is the object id of the group whose members the form
+`RECIPIENTS_USER_GROUP` is the object id of the group whose members the form
 suggests. Entra searches the directory for each query; a person is added
 with their UPN (guests: their e-mail; with `ENTRA_SHOW_ADDRESS=mail` their
 mail address).
@@ -145,9 +145,9 @@ ENTRA_TENANT_ID=00000000-0000-0000-0000-000000000000
 ENTRA_CLIENT_ID=00000000-0000-0000-0000-000000000000
 ENTRA_CLIENT_SECRET_FILE=/run/secrets/entra_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
-# RECIPIENT_GROUPS=IT Admins=<group object id>,HR=<group object id>
-# ENTRA_GRAPH=true
-# RECIPIENT_USER_GROUP=<object id of the group whose members are suggested>
+# RECIPIENTS_GROUPS=IT Admins=<group object id>,HR=<group object id>
+# ENTRA_GRAPH_ENABLE=true
+# RECIPIENTS_USER_GROUP=<object id of the group whose members are suggested>
 ```
 
 ## Troubleshooting
@@ -158,7 +158,7 @@ AUTH_SECRET_FILE=/run/secrets/auth_secret
 | Microsoft shows `AADSTS7000215` (invalid client secret) | The value of the secret, not its id, belongs into `ENTRA_CLIENT_SECRET`; or it expired |
 | Microsoft shows `AADSTS700027` (client assertion failed) | The certificate of `ENTRA_CLIENT_CERTIFICATE_FILE` is not uploaded to this app registration, or it expired |
 | Log `auth: sign-in failed: token from another tenant` | `ENTRA_TENANT_ID` is not the tenant the account belongs to |
-| A group member gets "not shared with your account" | No groups claim (step "Groups"), or the user is in more than 200 groups and `ENTRA_GRAPH` is off |
+| A group member gets "not shared with your account" | No groups claim (step "Groups"), or the user is in more than 200 groups and `ENTRA_GRAPH_ENABLE` is off |
 | Log `auth: people search failed: Graph answered 403` | Admin consent for `User.Read.All` / `GroupMember.Read.All` missing |
 
 General problems: [providers/README.md](README.md#troubleshooting).

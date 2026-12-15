@@ -6,7 +6,7 @@
 //               to = the hashed recipients (src/auth.js), space-separated
 //   r:<rid>     hash  sid created expires maxViews viewsLeft state pass burned [rc] [cm]
 //               the creator's receipt; kept RECEIPT_KEEP seconds longer;
-//               rc = number of recipients (people and groups chosen); cm = the comment (AUDIT_COMMENT)
+//               rc = number of recipients (people and groups chosen); cm = the comment (AUDIT_COMMENT_MODE)
 //   r:<rid>:v   list  times of the views (no IPs, no user agents); with
 //               RECEIPT_SHOW_VIEWER "time<TAB>name<TAB>address" of the signed-in viewer
 //   rl:<bucket>:<ip-hmac>  counter for the rate limits
@@ -87,7 +87,7 @@ export class Store {
     this.receiptKeep = config.receiptKeep;
     this.attempts = config.passphraseAttempts;
     this.rateLimitKey = config.rateLimitKey || PROCESS_RATE_LIMIT_KEY;
-    // ENABLE_RECEIPTS=false: no receipt is stored. ENABLE_VIEW_LOG=false: no view times.
+    // RECEIPT_ENABLE=false: no receipt is stored. RECEIPT_VIEW_LOG_ENABLE=false: no view times.
     this.receipts = config.features?.receipts !== false;
     this.viewLog = this.receipts && config.features?.viewLog !== false;
   }
@@ -162,9 +162,9 @@ export class Store {
    * @param {number} views
    * @param {string[]} [to] hashed recipients; empty = anyone with the link
    * @param {{ creator?: string, responsible?: string[], who?: any, recipients?: number, comment?: string }} [status] for the status page
-   *   (STATUS_ACCESS=signed-in): the creator's hash, the hashed responsible people and groups, and
+   *   (RECEIPT_ACCESS=signed-in): the creator's hash, the hashed responsible people and groups, and
    *   names to show (creator, responsible), kept only with the receipt; the number of people and
-   *   groups chosen (default: to.length); the comment (AUDIT_COMMENT)
+   *   groups chosen (default: to.length); the comment (AUDIT_COMMENT_MODE)
    */
   async create(payload, ttl, views, to = [], status = {}) {
     const id = newId();
@@ -260,7 +260,7 @@ export class Store {
    * @param {string} id
    * @param {string} [verifier]
    * @param {string} [viewer] name (and address) for the view log (RECEIPT_SHOW_VIEWER)
-   * @param {string} [opener] hash of the signed-in viewer: may see the status (STATUS_ACCESS=signed-in)
+   * @param {string} [opener] hash of the signed-in viewer: may see the status (RECEIPT_ACCESS=signed-in)
    * @returns {Promise<{ status: 'ok', payload: Omit<Payload, 'verifier'>, viewsLeft: number }
    *   | { status: 'notfound' } | { status: 'badpass', attemptsLeft: number } | { status: 'burned' }>}
    */
@@ -324,7 +324,7 @@ export class Store {
   }
 
   /**
-   * The receipt id for which match(rid) is true, else null (SECRET_DETAILS:
+   * The receipt id for which match(rid) is true, else null (MY_SECRETS_DETAILS_ENABLE:
    * "My secrets" knows receipts only by audit refs). Receipts outlive their
    * secret (RECEIPT_KEEP), so opened and expired ones are found too.
    * shortcut: a SCAN over all receipts like findSecret(); an index ref -> id if it ever gets slow.

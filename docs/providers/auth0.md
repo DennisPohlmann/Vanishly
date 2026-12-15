@@ -27,7 +27,7 @@ exports.onExecutePostLogin = async (event, api) => {
 ```
 
 Then `OIDC_GROUPS_CLAIM=https://ots.example.com/groups` and
-`RECIPIENT_GROUPS=Finance=finance,IT=it` (the role names). There is no
+`RECIPIENTS_GROUPS=Finance=finance,IT=it` (the role names). There is no
 group search with Auth0.
 
 ## Directory (search)
@@ -37,7 +37,7 @@ Management API** with the scopes `read:users` and `read:roles`. Set it as
 `DIRECTORY_CLIENT_ID` / `DIRECTORY_CLIENT_SECRET` (or authorize the
 sign-in application itself and leave them out).
 
-`RECIPIENT_USER_GROUP` is the id of a **role** (`rol_...`): the form
+`RECIPIENTS_USER_GROUP` is the id of a **role** (`rol_...`): the form
 suggests its users, at most 1000.
 
 With a custom domain the Management API still lives on the tenant domain:
@@ -60,11 +60,11 @@ OIDC_CLIENT_ID=change-me
 OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
 OIDC_GROUPS_CLAIM=https://ots.example.com/groups
-RECIPIENT_GROUPS=Finance=finance,IT=it
-DIRECTORY_API=true
+RECIPIENTS_GROUPS=Finance=finance,IT=it
+DIRECTORY_ENABLE=true
 DIRECTORY_CLIENT_ID=change-me
 DIRECTORY_CLIENT_SECRET_FILE=/run/secrets/auth0_m2m_secret
-RECIPIENT_USER_GROUP=rol_abcdefghijklmnop
+RECIPIENTS_USER_GROUP=rol_abcdefghijklmnop
 ```
 
 ## Troubleshooting

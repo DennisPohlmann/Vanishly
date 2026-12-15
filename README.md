@@ -14,14 +14,14 @@ Vanishly runs as a small Node.js container next to Redis.
 
 - **End-to-end encrypted:** AES-256-GCM in the browser (Web Crypto), random
   256-bit key per secret, only in the link fragment.
-- **Burn after reading**, or a set number of views (1 to `MAX_VIEWS`), and
-  an expiry from 5 minutes to `MAX_TTL`.
+- **Burn after reading**, or a set number of views (1 to `VIEWS_MAX`), and
+  an expiry from 5 minutes to `TTL_MAX`.
 - **Optional passphrase:** checked by the server before the secret is handed
   out; a wrong one does not use a view, too many destroy the secret.
 - **Status page for the sender:** state, a history of who opened it and
   when (no IPs), copy the share link again, burn the secret early. With
   sign-in it can be limited to the creator, the responsible people and those
-  who opened it (`STATUS_ACCESS`); only creator and responsible may burn.
+  who opened it (`RECEIPT_ACCESS`); only creator and responsible may burn.
 - **Only for chosen people (optional):** with sign-in via Microsoft Entra
   ID, Keycloak, Okta, Auth0, Google Workspace, PingOne, JumpCloud, Cognito or
   any OpenID Connect provider (`AUTH_PROVIDER`), or with Vanishly's own
@@ -29,7 +29,7 @@ Vanishly runs as a small Node.js container next to Redis.
   people or groups who may open a secret (with a directory also by
   searching names in a group). The server hands it out only to
   them after they signed in; others use no view. A secret can also name
-  responsible people or groups who look after it (`RESPONSIBLE`). Off by
+  responsible people or groups who look after it (`RESPONSIBLE_MODE`). Off by
   default; a Keycloak example with demo users and a test login server for
   trying it are included ([docker-compose/](https://github.com/DennisPohlmann/Vanishly/tree/main/docker-compose)).
 - **IP access lists (optional):** which networks may create, read or use
@@ -53,22 +53,22 @@ Vanishly runs as a small Node.js container next to Redis.
 - **OpenAPI 3.1 API** (`/api/openapi.json`, API reference at `/api`,
   linked in the footer). For `curl` alone, `POST /api/v1/share` and
   `POST /api/v1/open` encrypt and open on the server; they are off by
-  default (`ENABLE_SERVER_CREATE_API`, `ENABLE_SERVER_OPEN_API`). Every endpoint can be
+  default (`API_SERVER_CREATE_ENABLE`, `API_SERVER_OPEN_ENABLE`). Every endpoint can be
   switched off on its own (e.g. create and reveal only); the docs then show
   only what is on.
-- **MCP server for AI clients** (`/mcp`, `ENABLE_MCP`): Claude, VS Code and
+- **MCP server for AI clients** (`/mcp`, `MCP_ENABLE`): Claude, VS Code and
   other MCP clients list the person's secrets and check or burn them through
-  the API; creating and opening only with their own switches `ENABLE_SERVER_CREATE_MCP` / `ENABLE_SERVER_OPEN_MCP`.
-  With sign-in and `API_TOKENS=true` the client signs in through the browser
-  and gets a personal API token (`MCP_OAUTH`); there is no tool to open a
+  the API; creating and opening only with their own switches `MCP_SERVER_CREATE_ENABLE` / `MCP_SERVER_OPEN_ENABLE`.
+  With sign-in and `API_TOKEN_ENABLE=true` the client signs in through the browser
+  and gets a personal API token (`MCP_OAUTH_ENABLE`); there is no tool to open a
   secret.
-- **Audit log (optional, `AUDIT_LOG`):** who created, opened, burned what,
+- **Audit log (optional, `AUDIT_LOG_ENABLE`):** who created, opened, burned what,
   when, for whom, with comment and run id; one JSON event per line in
   Elastic Common Schema, OpenTelemetry or a plain format, to a file, stdout,
   Redis, syslog, OTLP or a webhook. Tamper-evident (hash chain, optional
   HMAC signatures, `npm run audit:verify`), fail-closed by default, never
   with the secret itself. Admins filter and export it on `/admin`.
-- **Personal API tokens (optional, `API_TOKENS`):** each user makes their
+- **Personal API tokens (optional, `API_TOKEN_ENABLE`):** each user makes their
   own tokens (lifetime, allowed IP networks, scopes) on "API tokens"; only
   activated users or groups may, and `API_TOKEN_REQUIRED=true` makes them
   the only way into the API.
@@ -77,12 +77,12 @@ Vanishly runs as a small Node.js container next to Redis.
   built in, each with light and dark mode and made for phones: `default`
   (blue) and `aurora` (bright white with soft violet/teal accents, round),
   plus `example-brand` as a starting point for your own. `TEMPLATE` picks
-  the design, `DEFAULT_MODE` whether it starts light, dark or like the
+  the design, `THEME_DEFAULT_MODE` whether it starts light, dark or like the
   visitor's system.
 - **Switch off what you do not need:** passphrase, views, receipts, burn,
   view log, generator, language and light/dark buttons, each API endpoint,
-  its docs and its footer link, the GitHub link (`ENABLE_*`); languages
-  (`LANGUAGES=en`).
+  its docs and its footer link, the GitHub link (`*_ENABLE`); languages
+  (`LANG_AVAILABLE=en`).
 - **Configured with environment variables only:** all of them with their
   defaults in `docker-compose/standalone/.env.example` and `.env.example`; a wrong value or a
   misspelt name stops the start with a clear message.
@@ -138,7 +138,7 @@ How a secret is protected, step by step and with its limits:
 
 ![Recipients and people search](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-6-recipients.png)
 
-**Personal API tokens (`API_TOKENS=true`)**
+**Personal API tokens (`API_TOKEN_ENABLE=true`)**
 
 ![API tokens](https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docs/screenshots/desktop-light-7-api-tokens.png)
 
@@ -194,7 +194,7 @@ from the repository but its `.env`. To build from a checkout instead, in
 
 Then open `http://127.0.0.1:3000`. Every setting is listed with its default
 in `.env`, which `docker-compose.yml` loads; change it there, e.g.
-`TEMPLATE=aurora`, `REQUIRE_PASSPHRASE=true`, `ENABLE_RECEIPTS=false`.
+`TEMPLATE=aurora`, `PASSPHRASE_REQUIRED=true`, `RECEIPT_ENABLE=false`.
 The full list: [docs/CONFIG.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CONFIG.md). Every step, the reverse proxy and the
 tar.gz with systemd: [docs/INSTALLATION.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/INSTALLATION.md).
 

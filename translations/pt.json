@@ -315,7 +315,7 @@
   "admin.tab.services": "Utilizadores técnicos",
   "admin.tab.policies": "Permissões dos tokens",
   "admin.tab.users": "Utilizadores",
-  "admin.warn.audit_not_in_redis": "O registo de auditoria não é escrito no Redis (AUDIT_LOG_REDIS=false): falta a vista geral dos segredos e os eventos das outras réplicas não são mostrados.",
+  "admin.warn.audit_not_in_redis": "O registo de auditoria não é escrito no Redis (AUDIT_LOG_REDIS_ENABLE=false): falta a vista geral dos segredos e os eventos das outras réplicas não são mostrados.",
   "admin.warn.no_persistence": "O Redis não guarda nada após um reinício (sem ficheiro append-only, sem snapshots): o registo de auditoria no Redis, os tokens de API, os utilizadores técnicos e as permissões dos tokens perdem-se quando o Redis reinicia. Ative a persistência (docs/INSTALLATION.md).",
   "admin.warn.persistence_unknown": "Não foi possível verificar se o Redis guarda os dados após um reinício (CONFIG não permitido); o ficheiro append-only está desativado. Certifique-se de que o seu Redis tem persistência para o registo de auditoria e os tokens.",
   "admin.tokensIntro": "Todos os tokens de API de todos os utilizadores e utilizadores técnicos. A revogação é imediata e fica registada.",

@@ -151,7 +151,7 @@ tests:
       existingSecret: more-settings
       existingConfigMap: more-config
       extraEnv:
-        - name: ACCESS_LOG
+        - name: ACCESS_LOG_ENABLE
           value: "false"
     asserts:
       - equal:
@@ -170,10 +170,10 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: ACCESS_LOG
+            name: ACCESS_LOG_ENABLE
             value: "false"
 
-  - it: copies template files into an emptyDir and mounts it at TEMPLATES_DIR
+  - it: copies template files into an emptyDir and mounts it at TEMPLATE_DIR
     set:
       templates:
         files:
@@ -197,10 +197,10 @@ tests:
       - exists:
           path: spec.template.metadata.annotations["checksum/templates"]
 
-  - it: mounts a template volume directly at a changed TEMPLATES_DIR
+  - it: mounts a template volume directly at a changed TEMPLATE_DIR
     set:
       config:
-        TEMPLATES_DIR: /srv/templates
+        TEMPLATE_DIR: /srv/templates
       templates:
         volume:
           persistentVolumeClaim:

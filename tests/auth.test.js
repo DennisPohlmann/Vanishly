@@ -62,7 +62,7 @@ async function startApp(env = {}) {
     REDIS_PREFIX: `authtest${process.pid}-${n++}:`,
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    ACCESS_LOG: 'false',
+    ACCESS_LOG_ENABLE: 'false',
     PASSPHRASE_ATTEMPTS: '2',
     BASE_URL: base,
     AUTH_PROVIDER: 'entra',
@@ -135,7 +135,7 @@ async function create(call, cookie, extra = {}, secret = 'for the chosen ones', 
 }
 
 test('sign-in off: recipients are refused, nothing else changes', opts, async () => {
-  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `authoff${process.pid}:`, ACCESS_LOG: 'false' });
+  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `authoff${process.pid}:`, ACCESS_LOG_ENABLE: 'false' });
   assert.equal(config.auth, null);
   const store = await Store.connect(redisUrl, config);
   const server = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' }).listen(0, '127.0.0.1');
@@ -219,7 +219,7 @@ test('login: state, nonce and PKCE; creators must sign in', opts, async () => {
 });
 
 test('only a signed-in recipient gets the ciphertext; others use no view', opts, async () => {
-  const { call, login } = await startApp({ RECEIPT_SHOW_VIEWER: 'true', STATUS_ACCESS: 'link' });
+  const { call, login } = await startApp({ RECEIPT_SHOW_VIEWER: 'true', RECEIPT_ACCESS: 'link' });
   const alice = (await login(ALICE)).cookie;
   const bob = (await login(BOB)).cookie;
   const c = await create(call, alice, { recipients: ['bob@example.COM'], views: 2 });
@@ -264,7 +264,7 @@ test('only a signed-in recipient gets the ciphertext; others use no view', opts,
   assert.equal(await decryptSecret(ok.data, c.key), 'for the chosen ones');
   const receipt = await call(`/api/v1/receipts/${c.data.receiptId}`);
   assert.equal(receipt.data.recipients, 1);
-  assert.deepEqual(receipt.data.viewedBy, [null]); // STATUS_ACCESS=link: the link shows no names
+  assert.deepEqual(receipt.data.viewedBy, [null]); // RECEIPT_ACCESS=link: the link shows no names
 
   // A cross-site request does not carry the session (CSRF).
   const csrf = await call(`/api/v1/secrets/${id}/reveal`, { cookie: bob, body: {}, headers: { 'Sec-Fetch-Site': 'cross-site' } });
@@ -274,7 +274,7 @@ test('only a signed-in recipient gets the ciphertext; others use no view', opts,
 });
 
 /**
- * Reveals like the page does with ENABLE_SECRET_META_API=false: salt and
+ * Reveals like the page does with API_SECRET_META_ENABLE=false: salt and
  * iterations from the /s/:id page data, then POST reveal.
  * @param {any} call @param {string} id @param {string} key @param {string} pass @param {string} [cookie]
  */
@@ -292,8 +292,8 @@ async function revealLikePage(call, id, key, pass, cookie) {
   return { html, salt, status: r.status, data: r.data, text: r.status === 200 ? await decryptSecret(r.data, key, pk) : null };
 }
 
-test('ENABLE_SECRET_META_API=false: restricted secrets reveal from the page data, only for recipients', opts, async () => {
-  const { call, login } = await startApp({ ENABLE_SECRET_META_API: 'false' });
+test('API_SECRET_META_ENABLE=false: restricted secrets reveal from the page data, only for recipients', opts, async () => {
+  const { call, login } = await startApp({ API_SECRET_META_ENABLE: 'false' });
   const alice = (await login(ALICE)).cookie;
   const bob = (await login(BOB)).cookie;
   const c = await create(call, alice, { recipients: ['bob@example.com'] }, 'for bob', 'Pass phrase 1');
@@ -310,8 +310,8 @@ test('ENABLE_SECRET_META_API=false: restricted secrets reveal from the page data
   assert.equal(r.text, 'for bob');
 });
 
-test('REQUIRE_PASSPHRASE=unless-recipients: a passphrase only for secrets without recipients', opts, async () => {
-  const { call, login, base } = await startApp({ REQUIRE_PASSPHRASE: 'unless-recipients' });
+test('PASSPHRASE_REQUIRED=unless-recipients: a passphrase only for secrets without recipients', opts, async () => {
+  const { call, login, base } = await startApp({ PASSPHRASE_REQUIRED: 'unless-recipients' });
   const alice = (await login(ALICE)).cookie;
   const none = await create(call, alice);
   assert.equal(none.status, 400);
@@ -350,7 +350,7 @@ test('a non-recipient cannot burn a restricted secret with wrong passphrases', o
 });
 
 test('recipient rules: required, maximum, domains, address format', opts, async () => {
-  const { call, login } = await startApp({ RECIPIENTS: 'required', RECIPIENTS_MAX: '2', RECIPIENT_DOMAINS: 'example.com' });
+  const { call, login } = await startApp({ RECIPIENTS_MODE: 'required', RECIPIENTS_MAX: '2', RECIPIENTS_DOMAINS: 'example.com' });
   const alice = (await login(ALICE)).cookie;
   assert.equal((await create(call, alice)).data.error, 'recipients_required');
   assert.equal((await create(call, alice, { recipients: ['a@example.com', 'b@example.com', 'c@example.com'] })).data.error, 'too_many_recipients');
@@ -368,7 +368,7 @@ test('recipient rules: required, maximum, domains, address format', opts, async 
 });
 
 test('groups from a fixed list (groups claim)', opts, async () => {
-  const { call, login } = await startApp({ RECIPIENT_GROUPS: `IT Admins=${IT},HR=${HR}` });
+  const { call, login } = await startApp({ RECIPIENTS_GROUPS: `IT Admins=${IT},HR=${HR}` });
   const alice = (await login(ALICE)).cookie;
   const carol = (await login({ ...CAROL, groups: [IT.toUpperCase(), 'f0000000-0000-0000-0000-000000000000'] })).cookie;
   const bob = (await login({ ...BOB, groups: [HR] })).cookie;
@@ -389,8 +389,8 @@ test('groups from a fixed list (groups claim)', opts, async () => {
   assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: carol, body: {} })).status, 200);
 });
 
-test('RECIPIENT_GROUPS=*: group search and overage via Graph', opts, async () => {
-  const { call, login } = await startApp({ RECIPIENT_GROUPS: '*', ENTRA_GRAPH: 'true', AUDIT_LOG: 'true', AUDIT_LOG_REDIS: 'true', AUDIT_LOG_STDOUT: 'false' });
+test('RECIPIENTS_GROUPS=*: group search and overage via Graph', opts, async () => {
+  const { call, login } = await startApp({ RECIPIENTS_GROUPS: '*', ENTRA_GRAPH_ENABLE: 'true', AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_REDIS_ENABLE: 'true', AUDIT_LOG_STDOUT_ENABLE: 'false' });
   mock.groups = [
     { id: IT, displayName: 'IT Admins', mail: 'it-admins@example.com' },
     { id: HR, displayName: 'HR' },
@@ -417,7 +417,7 @@ test('ENTRA_CLIENT_CERTIFICATE_FILE: sign-in and Graph with a client assertion i
   const c = makeCertificate();
   mock.clientCert = c.pem;
   try {
-    const { call, login } = await startApp({ ENTRA_CLIENT_SECRET: '', ENTRA_CLIENT_CERTIFICATE_FILE: c.cert, ENTRA_CLIENT_KEY_FILE: c.key, RECIPIENT_GROUPS: '*', ENTRA_GRAPH: 'true' });
+    const { call, login } = await startApp({ ENTRA_CLIENT_SECRET: '', ENTRA_CLIENT_CERTIFICATE_FILE: c.cert, ENTRA_CLIENT_KEY_FILE: c.key, RECIPIENTS_GROUPS: '*', ENTRA_GRAPH_ENABLE: 'true' });
     mock.groups = [{ id: IT, displayName: 'IT Admins' }];
     const alice = (await login(ALICE)).cookie;
     assert.ok(alice);
@@ -432,9 +432,9 @@ test('ENTRA_CLIENT_CERTIFICATE_FILE: sign-in and Graph with a client assertion i
   }
 });
 
-test('RECIPIENT_USER_GROUP: people search from one group, picked person can open', opts, async () => {
-  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', RECIPIENT_USER_GROUP: IT }), /RECIPIENT_USER_GROUP|required/);
-  const { call, login } = await startApp({ RECIPIENT_USER_GROUP: IT.toUpperCase(), ENTRA_GRAPH: 'true' });
+test('RECIPIENTS_USER_GROUP: people search from one group, picked person can open', opts, async () => {
+  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', RECIPIENTS_USER_GROUP: IT }), /RECIPIENTS_USER_GROUP|required/);
+  const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT.toUpperCase(), ENTRA_GRAPH_ENABLE: 'true' });
   mock.members[IT] = [
     { displayName: 'Bob Example', mail: 'bob.example@example.com', userPrincipalName: 'Bob@Example.com' },
     { displayName: 'Bobby Guest', mail: 'bobby@partner.example', userPrincipalName: 'bobby_partner.example#EXT#@example.onmicrosoft.com' },
@@ -456,7 +456,7 @@ test('RECIPIENT_USER_GROUP: people search from one group, picked person can open
   assert.match(home, /id="people-results" role="listbox"/);
   assert.match(home, /id="recipient-add"/);
   // RECIPIENTS_DIRECTORY_ONLY: people are picked like groups, no "Add" button.
-  const only = await startApp({ RECIPIENT_USER_GROUP: IT, ENTRA_GRAPH: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true' });
+  const only = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true' });
   const onlyHome = String((await only.call('/', { cookie: (await only.login(ALICE)).cookie })).data);
   assert.match(onlyHome, /id="people-results" role="listbox"/);
   assert.doesNotMatch(onlyHome, /id="recipient-add"/);
@@ -466,7 +466,7 @@ test('RECIPIENT_USER_GROUP: people search from one group, picked person can open
   const bob = (await login(BOB)).cookie;
   assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).status, 200);
   // The status page shows each person with the full name from the search, an unknown address as it is.
-  const named = await startApp({ RECIPIENT_USER_GROUP: IT, ENTRA_GRAPH: 'true', RESPONSIBLE: 'optional' });
+  const named = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', RESPONSIBLE_MODE: 'optional' });
   const an = (await named.login(ALICE)).cookie;
   const cn = await create(named.call, an, { recipients: ['bob@example.com', 'dave@example.com'], responsible: ['Carol@example.com'] });
   const rn = (await named.call(`/api/v1/receipts/${cn.data.receiptId}`, { cookie: an })).data;
@@ -477,7 +477,7 @@ test('RECIPIENT_USER_GROUP: people search from one group, picked person can open
   assert.deepEqual((await named.call(`/api/v1/receipts/${cx.data.receiptId}`, { cookie: an })).data.recipientNames, { users: ['dave@example.com'], groups: [] });
   // Graph down: a clear error, no crash.
   mock.members = {};
-  const graphFetch = await startApp({ RECIPIENT_USER_GROUP: IT, ENTRA_GRAPH: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });
+  const graphFetch = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });
   const a2 = (await graphFetch.login(ALICE)).cookie;
   assert.equal((await graphFetch.call('/api/v1/people?q=bo', { cookie: a2 })).data.error, 'directory_unavailable');
   // Off by default: no endpoint, plain e-mail field.
@@ -489,7 +489,7 @@ test('RECIPIENT_USER_GROUP: people search from one group, picked person can open
 
 test('ENTRA_SHOW_ADDRESS=mail: the mail address is shown, searched and matches as recipient', opts, async () => {
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost', ENTRA_SHOW_ADDRESS: 'email' }), /ENTRA_SHOW_ADDRESS/);
-  const { call, login } = await startApp({ RECIPIENT_USER_GROUP: IT, ENTRA_GRAPH: 'true', ENTRA_SHOW_ADDRESS: 'mail', AUDIT_LOG: 'false' });
+  const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', ENTRA_SHOW_ADDRESS: 'mail', AUDIT_LOG_ENABLE: 'false' });
   mock.members[IT] = [{ displayName: 'Bob Example', mail: 'bob.example@example.com', userPrincipalName: 'Bob@Example.com' }];
   mock.mail[BOB.oid] = 'Bob.Example@example.com';
   const alice = (await login(ALICE)).cookie;
@@ -514,18 +514,18 @@ test('ENTRA_SHOW_ADDRESS=mail: the mail address is shown, searched and matches a
 });
 
 test('UPN and mail both work as recipient; RECIPIENTS_DIRECTORY_ONLY refuses unknown addresses', opts, async () => {
-  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost', RECIPIENTS_DIRECTORY_ONLY: 'true' }), /ENTRA_GRAPH=true/);
+  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost', RECIPIENTS_DIRECTORY_ONLY: 'true' }), /ENTRA_GRAPH_ENABLE=true/);
   mock.mail[BOB.oid] = 'bob.example@example.com';
   mock.users = [{ userPrincipalName: 'Bob@Example.com', mail: 'Bob.Example@example.com' }, { userPrincipalName: 'alice@example.com', mail: null }];
   // Without the check: Graph's mail of the signed-in user matches too (ENTRA_SHOW_ADDRESS=upn).
-  const plain = await startApp({ ENTRA_GRAPH: 'true' });
+  const plain = await startApp({ ENTRA_GRAPH_ENABLE: 'true' });
   const pa = (await plain.login(ALICE)).cookie;
   const pByMail = await create(plain.call, pa, { recipients: ['bob.example@example.com'] });
   const pBob = (await plain.login(BOB)).cookie;
   assert.equal((await plain.call('/api/v1/me', { cookie: pBob })).data.mail, undefined);
   assert.equal((await plain.call(`/api/v1/secrets/${pByMail.data.id}/reveal`, { cookie: pBob, body: {} })).status, 200);
   // With the check: unknown addresses are refused, UPN and mail both accepted and both match.
-  const { call, login } = await startApp({ ENTRA_GRAPH: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true', AUDIT_LOG: 'false' });
+  const { call, login } = await startApp({ ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true', AUDIT_LOG_ENABLE: 'false' });
   const alice = (await login(ALICE)).cookie;
   const unknown = await create(call, alice, { recipients: ['bob@example.com', 'nobody@example.com'] });
   assert.equal(unknown.status, 400);
@@ -542,7 +542,7 @@ test('UPN and mail both work as recipient; RECIPIENTS_DIRECTORY_ONLY refuses unk
   const bob = (await login(BOB)).cookie;
   for (const c of [byUpn, byMail]) assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).status, 200);
   // Graph down: a clear error, nothing created.
-  const down = await startApp({ ENTRA_GRAPH: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });
+  const down = await startApp({ ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });
   const da = (await down.login(ALICE)).cookie;
   assert.equal((await create(down.call, da, { recipients: ['bob@example.com'] })).data.error, 'directory_unavailable');
   mock.users = [];
@@ -646,7 +646,7 @@ test('sign-out at the provider; "another account" asks the provider again', opts
   }
 });
 
-test('"New secret" hidden while signed out; AUTH_AUTO_LOGIN signs in silently or quietly returns', opts, async () => {
+test('"New secret" hidden while signed out; AUTH_AUTO_LOGIN_ENABLE signs in silently or quietly returns', opts, async () => {
   const plain = await startApp();
   assert.match((await plain.call('/', {})).data, /<body[^>]*class="[^"]*no-new-link/);
   assert.doesNotMatch((await plain.call('/', {})).data, /class="nav-new"/);
@@ -655,7 +655,7 @@ test('"New secret" hidden while signed out; AUTH_AUTO_LOGIN signs in silently or
   assert.match((await plain.call('/', { cookie: a })).data, /class="nav-new"/);
   assert.doesNotMatch((await (await startApp({ AUTH_CREATE: 'anyone' })).call('/', {})).data, /no-new-link/);
 
-  const { base, call } = await startApp({ AUTH_AUTO_LOGIN: 'true' });
+  const { base, call } = await startApp({ AUTH_AUTO_LOGIN_ENABLE: 'true' });
   assert.match((await call('/s/AAAAAAAAAAAAAAAAAAAAAA', {})).data, /<body[^>]*class="[^"]*auto-login/);
   const start = await fetch(`${base}/auth/login?silent=1&return=%2Fs%2FAAAAAAAAAAAAAAAAAAAAAA`, { redirect: 'manual' });
   const at = new URL(String(start.headers.get('location')));
@@ -711,7 +711,7 @@ test('generic OIDC provider: issuer with a path, groups claim values', opts, asy
       OIDC_ISSUER: oidc.issuer,
       OIDC_CLIENT_ID: 'vanishly',
       OIDC_CLIENT_SECRET: SECRET,
-      RECIPIENT_GROUPS: 'Ops=ops',
+      RECIPIENTS_GROUPS: 'Ops=ops',
     });
     const alice = (await login({ sub: 'a', email: 'alice@example.org', name: 'Alice' })).cookie;
     const ops = (await login({ sub: 'b', email: 'bert@example.org', groups: ['ops'] })).cookie;
@@ -730,11 +730,11 @@ test('generic OIDC provider: issuer with a path, groups claim values', opts, asy
   }
 });
 
-test('RESPONSIBLE: off, optional and required, checked like recipients', opts, async () => {
+test('RESPONSIBLE_MODE: off, optional and required, checked like recipients', opts, async () => {
   const off = await startApp({});
   const a0 = (await off.login(ALICE)).cookie;
   assert.equal((await create(off.call, a0, { responsible: ['carol@example.com'] })).data.error, 'responsibles_disabled');
-  const req = await startApp({ RESPONSIBLE: 'required', RECIPIENT_GROUPS: `IT Admins=${IT}`, RECIPIENT_DOMAINS: 'example.com' });
+  const req = await startApp({ RESPONSIBLE_MODE: 'required', RECIPIENTS_GROUPS: `IT Admins=${IT}`, RECIPIENTS_DOMAINS: 'example.com' });
   const a = (await req.login(ALICE)).cookie;
   const none = await create(req.call, a, { recipients: ['bob@example.com'] });
   assert.deepEqual([none.status, none.data.error], [400, 'responsibles_required']);
@@ -746,16 +746,16 @@ test('RESPONSIBLE: off, optional and required, checked like recipients', opts, a
   assert.equal((await create(req.call, a, { responsibleGroups: ['f0000000-0000-0000-0000-000000000000'] })).data.error, 'invalid_group');
   assert.equal((await create(req.call, a, { responsible: ['carol@example.com'] })).status, 201);
   assert.equal((await create(req.call, a, { responsibleGroups: [IT] })).status, 201);
-  assert.throws(() => loadConfig({ RESPONSIBLE: 'optional' }), /RESPONSIBLE needs sign-in/);
-  assert.throws(() => loadConfig({ STATUS_ACCESS: 'signed-in' }), /STATUS_ACCESS=signed-in needs sign-in/);
+  assert.throws(() => loadConfig({ RESPONSIBLE_MODE: 'optional' }), /RESPONSIBLE_MODE needs sign-in/);
+  assert.throws(() => loadConfig({ RECEIPT_ACCESS: 'signed-in' }), /RECEIPT_ACCESS=signed-in needs sign-in/);
   assert.equal(loadConfig({}).statusAccess, 'link');
-  assert.equal(loadConfig({ STATUS_ACCESS: 'link', RESPONSIBLE: 'off' }).responsible, 'off'); // allowed without sign-in
+  assert.equal(loadConfig({ RECEIPT_ACCESS: 'link', RESPONSIBLE_MODE: 'off' }).responsible, 'off'); // allowed without sign-in
   assert.equal(req.config.statusAccess, 'signed-in');
-  assert.throws(() => loadConfig({ RESPONSIBLE: 'sometimes' }), /RESPONSIBLE/);
+  assert.throws(() => loadConfig({ RESPONSIBLE_MODE: 'sometimes' }), /RESPONSIBLE_MODE/);
 });
 
-test('STATUS_ACCESS=signed-in: creator, responsible and openers see the status; only creator and responsible burn', opts, async () => {
-  const { call, login } = await startApp({ RESPONSIBLE: 'optional', RECIPIENT_GROUPS: `Finance=${HR}`, RECEIPT_SHOW_VIEWER: 'true' });
+test('RECEIPT_ACCESS=signed-in: creator, responsible and openers see the status; only creator and responsible burn', opts, async () => {
+  const { call, login } = await startApp({ RESPONSIBLE_MODE: 'optional', RECIPIENTS_GROUPS: `Finance=${HR}`, RECEIPT_SHOW_VIEWER: 'true' });
   const alice = (await login(ALICE)).cookie;
   const bob = (await login(BOB)).cookie;
   const carol = (await login({ ...CAROL, groups: [HR] })).cookie; // in Finance, responsible through the group
@@ -791,8 +791,8 @@ test('STATUS_ACCESS=signed-in: creator, responsible and openers see the status; 
   assert.equal((await call(`/r/${rid}`)).status, 200);
 });
 
-test('STATUS_ACCESS: link keeps the old behaviour; anonymous secrets keep link access under signed-in', opts, async () => {
-  const link = await startApp({ STATUS_ACCESS: 'link' });
+test('RECEIPT_ACCESS: link keeps the old behaviour; anonymous secrets keep link access under signed-in', opts, async () => {
+  const link = await startApp({ RECEIPT_ACCESS: 'link' });
   const a = (await link.login(ALICE)).cookie;
   const c = await create(link.call, a, { recipients: ['bob@example.com'] });
   const r = await link.call(`/api/v1/receipts/${c.data.receiptId}`);
@@ -806,14 +806,14 @@ test('STATUS_ACCESS: link keeps the old behaviour; anonymous secrets keep link a
 });
 
 test('the form: a folded "Responsible" section with the same picker, open when required', opts, async () => {
-  const opt = await startApp({ RESPONSIBLE: 'optional', RECIPIENT_GROUPS: `IT Admins=${IT}` });
+  const opt = await startApp({ RESPONSIBLE_MODE: 'optional', RECIPIENTS_GROUPS: `IT Admins=${IT}` });
   const a = (await opt.login(ALICE)).cookie;
   const html = String((await opt.call('/', { cookie: a })).data);
   assert.match(html, /<details class="field responsible-box"><summary>Responsible \(optional\)<\/summary><fieldset class="field recipients responsible" id="responsible-wrap" data-kind="responsible"/);
   assert.match(html, /id="responsible-email"/);
   assert.match(html, /<input type="text" id="responsible-group-search"[^>]*role="combobox"/);
   assert.match(html, /id="recipient-email"/); // the recipients keep their ids
-  const req = await startApp({ RESPONSIBLE: 'required' });
+  const req = await startApp({ RESPONSIBLE_MODE: 'required' });
   const b = (await req.login(ALICE)).cookie;
   assert.match(String((await req.call('/', { cookie: b })).data), /<details class="field responsible-box" open><summary>Responsible \(required\)<\/summary>/);
   const off = await startApp({});
@@ -857,8 +857,8 @@ test('rate limits with sign-in: /auth/* per IP, and a ceiling for everything the
   assert.equal((await call('/static/js/vanishly-crypto.js')).status, 200);
 });
 
-test('MCP_OAUTH with Entra ID: an MCP client signs in through the provider and gets a token', opts, async () => {
-  const { base, call, login } = await startApp({ API_TOKENS: 'true' });
+test('MCP_OAUTH_ENABLE with Entra ID: an MCP client signs in through the provider and gets a token', opts, async () => {
+  const { base, call, login } = await startApp({ API_TOKEN_ENABLE: 'true' });
   const cb = 'http://127.0.0.1:43210/callback';
   const reg = await call('/oauth/register', { body: { client_name: 'Claude Code', redirect_uris: [cb] } });
   assert.equal(reg.status, 201);

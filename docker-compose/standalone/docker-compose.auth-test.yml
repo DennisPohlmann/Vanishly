@@ -37,5 +37,5 @@ services:
       OIDC_CLIENT_ID: vanishly
       OIDC_CLIENT_SECRET: change-me-test-only
       AUTH_SECRET: change-me-test-only-0123456789abcdef
-      RECIPIENT_GROUPS: Ops=ops,Developers=dev
+      RECIPIENTS_GROUPS: Ops=ops,Developers=dev
       RECEIPT_SHOW_VIEWER: "true"

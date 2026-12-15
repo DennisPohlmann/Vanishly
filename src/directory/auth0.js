@@ -1,6 +1,6 @@
 // Vanishly - Auth0 through its Management API. A machine-to-machine
 // application with read:users and read:roles (DIRECTORY_CLIENT_ID/SECRET, or
-// the sign-in client). RECIPIENT_USER_GROUP is a role; Auth0 has no groups
+// the sign-in client). RECIPIENTS_USER_GROUP is a role; Auth0 has no groups
 // of its own, so there is no group search. With a custom domain set
 // DIRECTORY_URL to the tenant domain (https://<tenant>.<region>.auth0.com).
 

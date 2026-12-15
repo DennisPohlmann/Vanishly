@@ -57,8 +57,8 @@ ENV NODE_ENV=production \
     VANISHLY_VERSION=${VERSION} \
     HOST=0.0.0.0 \
     PORT=3000 \
-    TEMPLATES_DIR=/var/lib/vanishly/templates \
-    TRANSLATIONS_DIR=/var/lib/vanishly/translations
+    TEMPLATE_DIR=/var/lib/vanishly/templates \
+    LANG_TRANSLATIONS_DIR=/var/lib/vanishly/translations
 COPY --from=build /src/node_modules ./node_modules
 COPY --from=build /src/vendor ./vendor
 COPY package.json VERSION LICENSE THIRD-PARTY-LICENSES.md ./

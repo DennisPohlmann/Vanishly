@@ -74,7 +74,7 @@ tests:
       - failedTemplate:
           errorPattern: "DIRECTORY_API_TOKEN is a credential"
 
-  - it: rejects template paths outside TEMPLATES_DIR
+  - it: rejects template paths outside TEMPLATE_DIR
     set:
       templates:
         files:

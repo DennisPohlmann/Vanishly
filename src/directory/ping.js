@@ -1,6 +1,6 @@
 // Vanishly - PingOne through its Platform API. A worker application with
 // the Identity Data Read Only role (DIRECTORY_CLIENT_ID/SECRET, or the
-// sign-in client when it is a worker). RECIPIENT_USER_GROUP is a group id.
+// sign-in client when it is a worker). RECIPIENTS_USER_GROUP is a group id.
 
 import { Directory, str } from './base.js';
 

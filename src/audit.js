@@ -1,4 +1,4 @@
-// Vanishly - audit log (AUDIT_LOG): who did what, when, for whom, with which
+// Vanishly - audit log (AUDIT_LOG_ENABLE): who did what, when, for whom, with which
 // comment and run id. One JSON object per event, in one of three formats
 // (AUDIT_LOG_FORMAT): ecs (Elastic Common Schema, the default), otel
 // (OpenTelemetry log data model) or plain (Vanishly's own schema).
@@ -17,7 +17,7 @@
 // admin view); exporters, best effort with retry: syslog (RFC 5424 over
 // UDP, TCP or TLS), OTLP/HTTP logs, HTTP webhook (also Splunk HEC).
 //
-// Keys (below REDIS_PREFIX, only with AUDIT_LOG_REDIS=true):
+// Keys (below REDIS_PREFIX, only with AUDIT_LOG_REDIS_ENABLE=true):
 //   audit                      stream  e = the event as written (JSON)
 //   audit:head:<instance>      string  {"seq":n,"hash":"..."} of the last event
 
@@ -376,7 +376,7 @@ export function normalize(r) {
  * expiry, the openings (who, when, how) and the state, newest first.
  * @param {Iterable<any>} events normalized events, oldest first
  * @param {{ creator?: string, recipient?: string, status?: string, from?: number, to?: number, limit?: number, match?: (s: any) => boolean }} [f]
- *   match: keeps only these secrets (MY_SECRETS: the user's own), before the limit
+ *   match: keeps only these secrets (MY_SECRETS_ENABLE: the user's own), before the limit
  */
 export function secretsOverview(events, f = {}, now = Date.now()) {
   /** @type {Map<string, any>} */
@@ -960,7 +960,7 @@ export class Audit {
   }
 
   /**
-   * Events for the admin view, newest first: from Redis (AUDIT_LOG_REDIS)
+   * Events for the admin view, newest first: from Redis (AUDIT_LOG_REDIS_ENABLE)
    * or the file. Filters on the normalized view.
    * @param {{ type?: string, actor?: string, recipient?: string, runId?: string, outcome?: string, from?: number, to?: number, q?: string, limit?: number }} f
    * @returns {Promise<{ records: any[], source: string }>}
@@ -1045,7 +1045,7 @@ export class Audit {
   }
 
   /**
-   * The secrets overview of the admin page (needs AUDIT_LOG_REDIS).
+   * The secrets overview of the admin page (needs AUDIT_LOG_REDIS_ENABLE).
    * @param {Parameters<typeof secretsOverview>[1]} f
    */
   async secrets(f) {

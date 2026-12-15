@@ -28,7 +28,7 @@ Helpful to include:
 
 - the affected version or image tag, and how Vanishly runs (Compose,
   Helm, tar.gz) with the settings that matter (`AUTH_PROVIDER`,
-  `AUDIT_LOG`, `API_TOKENS`, ...);
+  `AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, ...);
 - the steps to reproduce, and what an attacker gains;
 - whether you plan to publish it, and when.
 

@@ -40,7 +40,7 @@ after(() => redisProc?.kill());
 
 /** @param {Record<string, string>} env @param {(base: string) => Promise<void>} fn @param {string} [downloadsDir] */
 async function withApp(env, fn, downloadsDir = dir) {
-  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `testdl${process.pid}:`, ACCESS_LOG: 'false', ...env });
+  const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `testdl${process.pid}:`, ACCESS_LOG_ENABLE: 'false', ...env });
   const store = await Store.connect(redisUrl, config);
   const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: '3.4.5', downloadsDir });
   const srv = app.listen(0, '127.0.0.1');
@@ -126,12 +126,12 @@ test('download page, files, checksum files and the API', opts, async () => {
     assert.match(await (await fetch(`${b}/downloads`)).text(), /no clients to download/);
     assert.deepEqual((await (await fetch(`${b}/api/v1/downloads`)).json()).files, []);
   }, join(dir, 'missing'));
-  // ENABLE_DOWNLOADS_LINK=false: no footer link, the page stays.
-  await withApp({ ENABLE_DOWNLOADS_LINK: 'false' }, async (b) => {
+  // DOWNLOADS_LINK_ENABLE=false: no footer link, the page stays.
+  await withApp({ DOWNLOADS_LINK_ENABLE: 'false' }, async (b) => {
     assert.match(await (await fetch(`${b}/`)).text(), /no-downloads-link/);
     assert.equal((await fetch(`${b}/downloads`)).status, 200);
   });
-  await withApp({ ENABLE_DOWNLOADS: 'false' }, async (b) => {
+  await withApp({ DOWNLOADS_ENABLE: 'false' }, async (b) => {
     assert.equal((await fetch(`${b}/downloads`)).status, 404);
     assert.equal((await fetch(`${b}/downloads/vanishly-linux-amd64`)).status, 404);
     assert.equal((await (await fetch(`${b}/api/v1/downloads`)).json()).error, 'endpoint_disabled');
@@ -140,7 +140,7 @@ test('download page, files, checksum files and the API', opts, async () => {
 });
 
 test('in-app docs: /docs and /docs/clients, footer link, no external links', opts, async () => {
-  /** The page content without the layout (the footer's GitHub link is ENABLE_GITHUB_LINK). @param {string} html */
+  /** The page content without the layout (the footer's GitHub link is GITHUB_LINK_ENABLE). @param {string} html */
   const main = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
   await withApp({}, async (b) => {
     assert.match(await (await fetch(`${b}/`)).text(), /<a class="docs-link" href="\/docs">Docs<\/a>/);
@@ -162,14 +162,14 @@ test('in-app docs: /docs and /docs/clients, footer link, no external links', opt
     assert.match(await (await fetch(`${b}/docs`)).text(), /class="card card-wide docs no-auth no-mysecrets no-tokens"/);
     assert.match(await (await fetch(`${b}/docs?lang=de`)).text(), /<h1>So benutzt du Vanishly<\/h1>/);
   });
-  // ENABLE_DOCS=false: both pages 404, the footer and the download page hide their links.
+  // DOCS_ENABLE=false: both pages 404, the footer and the download page hide their links.
   assert.equal(loadConfig({}).features.docs, true);
-  await withApp({ ENABLE_DOCS: 'false' }, async (b) => {
+  await withApp({ DOCS_ENABLE: 'false' }, async (b) => {
     for (const path of ['/docs', '/docs/clients']) assert.equal((await fetch(`${b}${path}`)).status, 404, path);
     assert.match(await (await fetch(`${b}/`)).text(), /<body[^>]* class="[^"]*\bno-docs\b/);
     assert.match(await (await fetch(`${b}/downloads`)).text(), /<body[^>]* class="[^"]*\bno-docs\b[\s\S]*<p class="hint docs-link">/);
   });
-  // DOCS_URL: the footer links to the own documentation; with ENABLE_DOCS=false the download page too.
+  // DOCS_URL: the footer links to the own documentation; with DOCS_ENABLE=false the download page too.
   assert.throws(() => loadConfig({ DOCS_URL: 'javascript:alert(1)' }), /DOCS_URL/);
   assert.equal(loadConfig({}).docsUrl, '');
   const own = 'https://wiki.example.com/vanishly';
@@ -179,7 +179,7 @@ test('in-app docs: /docs and /docs/clients, footer link, no external links', opt
     assert.ok((await (await fetch(`${b}/downloads`)).text()).includes('<a href="/docs/clients">'));
     assert.equal((await fetch(`${b}/docs`)).status, 200);
   });
-  await withApp({ DOCS_URL: own, ENABLE_DOCS: 'false' }, async (b) => {
+  await withApp({ DOCS_URL: own, DOCS_ENABLE: 'false' }, async (b) => {
     assert.equal((await fetch(`${b}/docs`)).status, 404);
     const dl = await (await fetch(`${b}/downloads`)).text();
     assert.doesNotMatch(dl, /\bno-docs\b/);
@@ -225,7 +225,7 @@ test('end to end by default: /v1/share, /v1/open and the MCP tools on them are o
     assert.deepEqual(await tools(b), ['get_secret_status', 'burn_secret']);
   });
   // Over the API only: MCP still only shows and burns.
-  await withApp({ ENABLE_SERVER_CREATE_API: 'true', ENABLE_SERVER_OPEN_API: 'true' }, async (b) => {
+  await withApp({ API_SERVER_CREATE_ENABLE: 'true', API_SERVER_OPEN_ENABLE: 'true' }, async (b) => {
     const r = await fetch(`${b}/api/v1/share`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: 'hi' }) });
     assert.equal(r.status, 201);
     const o = await fetch(`${b}/api/v1/open`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: (await r.json()).shareUrl }) });
@@ -233,7 +233,7 @@ test('end to end by default: /v1/share, /v1/open and the MCP tools on them are o
     assert.deepEqual(await tools(b), ['get_secret_status', 'burn_secret']);
   });
   // Over MCP only: the API endpoints stay 404.
-  await withApp({ ENABLE_SERVER_CREATE_MCP: 'true', ENABLE_SERVER_OPEN_MCP: 'true' }, async (b) => {
+  await withApp({ MCP_SERVER_CREATE_ENABLE: 'true', MCP_SERVER_OPEN_ENABLE: 'true' }, async (b) => {
     for (const p of ['/api/v1/share', '/api/v1/open']) {
       const r = await fetch(b + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       assert.equal(r.status, 404, p);

@@ -1,4 +1,4 @@
-// Audit log (AUDIT_LOG) and personal API tokens (API_TOKENS): the hash
+// Audit log (AUDIT_LOG_ENABLE) and personal API tokens (API_TOKEN_ENABLE): the hash
 // chain and its check, the formats, the token rules (IP networks behind a
 // proxy and IPv6, expiry, scopes, revocation), comments, the admin view,
 // fail-closed, and that nothing of a secret reaches the log. Unit tests run
@@ -219,35 +219,35 @@ test('token lifetimes: units d, w, mo, y; calendar months; config caps and error
   assert.equal(expiryAt('never', 5), 0);
 
   const base = { BASE_URL: 'https://ots.example.com', AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40) };
-  let c = loadConfig({ ...base, API_TOKENS: 'true' });
+  let c = loadConfig({ ...base, API_TOKEN_ENABLE: 'true' });
   assert.deepEqual(c.auth?.tokens?.expiryOptions, ['30d', '60d', '90d', 'never']);
   assert.equal(c.auth?.tokens?.defaultExpiry, '90d');
-  c = loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_EXPIRY_OPTIONS: '1y,30 days,6mo,never,60d', API_TOKEN_MAX_EXPIRY: '6 months' });
+  c = loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_EXPIRY_OPTIONS: '1y,30 days,6mo,never,60d', API_TOKEN_MAX_EXPIRY: '6 months' });
   assert.deepEqual(c.auth?.tokens?.expiryOptions, ['30d', '60d', '6mo'], 'never and 1y go with a cap');
   assert.equal(c.auth?.tokens?.defaultExpiry, '6mo');
-  c = loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_EXPIRY_OPTIONS: '30d,1y', API_TOKEN_DEFAULT_EXPIRY: '6mo' });
+  c = loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_EXPIRY_OPTIONS: '30d,1y', API_TOKEN_DEFAULT_EXPIRY: '6mo' });
   assert.deepEqual(c.auth?.tokens?.expiryOptions, ['30d', '6mo', '1y'], 'the default joins the options');
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_MAX_EXPIRY: '6m' }), /API_TOKEN_MAX_EXPIRY: "6m": m means minutes/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_DEFAULT_EXPIRY: '1y', API_TOKEN_MAX_EXPIRY: '90d' }), /above API_TOKEN_MAX_EXPIRY/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_EXPIRY_OPTIONS: '1y,never', API_TOKEN_MAX_EXPIRY: '30d' }), /no lifetime within/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_EXPIRY_OPTIONS: '30x' }), /API_TOKEN_EXPIRY_OPTIONS: "30x"/);
-  assert.throws(() => loadConfig({ ...base, API_TOKEN_REQUIRED: 'true' }), /needs API_TOKENS=true/);
-  assert.equal(loadConfig({ ...base, API_TOKENS: 'true' }).auth?.tokens?.maxPerUser, 10, 'default: 10 active tokens per user');
-  assert.equal(loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_MAX_PER_USER: '0' }).auth?.tokens?.maxPerUser, 0, '0 = no limit');
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_MAX_PER_USER: '-1' }), /API_TOKEN_MAX_PER_USER/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_MAX_PER_USER: '1001' }), /API_TOKEN_MAX_PER_USER/);
-  assert.throws(() => loadConfig({ API_TOKENS: 'true' }), /needs AUTH_PROVIDER/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_MAX_EXPIRY: '6m' }), /API_TOKEN_MAX_EXPIRY: "6m": m means minutes/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_DEFAULT_EXPIRY: '1y', API_TOKEN_MAX_EXPIRY: '90d' }), /above API_TOKEN_MAX_EXPIRY/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_EXPIRY_OPTIONS: '1y,never', API_TOKEN_MAX_EXPIRY: '30d' }), /no lifetime within/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_EXPIRY_OPTIONS: '30x' }), /API_TOKEN_EXPIRY_OPTIONS: "30x"/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_REQUIRED: 'true' }), /needs API_TOKEN_ENABLE=true/);
+  assert.equal(loadConfig({ ...base, API_TOKEN_ENABLE: 'true' }).auth?.tokens?.maxPerUser, 10, 'default: 10 active tokens per user');
+  assert.equal(loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_MAX_PER_USER: '0' }).auth?.tokens?.maxPerUser, 0, '0 = no limit');
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_MAX_PER_USER: '-1' }), /API_TOKEN_MAX_PER_USER/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_MAX_PER_USER: '1001' }), /API_TOKEN_MAX_PER_USER/);
+  assert.throws(() => loadConfig({ API_TOKEN_ENABLE: 'true' }), /needs AUTH_PROVIDER/);
   // Audit settings
   assert.equal(loadConfig({}).audit, null);
-  assert.throws(() => loadConfig({ AUDIT_COMMENT: 'optional' }), /AUDIT_COMMENT needs AUDIT_LOG=true/);
-  assert.throws(() => loadConfig({ AUDIT_LOG_FILE: '/tmp/x' }), /needs AUDIT_LOG=true/);
-  assert.throws(() => loadConfig({ AUDIT_LOG: 'true', AUDIT_LOG_FORMAT: 'xml' }), /ecs, otel or plain/);
-  assert.throws(() => loadConfig({ AUDIT_LOG: 'true', AUDIT_LOG_STDOUT: 'false' }), /needs a sink/);
-  assert.throws(() => loadConfig({ AUDIT_LOG: 'true', AUDIT_LOG_HMAC_KEY: 'short' }), /at least 32/);
-  assert.throws(() => loadConfig({ AUDIT_LOG: 'true', AUDIT_LOG_SYSLOG: 'http://x:514' }), /udp:\/\//);
-  assert.throws(() => loadConfig({ AUDIT_LOG: 'true', AUDIT_LOG_WEBHOOK_AUTH: 'Bearer x' }), /need AUDIT_LOG_WEBHOOK_URL/);
-  assert.throws(() => loadConfig({ AUDIT_LOGG: 'true' }), /did you mean AUDIT_LOG/);
-  const a = loadConfig({ AUDIT_LOG: 'true', AUDIT_LOG_SYSLOG: 'tls://[2001:db8::1]:6514', AUDIT_LOG_OTLP_URL: 'http://collector:4318/v1/logs', AUDIT_LOG_OTLP_HEADERS: 'x-scope-orgid=t1' }).audit;
+  assert.throws(() => loadConfig({ AUDIT_COMMENT_MODE: 'optional' }), /AUDIT_COMMENT_MODE needs AUDIT_LOG_ENABLE=true/);
+  assert.throws(() => loadConfig({ AUDIT_LOG_FILE: '/tmp/x' }), /needs AUDIT_LOG_ENABLE=true/);
+  assert.throws(() => loadConfig({ AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_FORMAT: 'xml' }), /ecs, otel or plain/);
+  assert.throws(() => loadConfig({ AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_STDOUT_ENABLE: 'false' }), /needs a sink/);
+  assert.throws(() => loadConfig({ AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_HMAC_KEY: 'short' }), /at least 32/);
+  assert.throws(() => loadConfig({ AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_SYSLOG: 'http://x:514' }), /udp:\/\//);
+  assert.throws(() => loadConfig({ AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_WEBHOOK_AUTH: 'Bearer x' }), /need AUDIT_LOG_WEBHOOK_URL/);
+  assert.throws(() => loadConfig({ AUDIT_LOG_ENABEL: 'true' }), /did you mean AUDIT_LOG_ENABLE/);
+  const a = loadConfig({ AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_SYSLOG: 'tls://[2001:db8::1]:6514', AUDIT_LOG_OTLP_URL: 'http://collector:4318/v1/logs', AUDIT_LOG_OTLP_HEADERS: 'x-scope-orgid=t1' }).audit;
   assert.equal(a?.format, 'ecs');
   assert.equal(a?.stdout, true, 'stdout when no file or Redis');
   assert.equal(a?.failClosed, true);
@@ -309,7 +309,7 @@ async function startApp(env = {}, o = {}) {
     REDIS_PREFIX: `audittest${process.pid}-${n++}:`,
     RATE_LIMIT_CREATE: '1000',
     RATE_LIMIT_READ: '1000',
-    ACCESS_LOG: 'false',
+    ACCESS_LOG_ENABLE: 'false',
     BASE_URL: base,
     AUTH_PROVIDER: 'entra',
     ENTRA_TENANT_ID: TENANT,
@@ -319,7 +319,7 @@ async function startApp(env = {}, o = {}) {
     ENTRA_GRAPH_URL: mock.base,
     AUTH_SECRET: 'x'.repeat(40),
     AUTH_CREATE: 'anyone',
-    ...(o.noAudit ? {} : { AUDIT_LOG: 'true', AUDIT_LOG_FILE: file, AUDIT_LOG_REDIS: 'true', AUDIT_LOG_STDOUT: 'true', AUDIT_LOG_FSYNC: 'false', AUDIT_LOG_INSTANCE: 'test', AUDIT_COMMENT: 'optional', ADMIN_USERS: 'alice@example.com', API_TOKENS: 'true' }),
+    ...(o.noAudit ? {} : { AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_FILE: file, AUDIT_LOG_REDIS_ENABLE: 'true', AUDIT_LOG_STDOUT_ENABLE: 'true', AUDIT_LOG_FSYNC: 'false', AUDIT_LOG_INSTANCE: 'test', AUDIT_COMMENT_MODE: 'optional', ADMIN_USERS: 'alice@example.com', API_TOKEN_ENABLE: 'true' }),
     ...env,
   });
   const store = await Store.connect(redisUrl, config);
@@ -531,8 +531,8 @@ test('API_TOKEN_MAX_PER_USER: active tokens only, revoked and expired ones do no
   assert.equal((await free.call('/api/v1/tokens', { cookie: c2 })).data.active, 6);
 });
 
-test('scopes: API_TOKEN_ALLOWED_SCOPES, _DEFAULT_SCOPES, _SCOPES_BY_GROUP and API_TOKEN_ADMIN_POLICY are checked at start', () => {
-  const base = { BASE_URL: 'https://ots.example.com', AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), API_TOKENS: 'true' };
+test('scopes: API_TOKEN_ALLOWED_SCOPES, _DEFAULT_SCOPES, _SCOPES_BY_GROUP and API_TOKEN_ADMIN_POLICY_ENABLE are checked at start', () => {
+  const base = { BASE_URL: 'https://ots.example.com', AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), API_TOKEN_ENABLE: 'true' };
   let t = loadConfig(base).auth?.tokens;
   assert.deepEqual([t?.allowedScopes, t?.defaultScopes, t?.scopesByGroup, t?.adminPolicy], [['create', 'read', 'status', 'burn'], ['create', 'status', 'burn'], [], false]);
   t = loadConfig({ ...base, API_TOKEN_ALLOWED_SCOPES: 'read', API_TOKEN_SCOPES_BY_GROUP: `${IT}=create+read; ${HR}=none` }).auth?.tokens;
@@ -544,8 +544,8 @@ test('scopes: API_TOKEN_ALLOWED_SCOPES, _DEFAULT_SCOPES, _SCOPES_BY_GROUP and AP
   assert.throws(() => loadConfig({ ...base, API_TOKEN_ALLOWED_SCOPES: 'create', API_TOKEN_DEFAULT_SCOPES: 'read' }), /read is not in API_TOKEN_ALLOWED_SCOPES/);
   assert.throws(() => loadConfig({ ...base, API_TOKEN_SCOPES_BY_GROUP: 'it-read' }), /API_TOKEN_SCOPES_BY_GROUP/);
   assert.throws(() => loadConfig({ ...base, API_TOKEN_SCOPES_BY_GROUP: 'not-a-guid=read' }), /group object id/);
-  assert.throws(() => loadConfig({ ...base, API_TOKEN_ADMIN_POLICY: 'true' }), /needs ADMIN_USERS or ADMIN_GROUPS/);
-  assert.equal(loadConfig({ ...base, API_TOKEN_ADMIN_POLICY: 'true', ADMIN_USERS: 'alice@example.com' }).auth?.tokens?.adminPolicy, true);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ADMIN_POLICY_ENABLE: 'true' }), /needs ADMIN_USERS or ADMIN_GROUPS/);
+  assert.equal(loadConfig({ ...base, API_TOKEN_ADMIN_POLICY_ENABLE: 'true', ADMIN_USERS: 'alice@example.com' }).auth?.tokens?.adminPolicy, true);
 });
 
 test('scopes: tokens and policies from before "burn" was a scope keep burn with status', () => {
@@ -625,8 +625,8 @@ test('API_TOKEN_ALLOWED_SCOPES: only these can be given; the form offers only th
   assert.doesNotMatch(html, /id="access-read"|id="access-both"|id="scope-status"|id="scope-burn"/);
 });
 
-test('API_TOKEN_ADMIN_POLICY: per user beats per group beats env; tighter policies apply at once; every change logged', opts, async () => {
-  const env = { API_TOKEN_ADMIN_POLICY: 'true', API_TOKEN_SCOPES_BY_GROUP: `${HR}=status` };
+test('API_TOKEN_ADMIN_POLICY_ENABLE: per user beats per group beats env; tighter policies apply at once; every change logged', opts, async () => {
+  const env = { API_TOKEN_ADMIN_POLICY_ENABLE: 'true', API_TOKEN_SCOPES_BY_GROUP: `${HR}=status` };
   const a = await startApp(env);
   const alice = await a.login(ALICE);
   const CAROL = { oid: '00000000-0000-0000-0000-00000000000c', tid: TENANT, name: 'Carol', preferred_username: 'carol@example.com', groups: [IT, HR] };
@@ -684,7 +684,7 @@ test('API_TOKEN_ADMIN_POLICY: per user beats per group beats env; tighter polici
   assert.match(page, /data-policies="1"/);
   assert.match(page, /id="policy-form"/);
   // Off: no endpoint.
-  const off = await startApp({ API_TOKEN_ADMIN_POLICY: 'false' });
+  const off = await startApp({ API_TOKEN_ADMIN_POLICY_ENABLE: 'false' });
   const c2 = await off.login(ALICE);
   assert.equal((await off.call('/api/v1/admin/token-policies', { cookie: c2 })).data.error, 'endpoint_disabled');
 });
@@ -788,7 +788,7 @@ test('secrets overview: concurrent and repeated calls share one read of the stre
 });
 
 /** An app with the admin interface, technical users and admin tokens. @param {Record<string, string>} [env] */
-const adminApp = (env = {}) => startApp({ API_TOKEN_ADMIN_POLICY: 'true', API_ADMIN_TOKENS: 'true', TRUST_PROXY: 'loopback', ...env });
+const adminApp = (env = {}) => startApp({ API_TOKEN_ADMIN_POLICY_ENABLE: 'true', API_ADMIN_TOKEN_ENABLE: 'true', TRUST_PROXY: 'loopback', ...env });
 
 test('admin interface: tabs, Redis warnings, secrets overview from the audit stream (metadata only)', opts, async () => {
   const a = await adminApp();
@@ -822,21 +822,21 @@ test('admin interface: tabs, Redis warnings, secrets overview from the audit str
   assert.equal((await a.call('/api/v1/admin/secrets?status=nope', { cookie: alice })).data.error, 'invalid_status');
   assert.ok((await a.events()).some((e) => e.type === 'admin.secrets_viewed'));
   // Without the audit stream in Redis: no secrets tab, a warning.
-  const b = await adminApp({ AUDIT_LOG_REDIS: 'false' });
+  const b = await adminApp({ AUDIT_LOG_REDIS_ENABLE: 'false' });
   const c2 = await b.login(ALICE);
   const h2 = await (await fetch(`${b.base}/admin`, { headers: { Cookie: c2 } })).text();
   assert.doesNotMatch(h2, /tab=secrets/);
   assert.match(h2, /notice-error">The audit log is not written to Redis/);
   assert.equal((await b.call('/api/v1/admin/secrets', { cookie: c2 })).data.error, 'endpoint_disabled');
-  // ADMIN_UI=false: no admin pages, no admin API.
-  const off = await startApp({ ADMIN_UI: 'false' });
+  // ADMIN_ENABLE=false: no admin pages, no admin API.
+  const off = await startApp({ ADMIN_ENABLE: 'false' });
   const c3 = await off.login(ALICE);
   assert.equal((await fetch(`${off.base}/admin`, { headers: { Cookie: c3 } })).status, 404);
   assert.equal((await off.call('/api/v1/admin/status', { cookie: c3 })).data.error, 'endpoint_disabled');
 });
 
-test('MY_SECRETS: "My secrets" lists the own secrets and those for the user or their groups; off without the audit stream or by setting', opts, async () => {
-  const a = await startApp({ RECIPIENT_GROUPS: `IT Admins=${IT}` });
+test('MY_SECRETS_ENABLE: "My secrets" lists the own secrets and those for the user or their groups; off without the audit stream or by setting', opts, async () => {
+  const a = await startApp({ RECIPIENTS_GROUPS: `IT Admins=${IT}` });
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
   const carol = await a.login({ oid: '00000000-0000-0000-0000-00000000000c', tid: TENANT, name: 'Carol', preferred_username: 'carol@example.com', groups: [IT] });
@@ -861,8 +861,8 @@ test('MY_SECRETS: "My secrets" lists the own secrets and those for the user or t
   assert.match(page, /href="\/secrets">My secrets</);
   assert.match(page, /data-page="mysecrets"/);
   assert.doesNotMatch(await (await fetch(`${a.base}/`)).text(), /href="\/secrets"/);
-  // MY_SECRETS=false, or no audit stream in Redis: no entry, page 404, API endpoint_disabled.
-  for (const env of [{ MY_SECRETS: 'false' }, { AUDIT_LOG_REDIS: 'false' }]) {
+  // MY_SECRETS_ENABLE=false, or no audit stream in Redis: no entry, page 404, API endpoint_disabled.
+  for (const env of [{ MY_SECRETS_ENABLE: 'false' }, { AUDIT_LOG_REDIS_ENABLE: 'false' }]) {
     const b = await startApp(env);
     const c = await b.login(ALICE);
     assert.doesNotMatch(await (await fetch(`${b.base}/`, { headers: { Cookie: c } })).text(), /href="\/secrets"/);
@@ -871,7 +871,7 @@ test('MY_SECRETS: "My secrets" lists the own secrets and those for the user or t
   }
 });
 
-test('SECRET_DETAILS: the creator opens the status page from "My secrets" by ref and burns it; recipients and others cannot', opts, async () => {
+test('MY_SECRETS_DETAILS_ENABLE: the creator opens the status page from "My secrets" by ref and burns it; recipients and others cannot', opts, async () => {
   const a = await startApp({});
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
@@ -899,8 +899,8 @@ test('SECRET_DETAILS: the creator opens the status page from "My secrets" by ref
   // The page: the status page for signed-in users, the sign-in page otherwise.
   assert.match(await (await fetch(`${a.base}/secrets/${refOf('live')}`, { headers: { Cookie: alice } })).text(), /data-page="receipt"/);
   assert.match(await (await fetch(`${a.base}/secrets/${refOf('live')}`)).text(), /data-page="login"/);
-  // SECRET_DETAILS=false: plain refs, page 404, API endpoint_disabled.
-  const b = await startApp({ SECRET_DETAILS: 'false' });
+  // MY_SECRETS_DETAILS_ENABLE=false: plain refs, page 404, API endpoint_disabled.
+  const b = await startApp({ MY_SECRETS_DETAILS_ENABLE: 'false' });
   const c = await b.login(ALICE);
   await b.call('/api/v1/share', { cookie: c, body: { secret: PLAIN, ttl: 600 } });
   const l2 = (await b.call('/api/v1/me/secrets', { cookie: c })).data;
@@ -928,7 +928,7 @@ test('"My secrets" with an API token of the user: list and status need the scope
   assert.equal((await a.call(`/api/v1/me/secrets/${ref}/burn`, { bearer: burn, body: {} })).data.state, 'burned');
 });
 
-test('SECRET_DETAILS: admins open the status page of any secret from the Secrets tab and burn it there', opts, async () => {
+test('MY_SECRETS_DETAILS_ENABLE: admins open the status page of any secret from the Secrets tab and burn it there', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
@@ -950,13 +950,13 @@ test('SECRET_DETAILS: admins open the status page of any secret from the Secrets
   // Burn with the admin endpoint, then the page shows it burned.
   assert.equal((await a.call(`/api/v1/admin/secrets/${ref}/burn`, { cookie: alice, body: {} })).data.state, 'burned');
   assert.equal((await a.call(`/api/v1/admin/secrets/${ref}`, { cookie: alice })).data.state, 'burned');
-  // ADMIN_BURN=false: no burn button; SECRET_DETAILS=false: plain refs, 404.
-  const nb = await adminApp({ ADMIN_BURN: 'false' });
+  // ADMIN_BURN_ENABLE=false: no burn button; MY_SECRETS_DETAILS_ENABLE=false: plain refs, 404.
+  const nb = await adminApp({ ADMIN_BURN_ENABLE: 'false' });
   const c = await nb.login(ALICE);
   await nb.call('/api/v1/share', { cookie: c, body: { secret: PLAIN, ttl: 600 } });
   const r2 = (await nb.call('/api/v1/admin/secrets', { cookie: c })).data.secrets[0].ref;
   assert.equal((await nb.call(`/api/v1/admin/secrets/${r2}`, { cookie: c })).data.mayBurn, false);
-  const off = await adminApp({ SECRET_DETAILS: 'false' });
+  const off = await adminApp({ MY_SECRETS_DETAILS_ENABLE: 'false' });
   const c2 = await off.login(ALICE);
   assert.equal((await off.call('/api/v1/admin/secrets', { cookie: c2 })).data.details, false);
   assert.equal((await off.call('/api/v1/admin/secrets/0123456789abcdefghijkl', { cookie: c2 })).data.error, 'endpoint_disabled');
@@ -980,7 +980,7 @@ test('technical users: create, tokens act as the technical user, disable/delete 
   assert.equal(shared.status, 201);
   const created = (await a.events()).find((e) => e.type === 'secret.created' && e.runId === 'svc-run');
   assert.deepEqual([created?.actor.type, created?.actor.user, created?.actor.name, created?.actor.token], ['service_account', 'svc:api_aap', 'api_aap', 'prod']);
-  // With "status" and "burn" it sees and burns its own secrets (STATUS_ACCESS=signed-in).
+  // With "status" and "burn" it sees and burns its own secrets (RECEIPT_ACCESS=signed-in).
   const st = (await admin('/api_aap/tokens', { name: 'status', scopes: ['create', 'status', 'burn'] })).data.token;
   const own = await a.call('/api/v1/share', { bearer: st, body: { secret: 'x', ttl: 600 } });
   assert.equal((await a.call(`/api/v1/receipts/${own.data.receiptId}`, { bearer: st })).status, 200);
@@ -1058,14 +1058,14 @@ test('admin API with an admin token: IP binding, comment, max expiry, no admin f
     }
   }
   assert.ok((await a.events()).some((e) => e.type === 'api.scope_denied' && e.reason === 'personal_token'));
-  // API_ADMIN_TOKENS=false: the scope cannot be given, existing admin tokens lose it.
-  const noAdm = await adminApp({ API_ADMIN_TOKENS: 'false', REDIS_PREFIX: a.store.p });
+  // API_ADMIN_TOKEN_ENABLE=false: the scope cannot be given, existing admin tokens lose it.
+  const noAdm = await adminApp({ API_ADMIN_TOKEN_ENABLE: 'false', REDIS_PREFIX: a.store.p });
   const c4 = await noAdm.login(ALICE);
   assert.equal((await noAdm.call('/api/v1/admin/service-accounts/pusher/tokens', { cookie: c4, body: { name: 'y', scopes: ['admin'], ips: ['127.0.0.1'] } })).data.error, 'scope_not_allowed');
   assert.equal((await noAdm.call('/api/v1/admin/status', { bearer: adm, headers: { ...from, 'X-Audit-Comment': 'x' } })).status, 403);
 });
 
-test('ADMIN_BURN: an admin burns any secret by its ref; others may not; off when disabled', opts, async () => {
+test('ADMIN_BURN_ENABLE: an admin burns any secret by its ref; others may not; off when disabled', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
@@ -1091,8 +1091,8 @@ test('ADMIN_BURN: an admin burns any secret by its ref; others may not; off when
   assert.equal((await a.call(`/api/v1/admin/secrets/${opened}/burn`, { cookie: alice, body: {} })).status, 409);
   assert.equal((await a.call('/api/v1/admin/secrets/0123456789abcdefghijkl/burn', { cookie: alice, body: {} })).status, 404);
   assert.equal((await a.call('/api/v1/admin/secrets/nope/burn', { cookie: alice, body: {} })).status, 404);
-  // ADMIN_BURN=false or ENABLE_BURN=false: the route is off, no button.
-  for (const env of [{ ADMIN_BURN: 'false' }, { ENABLE_BURN: 'false' }]) {
+  // ADMIN_BURN_ENABLE=false or BURN_ENABLE=false: the route is off, no button.
+  for (const env of [{ ADMIN_BURN_ENABLE: 'false' }, { BURN_ENABLE: 'false' }]) {
     const b = await adminApp(env);
     const c = await b.login(ALICE);
     const s = await b.call('/api/v1/share', { cookie: c, body: { secret: 'x', ttl: 600 } });
@@ -1105,30 +1105,30 @@ test('ADMIN_BURN: an admin burns any secret by its ref; others may not; off when
 
 test('admin and technical user settings are checked at start', () => {
   const base = { BASE_URL: 'https://ots.example.com', AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40) };
-  assert.throws(() => loadConfig({ ...base, API_ADMIN_TOKENS: 'true' }), /needs API_TOKENS=true/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_ADMIN_TOKENS: 'true' }), /API_ADMIN_TOKENS needs/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_TOKEN_ADMIN_POLICY: 'true' }), /API_TOKEN_ADMIN_POLICY needs/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', ADMIN_USERS: 'a@example.com', ADMIN_UI: 'false', API_ADMIN_TOKENS: 'true' }), /API_ADMIN_TOKENS needs/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', ADMIN_USERS: 'a@example.com', API_SERVICE_ACCOUNTS: 'false', API_ADMIN_TOKENS: 'true' }), /API_SERVICE_ACCOUNTS=true/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', ADMIN_USERS: 'a@example.com', API_ADMIN_TOKENS: 'true', API_ADMIN_TOKEN_MAX_EXPIRY: '5x' }), /API_ADMIN_TOKEN_MAX_EXPIRY/);
-  assert.throws(() => loadConfig({ ...base, API_TOKENS: 'true', API_ADMIN_COMMENT: 'maybe' }), /API_ADMIN_COMMENT/);
+  assert.throws(() => loadConfig({ ...base, API_ADMIN_TOKEN_ENABLE: 'true' }), /needs API_TOKEN_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_ADMIN_TOKEN_ENABLE: 'true' }), /API_ADMIN_TOKEN_ENABLE needs/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_TOKEN_ADMIN_POLICY_ENABLE: 'true' }), /API_TOKEN_ADMIN_POLICY_ENABLE needs/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'a@example.com', ADMIN_ENABLE: 'false', API_ADMIN_TOKEN_ENABLE: 'true' }), /API_ADMIN_TOKEN_ENABLE needs/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'a@example.com', API_SERVICE_ACCOUNT_ENABLE: 'false', API_ADMIN_TOKEN_ENABLE: 'true' }), /API_SERVICE_ACCOUNT_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'a@example.com', API_ADMIN_TOKEN_ENABLE: 'true', API_ADMIN_TOKEN_MAX_EXPIRY: '5x' }), /API_ADMIN_TOKEN_MAX_EXPIRY/);
+  assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_ADMIN_COMMENT: 'maybe' }), /API_ADMIN_COMMENT/);
   // With admins: everything on by default.
-  const withAdmins = loadConfig({ ...base, API_TOKENS: 'true', ADMIN_USERS: 'a@example.com' }).auth;
+  const withAdmins = loadConfig({ ...base, API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'a@example.com' }).auth;
   const t = withAdmins?.tokens;
   assert.deepEqual([t?.services, t?.adminPolicy, t?.adminTokens], [true, true, { enabled: true, requireIp: true, maxExpiry: '90d', canIssueAdmin: true, comment: 'required' }]);
   assert.equal(withAdmins?.admin.burn, true);
-  // Without admins (or with ADMIN_UI=false): starts, the admin features are off.
-  for (const env of [{ API_TOKENS: 'true' }, { API_TOKENS: 'true', ADMIN_USERS: 'a@example.com', ADMIN_UI: 'false' }]) {
+  // Without admins (or with ADMIN_ENABLE=false): starts, the admin features are off.
+  for (const env of [{ API_TOKEN_ENABLE: 'true' }, { API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'a@example.com', ADMIN_ENABLE: 'false' }]) {
     const c = loadConfig({ ...base, ...env }).auth;
     assert.deepEqual([c?.tokens?.services, c?.tokens?.adminPolicy, c?.tokens?.adminTokens.enabled, c?.tokens?.adminTokens.canIssueAdmin, c?.admin.burn], [false, false, false, false, false], JSON.stringify(env));
   }
-  // Without API_TOKENS: starts as before.
+  // Without API_TOKEN_ENABLE: starts as before.
   assert.equal(loadConfig({ ...base, ADMIN_USERS: 'a@example.com' }).auth?.tokens, null);
-  // Explicitly off, and ADMIN_BURN off or without ENABLE_BURN.
-  const offT = loadConfig({ ...base, API_TOKENS: 'true', ADMIN_USERS: 'a@example.com', API_TOKEN_ADMIN_POLICY: 'false', API_ADMIN_TOKENS: 'false' }).auth?.tokens;
+  // Explicitly off, and ADMIN_BURN_ENABLE off or without BURN_ENABLE.
+  const offT = loadConfig({ ...base, API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'a@example.com', API_TOKEN_ADMIN_POLICY_ENABLE: 'false', API_ADMIN_TOKEN_ENABLE: 'false' }).auth?.tokens;
   assert.deepEqual([offT?.adminPolicy, offT?.adminTokens.enabled, offT?.adminTokens.canIssueAdmin], [false, false, false]);
-  assert.equal(loadConfig({ ...base, ADMIN_USERS: 'a@example.com', ADMIN_BURN: 'false' }).auth?.admin.burn, false);
-  assert.equal(loadConfig({ ...base, ADMIN_USERS: 'a@example.com', ENABLE_BURN: 'false' }).auth?.admin.burn, false);
+  assert.equal(loadConfig({ ...base, ADMIN_USERS: 'a@example.com', ADMIN_BURN_ENABLE: 'false' }).auth?.admin.burn, false);
+  assert.equal(loadConfig({ ...base, ADMIN_USERS: 'a@example.com', BURN_ENABLE: 'false' }).auth?.admin.burn, false);
 });
 
 test('API_TOKEN_REQUIRED: scripts need a token, the pages keep working; API_TOKEN_USERS limits who makes tokens', opts, async () => {
@@ -1160,7 +1160,7 @@ test('API_TOKEN_REQUIRED: scripts need a token, the pages keep working; API_TOKE
 });
 
 test('comments: off, optional, required; API_TOKEN_COMMENT=required; shown on the status page', opts, async () => {
-  const req = await startApp({ AUDIT_COMMENT: 'required', API_TOKEN_COMMENT: 'required' });
+  const req = await startApp({ AUDIT_COMMENT_MODE: 'required', API_TOKEN_COMMENT: 'required' });
   const cookie = await req.login(ALICE);
   const { payload } = await encryptSecret(PLAIN);
   const none = await req.call('/api/v1/secrets', { cookie, body: { ...payload, ttl: 600 } });
@@ -1178,7 +1178,7 @@ test('comments: off, optional, required; API_TOKEN_COMMENT=required; shown on th
   const enc = await req.call('/api/v1/share', { bearer: t, headers: { 'X-Audit-Comment': encodeURIComponent('Passwort zurücksetzen') }, body: { secret: 'x', ttl: 600 } });
   assert.equal(enc.data.comment, 'Passwort zurücksetzen');
 
-  const off = await startApp({ AUDIT_COMMENT: 'off' });
+  const off = await startApp({ AUDIT_COMMENT_MODE: 'off' });
   const c2 = await off.login(ALICE);
   assert.equal((await off.call('/api/v1/secrets', { cookie: c2, body: { ...payload, ttl: 600, comment: 'x' } })).data.error, 'comment_disabled');
   assert.doesNotMatch(await (await fetch(off.base, { headers: { Cookie: c2 } })).text(), /id="comment"/);
@@ -1221,7 +1221,7 @@ test('admin view: only admins, filters, CSV and JSON lines export, chain check; 
 });
 
 test('AUDIT_LOG_FAIL=closed: no secret, no reveal and no token without its event', opts, async () => {
-  const a = await startApp({ AUDIT_LOG_REDIS: 'false' });
+  const a = await startApp({ AUDIT_LOG_REDIS_ENABLE: 'false' });
   const cookie = await a.login(ALICE);
   const s = await a.call('/api/v1/share', { cookie, body: { secret: PLAIN, ttl: 600 } });
   assert.equal(s.status, 201);
@@ -1241,7 +1241,7 @@ test('AUDIT_LOG_FAIL=closed: no secret, no reveal and no token without its event
   assert.equal((await a.call('/api/v1/tokens', { cookie, body: { name: 'x' } })).status, 503);
   audit.fd = null;
   // fail open: goes on, only logged to stderr.
-  const o = await startApp({ AUDIT_LOG_REDIS: 'false', AUDIT_LOG_FAIL: 'open' });
+  const o = await startApp({ AUDIT_LOG_REDIS_ENABLE: 'false', AUDIT_LOG_FAIL: 'open' });
   const c2 = await o.login(ALICE);
   const oa = /** @type {Audit} */ (o.audit);
   closeSync(/** @type {number} */ (oa.fd));
@@ -1264,6 +1264,6 @@ test('everything off: no run id header, no token or admin endpoints, no comment 
   assert.doesNotMatch(home, /id="comment"|settings\/tokens|href="\/admin"/);
   const spec = await a.call('/api/openapi.json');
   assert.ok(!spec.data.paths['/v1/tokens'] && !spec.data.paths['/v1/admin/audit']);
-  // A vnly_ token without API_TOKENS is just an unknown bearer: anonymous.
+  // A vnly_ token without API_TOKEN_ENABLE is just an unknown bearer: anonymous.
   assert.equal((await a.call('/api/v1/me', { bearer: `vnly_${'0'.repeat(16)}_${'A'.repeat(43)}` })).data.signedIn, false);
 });

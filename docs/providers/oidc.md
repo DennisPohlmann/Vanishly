@@ -31,13 +31,13 @@ add the directory search.
 
 Let the provider put a `groups` claim (a list of strings) into the **ID
 token**; another claim name with `OIDC_GROUPS_CLAIM`. List the values in
-`RECIPIENT_GROUPS`: `RECIPIENT_GROUPS=Ops=ops,Finance=finance`.
+`RECIPIENTS_GROUPS`: `RECIPIENTS_GROUPS=Ops=ops,Finance=finance`.
 
 ## People and group search
 
 None with `oidc`: there is no directory API (`DIRECTORY_*` does not apply
-and `RECIPIENT_GROUPS=*` stops the start). Senders type e-mail addresses
-and pick the groups listed in `RECIPIENT_GROUPS`.
+and `RECIPIENTS_GROUPS=*` stops the start). Senders type e-mail addresses
+and pick the groups listed in `RECIPIENTS_GROUPS`.
 
 ## Example (`.env` or Compose)
 
@@ -54,7 +54,7 @@ OIDC_CLIENT_ID=vanishly
 OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
 # OIDC_GROUPS_CLAIM=groups
-# RECIPIENT_GROUPS=Ops=ops,Finance=finance
+# RECIPIENTS_GROUPS=Ops=ops,Finance=finance
 ```
 
 ## Try it locally
@@ -83,6 +83,6 @@ and sign in there as Bob (or as somebody else, to see it refused).
 | Log `auth: sign-in provider not reachable: ...` | `OIDC_ISSUER` is wrong or its discovery document cannot be reached from the container; the issuer must match the `issuer` in that document exactly (trailing `/` included) |
 | Log `auth: sign-in failed: the account has no e-mail address or user name` | The ID token has no `email`, or `email_verified: false`; add the `email` scope or mark the address verified |
 | A group member gets "not shared with your account" | The groups are not in the ID token (only in the access token or userinfo), or the claim has another name: set `OIDC_GROUPS_CLAIM` |
-| Start stops with `RECIPIENT_GROUPS=* is not available with AUTH_PROVIDER=oidc` | List the groups as `Name=<value>` |
+| Start stops with `RECIPIENTS_GROUPS=* is not available with AUTH_PROVIDER=oidc` | List the groups as `Name=<value>` |
 
 General problems: [providers/README.md](README.md#troubleshooting).

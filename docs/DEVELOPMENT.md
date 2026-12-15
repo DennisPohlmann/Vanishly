@@ -25,8 +25,8 @@ Project layout:
 | `src/users.js` | local user accounts (`AUTH_PROVIDER=local`): scrypt password hashes in Redis |
 | `src/directory/` | directory backends of the sign-in providers: group and people search |
 | `src/ratelimit.js` | rate limits in Redis, IP keyed with `RATE_LIMIT_KEY` |
-| `src/mcp.js` | MCP server at `/mcp` (`ENABLE_MCP`) |
-| `src/oauth.js` | sign-in of MCP clients through the browser (`MCP_OAUTH`) |
+| `src/mcp.js` | MCP server at `/mcp` (`MCP_ENABLE`) |
+| `src/oauth.js` | sign-in of MCP clients through the browser (`MCP_OAUTH_ENABLE`) |
 | `src/downloads.js` | the command line clients of `/downloads` (checksums) and the client version rules |
 | `clients/` | client libraries, the command line client, test vectors, `set-version.sh` ([CLIENTS.md](CLIENTS.md)) |
 | `public/js/vanishly-crypto.js` | crypto format v1 (browser and server) |
@@ -35,7 +35,7 @@ Project layout:
 | `public/js/theme-mode.js`, `public/js/api-docs.js` | light/dark mode before paint; the API reference start |
 | `public/css/base.css` | layout and components (uses the template variables) |
 | `views/` | default HTML views |
-| `translations/` | texts, one JSON file per language (en, de, es, fr, it, nl, pl, pt); more via `TRANSLATIONS_DIR` |
+| `translations/` | texts, one JSON file per language (en, de, es, fr, it, nl, pl, pt); more via `LANG_TRANSLATIONS_DIR` |
 | `templates/` | built-in templates (`default`, `aurora`, `example-brand`) |
 | `openapi/openapi.json` | API contract |
 | `tests/` | `node:test` tests |
@@ -201,7 +201,7 @@ errors. Automated tests find about half of all problems; a formal BITV
 check also needs a person with a screen reader (NVDA, VoiceOver). The
 API reference (Scalar) at `/api` is a third-party page for developers and not part
 of this check. Own templates: keep the contrast and check them with
-`TEMPLATES_DIR=/path/to/templates A11Y_TEMPLATES=my-brand npm run test:a11y`.
+`TEMPLATE_DIR=/path/to/templates A11Y_TEMPLATES=my-brand npm run test:a11y`.
 
 ## Security checks
 

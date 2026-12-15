@@ -18,10 +18,10 @@ account with an address of your domain is refused.
 
 ## Groups
 
-Google puts no groups into the ID token. With `DIRECTORY_API=true`
+Google puts no groups into the ID token. With `DIRECTORY_ENABLE=true`
 Vanishly asks the directory for the groups of each user at sign-in (direct
 memberships). The values are the group addresses:
-`RECIPIENT_GROUPS=Finance=finance@example.com` or `*` for a search.
+`RECIPIENTS_GROUPS=Finance=finance@example.com` or `*` for a search.
 
 ## Directory (search, groups)
 
@@ -40,7 +40,7 @@ memberships). The values are the group addresses:
    user with at least read access to users and groups, e.g. a custom role
    with "Users: Read" and "Groups: Read").
 
-`RECIPIENT_USER_GROUP` is the address of the group whose members the form
+`RECIPIENTS_USER_GROUP` is the address of the group whose members the form
 suggests (also through nested groups).
 
 ## Example (`.env` or Compose)
@@ -60,11 +60,11 @@ OIDC_CLIENT_ID=change-me.apps.googleusercontent.com
 OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
 AUTH_ALLOWED_DOMAINS=example.com
-RECIPIENT_GROUPS=*
-DIRECTORY_API=true
+RECIPIENTS_GROUPS=*
+DIRECTORY_ENABLE=true
 DIRECTORY_GOOGLE_CREDENTIALS_FILE=/run/secrets/google_service_account.json
 DIRECTORY_GOOGLE_ADMIN=directory-reader@example.com
-RECIPIENT_USER_GROUP=staff@example.com
+RECIPIENTS_USER_GROUP=staff@example.com
 ```
 
 ## Troubleshooting
@@ -75,6 +75,6 @@ RECIPIENT_USER_GROUP=staff@example.com
 | Log `auth: sign-in failed: account of a domain that may not sign in` | A private Google account, or the Workspace domain (`hd`) is not in `AUTH_ALLOWED_DOMAINS` |
 | Log `auth: people search failed: Google answered 401` | Domain-wide delegation is missing, has other scopes, or names another client id |
 | Log `auth: people search failed: Google answered 403` | The Admin SDK API is not enabled, or `DIRECTORY_GOOGLE_ADMIN` cannot read users and groups |
-| Groups do not work at all | `RECIPIENT_GROUPS` with Google needs `DIRECTORY_API=true`: Google puts no groups into the token |
+| Groups do not work at all | `RECIPIENTS_GROUPS` with Google needs `DIRECTORY_ENABLE=true`: Google puts no groups into the token |
 
 General problems: [providers/README.md](README.md#troubleshooting).

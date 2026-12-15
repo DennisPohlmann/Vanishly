@@ -59,9 +59,9 @@ All with the password `DEMO_PASSWORD` from `keycloak.env` (demo only).
   Vanishly reach Keycloak under the same address. Ports only on 127.0.0.1.
 - `.env` (from `.env.example`, git-ignored): every setting of Vanishly, also
   its addresses and client secrets, plus `KEYCLOAK_PORT`. The demo sets
-  `AUTH_PROVIDER=keycloak`, `RECIPIENT_GROUPS`, `DIRECTORY_API` with
-  `RECIPIENT_USER_GROUP=/staff`, `RESPONSIBLE=optional`,
-  `STATUS_ACCESS=signed-in` and `RECEIPT_SHOW_VIEWER=true`. Vanishly gets the
+  `AUTH_PROVIDER=keycloak`, `RECIPIENTS_GROUPS`, `DIRECTORY_ENABLE` with
+  `RECIPIENTS_USER_GROUP=/staff`, `RESPONSIBLE_MODE=optional`,
+  `RECEIPT_ACCESS=signed-in` and `RECEIPT_SHOW_VIEWER=true`. Vanishly gets the
   whole file. Keycloak gets only `BASE_URL` and the client secrets from it,
   through the `${...}` values in `docker-compose.yml`, so both sides use the
   same secret.

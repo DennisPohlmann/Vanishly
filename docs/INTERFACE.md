@@ -12,7 +12,7 @@ secret with recipients opens only for one of them: `401 login_required`
 without a session or bearer token, `403 not_recipient` for anybody else,
 on `GET /v1/secrets/{id}`, `/reveal` and `/v1/open`; neither uses a view
 ([CONFIG.md](CONFIG.md#sign-in-and-recipients)). Switched
-off parts (`ENABLE_*`, see [CONFIG.md](CONFIG.md#switches-enable_)) answer
+off parts (`*_ENABLE`, see [CONFIG.md](CONFIG.md#switches-_enable)) answer
 `404` with `"error": "endpoint_disabled"` (a wrong path: `not_found`; a known path with another method: `405
 method_not_allowed` with an `Allow` header); `GET /api/v1/config` lists them under `features`. Errors look like
 `{"error": "not_found", "message": "..."}`. With `CONFIRM_CHECKBOX=true`
@@ -24,28 +24,28 @@ and `rule` give the rule of the form's checkbox in the language of the request:
 | Method and path | Purpose |
 |---|---|
 | `GET /api`, `GET /api/v1` | index: name, version, `api: "v1"`, docs and OpenAPI links and the endpoints switched on; a browser gets the API reference on `/api` and is sent there from `/api/v1` |
-| `GET /api/v1/config` | limits and options of this server (`ENABLE_CONFIG_API`) |
+| `GET /api/v1/config` | limits and options of this server (`API_CONFIG_ENABLE`) |
 | `POST /api/v1/secrets` | store a secret encrypted by the client |
-| `POST /api/v1/share` | encrypt on the server and store (for scripts; off by default, `ENABLE_SERVER_CREATE_API`) |
-| `POST /api/v1/open` | open a secret link, with its passphrase, on the server (for scripts; off by default, `ENABLE_SERVER_OPEN_API`) |
-| `GET /api/v1/secrets/{id}` | check a secret without using a view; passphrase parameters (`ENABLE_SECRET_META_API`) |
+| `POST /api/v1/share` | encrypt on the server and store (for scripts; off by default, `API_SERVER_CREATE_ENABLE`) |
+| `POST /api/v1/open` | open a secret link, with its passphrase, on the server (for scripts; off by default, `API_SERVER_OPEN_ENABLE`) |
+| `GET /api/v1/secrets/{id}` | check a secret without using a view; passphrase parameters (`API_SECRET_META_ENABLE`) |
 | `POST /api/v1/secrets/{id}/reveal` | take one view, get the ciphertext |
-| `GET /api/v1/receipts/{id}` | status for the sender (token scope `status`; `STATUS_ACCESS=signed-in`: creator, responsible, openers after sign-in; `ENABLE_RECEIPT_API`) |
-| `POST /api/v1/receipts/{id}/burn` | destroy the secret now (token scope `burn`; `STATUS_ACCESS=signed-in`: creator and responsible only) |
-| `GET /api/v1/downloads` | the command line clients of `/downloads`: `version`, per file `name`, `os`, `arch`, `platform`, `size`, `url` and `checksums` (`sha256`, `sha512`, `sha3_256`, `sha3_512`, `blake2b_512`), `checksumFiles` (their URLs), `signatures` (`repository`, `release`, `verify` command), `minVersion` and `recommendedVersion` (`ENABLE_DOWNLOADS`) |
-| `GET /api/v1/me` | who is signed in (sign-in on; `ENABLE_ME_API`) |
-| `GET /api/v1/me/secrets?status=&from=&to=&limit=` | the signed-in user's secrets (created by them, or for them or one of their groups) from the audit stream, metadata only, same shape as `/admin/secrets` without the `ip` and `userAgent` of the views (`MY_SECRETS`, `AUDIT_LOG_REDIS`; a session or an API token of the user with the scope `status`) |
-| `GET /api/v1/me/secrets/{ref}` | the status of a secret the signed-in user created, by its ref from `/me/secrets`: the answer of `GET /api/v1/receipts/{id}` for its creator, without `secretPath` (`SECRET_DETAILS`, `MY_SECRETS`, `ENABLE_RECEIPTS`; a session or a token with the scope `status`) |
-| `POST /api/v1/me/secrets/{ref}/burn` | burns it (same rules, `ENABLE_BURN`; a token needs the scope `burn`); `409 gone` when already gone |
-| `GET /api/v1/admin/secrets/{ref}` | admins: the status of any secret by its ref from `/admin/secrets`, as its creator sees it, without `secretPath`; `mayBurn` with `ADMIN_BURN` (burn: `POST /api/v1/admin/secrets/{ref}/burn`) (`SECRET_DETAILS`, `AUDIT_LOG_REDIS`, `ENABLE_RECEIPTS`) |
-| `GET /api/v1/groups?q=` | search groups for recipients (`RECIPIENT_GROUPS`: the listed groups, with `*` the directory) |
-| `GET /api/v1/people?q=` | search people for recipients (`RECIPIENT_USER_GROUP`, in the provider's directory): `{ people: [{ name, user, mail }] }`, put `user` into `recipients` |
-| `GET/POST /api/v1/tokens`, `POST /api/v1/tokens/{id}/revoke` | personal API tokens (`API_TOKENS`; session only), see [API tokens](#api-tokens-and-admin-api) |
+| `GET /api/v1/receipts/{id}` | status for the sender (token scope `status`; `RECEIPT_ACCESS=signed-in`: creator, responsible, openers after sign-in; `API_RECEIPT_ENABLE`) |
+| `POST /api/v1/receipts/{id}/burn` | destroy the secret now (token scope `burn`; `RECEIPT_ACCESS=signed-in`: creator and responsible only) |
+| `GET /api/v1/downloads` | the command line clients of `/downloads`: `version`, per file `name`, `os`, `arch`, `platform`, `size`, `url` and `checksums` (`sha256`, `sha512`, `sha3_256`, `sha3_512`, `blake2b_512`), `checksumFiles` (their URLs), `signatures` (`repository`, `release`, `verify` command), `minVersion` and `recommendedVersion` (`DOWNLOADS_ENABLE`) |
+| `GET /api/v1/me` | who is signed in (sign-in on; `API_ME_ENABLE`) |
+| `GET /api/v1/me/secrets?status=&from=&to=&limit=` | the signed-in user's secrets (created by them, or for them or one of their groups) from the audit stream, metadata only, same shape as `/admin/secrets` without the `ip` and `userAgent` of the views (`MY_SECRETS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`; a session or an API token of the user with the scope `status`) |
+| `GET /api/v1/me/secrets/{ref}` | the status of a secret the signed-in user created, by its ref from `/me/secrets`: the answer of `GET /api/v1/receipts/{id}` for its creator, without `secretPath` (`MY_SECRETS_DETAILS_ENABLE`, `MY_SECRETS_ENABLE`, `RECEIPT_ENABLE`; a session or a token with the scope `status`) |
+| `POST /api/v1/me/secrets/{ref}/burn` | burns it (same rules, `BURN_ENABLE`; a token needs the scope `burn`); `409 gone` when already gone |
+| `GET /api/v1/admin/secrets/{ref}` | admins: the status of any secret by its ref from `/admin/secrets`, as its creator sees it, without `secretPath`; `mayBurn` with `ADMIN_BURN_ENABLE` (burn: `POST /api/v1/admin/secrets/{ref}/burn`) (`MY_SECRETS_DETAILS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`, `RECEIPT_ENABLE`) |
+| `GET /api/v1/groups?q=` | search groups for recipients (`RECIPIENTS_GROUPS`: the listed groups, with `*` the directory) |
+| `GET /api/v1/people?q=` | search people for recipients (`RECIPIENTS_USER_GROUP`, in the provider's directory): `{ people: [{ name, user, mail }] }`, put `user` into `recipients` |
+| `GET/POST /api/v1/tokens`, `POST /api/v1/tokens/{id}/revoke` | personal API tokens (`API_TOKEN_ENABLE`; session only), see [API tokens](#api-tokens-and-admin-api) |
 | `GET /api/v1/admin/audit`, `/admin/audit/verify`, `/admin/tokens` | audit log and all tokens for admins (`ADMIN_USERS`, `ADMIN_GROUPS`) |
 
-With `AUDIT_LOG` every answer carries `X-Run-Id` and `X-Request-Id` (the
+With `AUDIT_LOG_ENABLE` every answer carries `X-Run-Id` and `X-Request-Id` (the
 caller's own or a new UUID) and each action is an audit event
-([Audit log](#audit-log)). With `API_TOKENS` scripts authenticate with
+([Audit log](#audit-log)). With `API_TOKEN_ENABLE` scripts authenticate with
 `Authorization: Bearer vnly_...`; with `API_TOKEN_REQUIRED=true` only so
 (`401 token_required`). Refusals: `401 invalid_token` / `token_expired`,
 `403 ip_not_allowed` / `insufficient_scope`; `403 ip_denied` when the
@@ -62,7 +62,7 @@ call answers `426 {"error": "client_outdated", "minVersion": "3.1.0",
 ([CONFIG.md](CONFIG.md#client-versions)). Without the header nothing
 applies.
 
-Download pages (not part of the API, `ENABLE_DOWNLOADS`): `GET /downloads`
+Download pages (not part of the API, `DOWNLOADS_ENABLE`): `GET /downloads`
 (the page), `GET /downloads/<file>` (a binary as attachment), and the
 checksum files `GET /downloads/SHA256SUMS`, `SHA512SUMS`, `SHA3-256SUMS`,
 `SHA3-512SUMS`, `B2SUMS` (`text/plain`, format of `sha256sum -c`).
@@ -77,7 +77,7 @@ Pages of the sign-in (not part of the API): `GET /auth/login?return=/s/<id>`,
 
 The [clients](CLIENTS.md) do the encryption themselves. With curl only,
 the server has to encrypt: `/v1/share` and `/v1/open` need
-`ENABLE_SERVER_CREATE_API=true` and `ENABLE_SERVER_OPEN_API=true`.
+`API_SERVER_CREATE_ENABLE=true` and `API_SERVER_OPEN_ENABLE=true`.
 
 ```bash
 # Server-side encryption: returns shareUrl and receiptUrl with the key.
@@ -97,14 +97,14 @@ curl -s -X POST https://ots.example.com/api/v1/share \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"secret":"s3cret","recipients":["bob@example.com"],"recipientGroups":["<group id>"]}'
 
-# The same with responsible people (RESPONSIBLE): they may see the status
-# and burn it (STATUS_ACCESS=signed-in).
+# The same with responsible people (RESPONSIBLE_MODE): they may see the status
+# and burn it (RECEIPT_ACCESS=signed-in).
 curl -s -X POST https://ots.example.com/api/v1/share \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"secret":"s3cret","recipients":["bob@example.com"],"responsibleGroups":["<group id>"]}'
 
 # Status and burn with the receipt id from the answer (with
-# STATUS_ACCESS=signed-in also with the token of an allowed person)
+# RECEIPT_ACCESS=signed-in also with the token of an allowed person)
 curl -s https://ots.example.com/api/v1/receipts/<receiptId>
 curl -s -X POST https://ots.example.com/api/v1/receipts/<receiptId>/burn
 ```
@@ -137,19 +137,19 @@ release. An operation that is going away is marked `deprecated` in the
 OpenAPI document and answers with a `Deprecation` header (RFC 9745), and
 with `Sunset` (RFC 8594) once the date is set; the release notes
 (`CHANGELOG.md`, GitHub releases) say so. The endpoints available on one
-server also depend on its switches (`ENABLE_*`); `/api/v1` and
+server also depend on its switches (`*_ENABLE`); `/api/v1` and
 `/api/openapi.json` list exactly those.
 
 ## MCP and OAuth endpoints
 
 Outside `/api` and not in the OpenAPI document; what they do and how to
 set them up: [CONFIG.md](CONFIG.md#mcp-server). The `/.well-known/oauth-*`
-and `/oauth/*` endpoints exist only with `MCP_OAUTH`; `/oauth/*` has its
+and `/oauth/*` endpoints exist only with `MCP_OAUTH_ENABLE`; `/oauth/*` has its
 own rate limit (`RATE_LIMIT_READ`, bucket `oauth`).
 
 | Method and path | Purpose |
 |---|---|
-| `POST /mcp` | MCP server (`ENABLE_MCP`): one JSON-RPC message per request, answered as JSON (Streamable HTTP without sessions); tools `create_secret` (`ENABLE_SERVER_CREATE_MCP`), `open_secret` (`ENABLE_SERVER_OPEN_MCP`), `list_my_secrets` (comments as `creatorComment`) and `burn_my_secret` (sign-in, `MY_SECRETS`, `SECRET_DETAILS`), `get_secret_status`, `burn_secret`. `burn_secret` and `burn_my_secret` always ask first in the same way (2026-07-28 only; `message`: the burn question with the ref or receipt id). With `CONFIRM_CHECKBOX=true` `create_secret` (2026-07-28 only) answers first with `resultType: "input_required"` and `inputRequests.confirm`, an `elicitation/create` in form mode (`message`: warnings by kind and the rule; schema `{"confirm": boolean}`); the client retries with `params.inputResponses.confirm` = `{"action": "accept", "content": {"confirm": true}}`, then the server sends `"confirmed": true` to the API. The tool has no `confirmed` argument; tool errors `confirmation_declined` (decline, cancel) and `confirmation_unavailable` (older protocol or no elicitation in form mode). Switched off: `404` with a JSON-RPC error. With `MCP_OAUTH` and no valid token: `401` with `WWW-Authenticate: Bearer resource_metadata="<BASE_URL>/.well-known/oauth-protected-resource/mcp", scope="create status"`; a tool without the token's scope: `403` with `error="insufficient_scope"` and JSON-RPC `-32001`. Versions `MCP_PROTOCOL_VERSIONS`; errors: `-32020` missing or differing `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` header, `-32022` unsupported version (`data.supported`, `data.requested`), `-32602` bad params or missing `_meta` (2026-07-28), `-32600` bad message or an `id` that is not a string or integer, all with `400`; `-32601` unknown method (`404` with 2026-07-28); `GET`/`DELETE` `405`. Own rate limit counter (bucket `mcp`) |
+| `POST /mcp` | MCP server (`MCP_ENABLE`): one JSON-RPC message per request, answered as JSON (Streamable HTTP without sessions); tools `create_secret` (`MCP_SERVER_CREATE_ENABLE`), `open_secret` (`MCP_SERVER_OPEN_ENABLE`), `list_my_secrets` (comments as `creatorComment`) and `burn_my_secret` (sign-in, `MY_SECRETS_ENABLE`, `MY_SECRETS_DETAILS_ENABLE`), `get_secret_status`, `burn_secret`. `burn_secret` and `burn_my_secret` always ask first in the same way (2026-07-28 only; `message`: the burn question with the ref or receipt id). With `CONFIRM_CHECKBOX=true` `create_secret` (2026-07-28 only) answers first with `resultType: "input_required"` and `inputRequests.confirm`, an `elicitation/create` in form mode (`message`: warnings by kind and the rule; schema `{"confirm": boolean}`); the client retries with `params.inputResponses.confirm` = `{"action": "accept", "content": {"confirm": true}}`, then the server sends `"confirmed": true` to the API. The tool has no `confirmed` argument; tool errors `confirmation_declined` (decline, cancel) and `confirmation_unavailable` (older protocol or no elicitation in form mode). Switched off: `404` with a JSON-RPC error. With `MCP_OAUTH_ENABLE` and no valid token: `401` with `WWW-Authenticate: Bearer resource_metadata="<BASE_URL>/.well-known/oauth-protected-resource/mcp", scope="create status"`; a tool without the token's scope: `403` with `error="insufficient_scope"` and JSON-RPC `-32001`. Versions `MCP_PROTOCOL_VERSIONS`; errors: `-32020` missing or differing `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` header, `-32022` unsupported version (`data.supported`, `data.requested`), `-32602` bad params or missing `_meta` (2026-07-28), `-32600` bad message or an `id` that is not a string or integer, all with `400`; `-32601` unknown method (`404` with 2026-07-28); `GET`/`DELETE` `405`. Own rate limit counter (bucket `mcp`) |
 | `GET /.well-known/oauth-protected-resource`, `.../oauth-protected-resource/mcp` | protected resource metadata (RFC 9728): `resource` `<BASE_URL>/mcp`, this server as authorization server, the scopes |
 | `GET /.well-known/oauth-authorization-server` | authorization server metadata (RFC 8414): the endpoints below, `code` with PKCE `S256`, public clients only (`none`) |
 | `POST /oauth/register` | dynamic client registration (RFC 7591): `redirect_uris` (1 to 5 loopback URIs), `client_name`, `application_type` only `native` (or left out) → `201` with a signed `client_id` (nothing is stored) |
@@ -181,17 +181,17 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | Key | Type | Content | Lifetime |
 |---|---|---|---|
 | `s:<id>` | hash | `ct`, `iv`, `salt`, `it`, `vh` (verifier hash), `views` left, `attempts`, `rid`, `created`, `expires`, `to` (recipients as HMAC-SHA256 with `AUTH_SECRET`, only when restricted) | until expiry, last view or burn |
-| `r:<rid>` | hash | `sid`, `created`, `expires`, `maxViews`, `viewsLeft`, `state`, `pass`, `burned`, `rc` (number of recipients), `cm` (the comment, `AUDIT_COMMENT`), with `STATUS_ACCESS=signed-in` `cr` (creator), `rs` (responsible, HMAC-SHA256 like `to`) and `who` (names and addresses of creator, responsible and recipients, to show; the full names of responsible people and recipients only as far as the people search knows them) | expiry + `RECEIPT_KEEP` |
-| `r:<rid>:o` | set | HMACs of who opened the secret signed in (`STATUS_ACCESS=signed-in`: they may see the status) | like `r:<rid>` |
-| `r:<rid>:v` | list | view times (ms); with `RECEIPT_SHOW_VIEWER` and `STATUS_ACCESS=signed-in` `time<TAB>name<TAB>address` of the signed-in viewer (only the chosen fields) | like the receipt |
+| `r:<rid>` | hash | `sid`, `created`, `expires`, `maxViews`, `viewsLeft`, `state`, `pass`, `burned`, `rc` (number of recipients), `cm` (the comment, `AUDIT_COMMENT_MODE`), with `RECEIPT_ACCESS=signed-in` `cr` (creator), `rs` (responsible, HMAC-SHA256 like `to`) and `who` (names and addresses of creator, responsible and recipients, to show; the full names of responsible people and recipients only as far as the people search knows them) | expiry + `RECEIPT_KEEP` |
+| `r:<rid>:o` | set | HMACs of who opened the secret signed in (`RECEIPT_ACCESS=signed-in`: they may see the status) | like `r:<rid>` |
+| `r:<rid>:v` | list | view times (ms); with `RECEIPT_SHOW_VIEWER` and `RECEIPT_ACCESS=signed-in` `time<TAB>name<TAB>address` of the signed-in viewer (only the chosen fields) | like the receipt |
 | `sess:<hash>` | hash | a sign-in: `name`, `user`, `mail` (only with `ENTRA_SHOW_ADDRESS=mail` and a mail address other than `user`), `ids` (the recipient hashes of the user's addresses and groups), `created`, with `AUTH_LOGOUT=provider` `it` (the ID token, only sent back to the provider as `id_token_hint` at sign-out); the key is the SHA-256 of the cookie | `AUTH_SESSION_TTL` |
 | `oidc:<state>` | hash | a sign-in in progress: PKCE verifier, nonce, return path; the callback also needs the `state` in the cookie `vanishly-login` (`__Secure-vanishly-login` behind HTTPS) of the browser that started it | 10 minutes, used once |
-| `oauth:req:<id>` | hash | an MCP client's sign-in in progress (`MCP_OAUTH`): `c` (client id), `r` (redirect URI), `ch` (PKCE challenge), `st` (state), `sc` (scopes asked) | 10 minutes, used once |
+| `oauth:req:<id>` | hash | an MCP client's sign-in in progress (`MCP_OAUTH_ENABLE`): `c` (client id), `r` (redirect URI), `ch` (PKCE challenge), `st` (state), `sc` (scopes asked) | 10 minutes, used once |
 | `oauth:code:<sha256>` | hash | an authorization code (only its SHA-256 as key): `u`, `n`, `ids` (the person), `c`, `r`, `ch`, `sc` (scopes granted) | 1 minute, used once |
 | `rl:<bucket>:<hash>` | string | request counter per client IP (buckets `create`, `read`, `mcp`, with sign-in `auth`, `all` and `oauth`); the IP is stored only as a truncated HMAC-SHA256 with `RATE_LIMIT_KEY` | `RATE_LIMIT_WINDOW` |
 | `rl:tok:<hash>` | string | calls of one API token (`API_TOKEN_RATE_LIMIT`) | `RATE_LIMIT_WINDOW` |
-| `tok:<id>` | hash | an API token: `h` (HMAC-SHA256 of the token with a key derived from `AUTH_SECRET`, never the token), `own`/`nm` (owner address and name; `svc:<name>` for a technical user), `svc` (the technical user), `ids` (the owner's recipient hashes, renewed at each sign-in), `name`, `created`, `expires`, `ips`, `scopes`, `v` (`2`; without it `status` also means `burn`), `aud` (`mcp`: a token from `MCP_OAUTH`, valid only at `/mcp`; empty: everywhere), `used`, `revoked`, `by` | until 30 days after expiry or revocation; without expiry kept |
-| `tokpol:<hash>` | hash | token permissions of a user or group (`API_TOKEN_ADMIN_POLICY`): `type`, `subject` (address or group), `scopes`, `max`, `by`, `at`, `v` (as for `tok:<id>`); the hash is the recipient hash of the address or group | kept |
+| `tok:<id>` | hash | an API token: `h` (HMAC-SHA256 of the token with a key derived from `AUTH_SECRET`, never the token), `own`/`nm` (owner address and name; `svc:<name>` for a technical user), `svc` (the technical user), `ids` (the owner's recipient hashes, renewed at each sign-in), `name`, `created`, `expires`, `ips`, `scopes`, `v` (`2`; without it `status` also means `burn`), `aud` (`mcp`: a token from `MCP_OAUTH_ENABLE`, valid only at `/mcp`; empty: everywhere), `used`, `revoked`, `by` | until 30 days after expiry or revocation; without expiry kept |
+| `tokpol:<hash>` | hash | token permissions of a user or group (`API_TOKEN_ADMIN_POLICY_ENABLE`): `type`, `subject` (address or group), `scopes`, `max`, `by`, `at`, `v` (as for `tok:<id>`); the hash is the recipient hash of the address or group | kept |
 | `tokpol:all` | set | the hashes of all token permissions | kept |
 | `svc:<name>` | hash | a technical user: `name`, `desc`, `resp` (responsible address), `ips` (default networks), `on`, `max`, `created`, `by`, `updated` | kept |
 | `svc:all` | set | the names of all technical users | kept |
@@ -199,7 +199,7 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | `luser:all` | set | the addresses of all local accounts | kept |
 | `rl:login:<hash>` | string | failed sign-ins of a local account in this window (HMAC of the address, `LOCAL_LOGIN_ATTEMPTS`) | the window |
 | `tok:u:<hash>`, `tok:all` | set | token ids of a user (HMAC of the address) and of all users | as long as the tokens |
-| `audit` | stream | `AUDIT_LOG_REDIS`: field `e`, the audit event as written | kept (`AUDIT_LOG_REDIS_MAXLEN` trims) |
+| `audit` | stream | `AUDIT_LOG_REDIS_ENABLE`: field `e`, the audit event as written | kept (`AUDIT_LOG_REDIS_MAXLEN` trims) |
 | `audit:head:<instance>` | string | `{"seq":n,"hash":"..."}`: the chain head of an instance, to continue after a restart | kept |
 
 A view is taken by one Lua script (`EXISTS`, verifier compare with
@@ -209,7 +209,7 @@ guess more often than `PASSPHRASE_ATTEMPTS`.
 
 ## Audit log
 
-`AUDIT_LOG=true` (settings: [CONFIG.md](CONFIG.md#audit-log-audit_log-audit_comment)).
+`AUDIT_LOG_ENABLE=true` (settings: [CONFIG.md](CONFIG.md#audit-log-audit_log-audit_comment)).
 One JSON object per event, one per line (`AUDIT_LOG_PRETTY=true`: indented),
 in UTF-8, keys in a fixed order, empty values left out, times in ISO 8601
 UTC with milliseconds.
@@ -223,14 +223,14 @@ UTC with milliseconds.
 | `secret.created` | a secret was stored: creator, recipients (addresses, groups), responsible, comment, `details` (`encrypted` browser/server, `ttl_s`, `expires`, `max_views`, `passphrase` yes/no, `restricted`, `size` bucket) | success |
 | `secret.revealed` | a view was handed out (`details.via` browser/server, `views_left`) | success |
 | `secret.reveal_denied` | `login_required`, `not_recipient`, `bad_passphrase` (`attempts_left`), `not_found` | denied |
-| `secret.burned` | `reason`: `manual` (status page), `admin` (an admin, `details.admin`; `ADMIN_BURN`) or `passphrase_attempts` | success |
+| `secret.burned` | `reason`: `manual` (status page), `admin` (an admin, `details.admin`; `ADMIN_BURN_ENABLE`) or `passphrase_attempts` | success |
 | `secret.burn_denied`, `receipt.viewed`, `receipt.denied` | the status page | success / denied |
 | `auth.login`, `auth.logout`, `auth.failed` | sign-in; with `AUTH_PROVIDER=local` `auth.failed` has `reason` `bad_credentials`, `disabled`, `locked` or `wrong_password` (and `details.user` only when the account exists) | success / denied |
 | `auth.password_changed` | a local account changed its own password | success |
 | `admin.user_created`, `admin.user_changed` (old, new), `admin.user_disabled`, `admin.user_enabled`, `admin.user_password_reset`, `admin.user_deleted` | local accounts (`AUTH_PROVIDER=local`); the first admin as `admin.user_created` by `system` with `reason` `bootstrap`. Never a password | success |
-| `api.token_created`, `api.token_revoked`, `api.token_create_denied` | the API token page (`details.token` id and name, `expires`, `networks`, `scopes`); denied with `reason` `not_enabled` (API_TOKEN_USERS/GROUPS) or `limit_reached` (`details.active`, `details.max`); a token an MCP client got by signing in (`MCP_OAUTH`) has `details.via` `oauth` and `details.client` (its name), with the person as actor | success / denied |
+| `api.token_created`, `api.token_revoked`, `api.token_create_denied` | the API token page (`details.token` id and name, `expires`, `networks`, `scopes`); denied with `reason` `not_enabled` (API_TOKEN_USERS/GROUPS) or `limit_reached` (`details.active`, `details.max`); a token an MCP client got by signing in (`MCP_OAUTH_ENABLE`) has `details.via` `oauth` and `details.client` (its name), with the person as actor | success / denied |
 | `api.token_used` | every call with a token, with `http.response.status_code` and the error `reason` | success / denied / error |
-| `api.token_audience_denied` | a token bound to `/mcp` (`MCP_OAUTH`) used on the API; `details.audience` | denied |
+| `api.token_audience_denied` | a token bound to `/mcp` (`MCP_OAUTH_ENABLE`) used on the API; `details.audience` | denied |
 | `mcp.tool_called` | every MCP `tools/call`: `details.tool`, `scope`, `method`, `request_id`, `protocol_version`, `client` (name, version from `clientInfo`); `reason` on refusals (`unknown_tool`, `invalid_arguments`, `invalid_receipt`, `insufficient_scope`, `confirmation_declined`, `confirmation_unavailable`, the API's error code), route `/mcp`; with `CONFIRM_CHECKBOX` and on every burn `details.confirmation` `requested` (for `create_secret` with `details.warned`: whether the question warned about access data; not which, nothing of the content) or `accepted`. The API call it makes has its own events | success / denied / error |
 | `mcp.request`, `mcp.request_denied` | any other MCP method (`initialize`, `server/discover`, `tools/list`, ...); refused messages with `reason` `origin_not_allowed`, `header_mismatch`, `unsupported_protocol_version`, `invalid_params`, `invalid_request`, `invalid_request_id` and the HTTP status; `mcp.request` with `reason` `unknown_method` | success / denied |
 | `api.token_denied`, `api.token_expired`, `api.ip_denied` | refused token (`reason`: unknown, revoked, malformed; expired; other address, with the allowed networks) | denied |
@@ -298,7 +298,7 @@ copy elsewhere (stdout shipping, syslog, OTLP, Redis, a checkpoint) and
 | `POST /api/v1/tokens` | session | `{name, expires, ips, scopes}` → `201 {token, ...}` (token shown once) |
 | `POST /api/v1/tokens/{id}/revoke` | session | revoke an own token |
 | `GET /api/v1/admin/tokens`, `POST /api/v1/admin/tokens/{id}/revoke` | admin session | all tokens |
-| `GET/POST /api/v1/admin/token-policies` | admin session | token permissions per user and group (`API_TOKEN_ADMIN_POLICY`) |
+| `GET/POST /api/v1/admin/token-policies` | admin session | token permissions per user and group (`API_TOKEN_ADMIN_POLICY_ENABLE`) |
 | `GET /api/v1/admin/audit?type=&outcome=&actor=&recipient=&runId=&q=&from=&to=&limit=&format=json\|csv\|jsonl` | admin session | the audit log, newest first; CSV cells that start with `= + - @` are prefixed with `'`; the last CSV column is `user_agent` |
 | `GET /api/v1/admin/audit/verify` | admin session | the chain check of `AUDIT_LOG_FILE` |
 
@@ -312,7 +312,7 @@ A token never manages tokens. Calls with a token:
 Every admin function is also an API (`/api/v1/admin/...`, in
 [openapi.json](../openapi/openapi.json), tag `admin`). Callers: a signed-in
 admin (session), or a technical user's token with the scope `admin`
-(`API_ADMIN_TOKENS=true`; from its networks, with `X-Audit-Comment` unless
+(`API_ADMIN_TOKEN_ENABLE=true`; from its networks, with `X-Audit-Comment` unless
 `API_ADMIN_COMMENT=optional`). Personal tokens, technical users without
 `admin` and other sessions get `403` on every admin route (logged as
 `api.scope_denied`). Every call is in the audit log with the admin or the
@@ -322,8 +322,8 @@ technical user and token, the comment and the run id.
 |---|---|
 | `GET /admin/status` | what is on, Redis persistence, warnings |
 | `GET /admin/audit`, `GET /admin/audit/verify` | audit log (filter, `format=csv\|jsonl`), chain check |
-| `GET /admin/secrets?creator=&recipient=&status=&from=&to=&limit=` | secrets overview from the audit stream (metadata only; `AUDIT_LOG_REDIS`); each view with `at`, `by`, `name`, `via` (browser, api, token), `ip` and `userAgent` (as `AUDIT_LOG_IP`/`AUDIT_LOG_USER_AGENT` record them) |
-| `POST /admin/secrets/{ref}/burn` | burn a secret by its `ref` from the overview (`ADMIN_BURN`, `ENABLE_BURN`): `200 {state: "burned"}`, `409 gone` (already opened, expired or burned), `404` unknown |
+| `GET /admin/secrets?creator=&recipient=&status=&from=&to=&limit=` | secrets overview from the audit stream (metadata only; `AUDIT_LOG_REDIS_ENABLE`); each view with `at`, `by`, `name`, `via` (browser, api, token), `ip` and `userAgent` (as `AUDIT_LOG_IP`/`AUDIT_LOG_USER_AGENT` record them) |
+| `POST /admin/secrets/{ref}/burn` | burn a secret by its `ref` from the overview (`ADMIN_BURN_ENABLE`, `BURN_ENABLE`): `200 {state: "burned"}`, `409 gone` (already opened, expired or burned), `404` unknown |
 | `GET /admin/tokens`, `POST /admin/tokens/{id}/revoke` | all tokens |
 | `GET /admin/users`, `POST /admin/users` | `AUTH_PROVIDER=local`: the accounts (no hashes), `me` (the caller's own address), `minPasswordLength`; create `{user, password, name, role, groups, disabled}` |
 | `POST /admin/users/{user}`, `POST /admin/users/{user}/password`, `POST /admin/users/{user}/delete` | change `{name, role, groups, disabled}` (disabling ends the sessions and revokes the tokens), reset the password `{password}`, delete; `409 last_admin` for the last active admin, `409 self` for your own account |

@@ -10,17 +10,17 @@ podAnnotations:
   example.com/scrape: "false"
 config:
   TRUST_PROXY: "10.0.0.0/8"
-  HSTS: true
+  HSTS_ENABLE: true
   TEMPLATE: ci-brand
-  MAX_VIEWS: 5
+  VIEWS_MAX: 5
   TTL_OPTIONS: 15m,1h,1d,7d
-  DEFAULT_TTL: 1d
+  TTL_DEFAULT: 1d
   CONFIRM_CHECKBOX: true
   CONFIRM_TEXT_EN: I only share one password here.
 secretConfig:
   CONFIRM_TEXT_DE: Ich teile hier nur ein Passwort.
 extraEnv:
-  - name: ACCESS_LOG
+  - name: ACCESS_LOG_ENABLE
     value: "false"
 templates:
   files:
