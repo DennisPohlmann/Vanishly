@@ -9,7 +9,7 @@ Full documentation: [docs/CLIENTS.md](https://github.com/DennisPohlmann/Vanishly
 <dependency>
   <groupId>io.github.dennispohlmann</groupId>
   <artifactId>vanishly</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 ```
 
