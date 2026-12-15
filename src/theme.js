@@ -203,6 +203,7 @@ export function loadTheme(config, version) {
     [f.viewLog, 'no-view-log'],
     [f.receiptShareLink, 'no-receipt-key'],
     [f.generator, 'no-generator'],
+    [f.generatorExtended, 'no-generator-extended'],
     [langSwitch, 'no-lang-switch'],
     [f.themeToggle, 'no-theme-toggle'],
     [f.apiLink, 'no-api-link'],

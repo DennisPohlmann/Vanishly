@@ -482,3 +482,55 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
   for (const p of problems) console.log(`a11y: ${p}`);
   assert.equal(problems.length, 0, `${problems.length} accessibility problems, see the a11y: lines`);
 });
+
+// ENABLE_GENERATOR_EXTENDED switches "Generate specific password" on its own; GENERATOR_* are only its starting values.
+test('"Generate specific password": own switch, generator settings only as defaults', async () => {
+  /** @param {Record<string, string>} env */
+  const serve = async (env) => {
+    const config = loadConfig({ REDIS_URL: redisUrl, REDIS_PREFIX: `pwgen${process.pid}:`, ACCESS_LOG: 'false', ...env });
+    const store = await Store.connect(redisUrl, config);
+    const srv = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' }).listen(0, '127.0.0.1');
+    await new Promise((r) => srv.once('listening', r));
+    return { base: `http://127.0.0.1:${/** @type {any} */ (srv.address()).port}`, close: async () => { srv.close(); await store.close(); } };
+  };
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  // ENABLE_GENERATOR=false no longer takes the dialog away; the defaults come from GENERATOR_*, the limits do not.
+  let s = await serve({ ENABLE_GENERATOR: 'false', GENERATOR_LENGTH: '12', GENERATOR_COMPLEXITY: 'lower,digit' });
+  try {
+    await page.goto(`${s.base}/`);
+    await page.click('#secret-expand');
+    assert.equal(await page.locator('#secret-generate').count(), 0);
+    await page.click('#secret-pwgen');
+    await page.waitForSelector('#pwgen-dialog[open]');
+    assert.equal(await page.inputValue('#pwgen-length'), '12');
+    assert.deepEqual(
+      [await page.isChecked('#pwgen-upper'), await page.isChecked('#pwgen-digits'), await page.isChecked('#pwgen-symbols')],
+      [false, true, false],
+    );
+    await page.fill('#pwgen-length', '100');
+    await page.fill('#pwgen-count', '2');
+    await page.check('#pwgen-upper');
+    await page.check('#pwgen-symbols');
+    await page.click('#pwgen-go');
+    await page.waitForSelector('#pwgen-dialog:not([open])', { state: 'attached' });
+    const pws = (await page.inputValue('#secret')).split('\n');
+    assert.deepEqual(pws.map((p) => p.length), [100, 100]);
+    assert.ok(pws.every((p) => /[A-Z]/.test(p) && /[^A-Za-z0-9]/.test(p)));
+  } finally {
+    await s.close();
+  }
+  // ENABLE_GENERATOR_EXTENDED=false: no "Generate specific password", the "Generate" button stays.
+  s = await serve({ ENABLE_GENERATOR_EXTENDED: 'false' });
+  try {
+    await page.goto(`${s.base}/`);
+    assert.ok(await page.isVisible('#generate'));
+    await page.click('#secret-expand');
+    assert.equal(await page.locator('#secret-generate').count(), 1);
+    assert.equal(await page.locator('#secret-pwgen').count(), 0);
+    assert.equal(await page.locator('#pwgen-dialog').count(), 0);
+  } finally {
+    await s.close();
+    await ctx.close();
+  }
+});

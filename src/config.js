@@ -291,7 +291,7 @@ export const SETTINGS = [
   'ENABLE_CREATE_API', 'ENABLE_REVEAL_API', 'ENABLE_RECEIPT_API', 'ENABLE_API_INDEX',
   'RESPONSIBLE', 'STATUS_ACCESS',
   'ENABLE_PASSPHRASE', 'ENABLE_VIEWS', 'ENABLE_RECEIPTS', 'ENABLE_BURN', 'ENABLE_VIEW_LOG',
-  'ENABLE_RECEIPT_SHARE_LINK', 'ENABLE_GENERATOR', 'ENABLE_LANG_SWITCH', 'ENABLE_THEME_TOGGLE',
+  'ENABLE_RECEIPT_SHARE_LINK', 'ENABLE_GENERATOR', 'ENABLE_GENERATOR_EXTENDED', 'ENABLE_LANG_SWITCH', 'ENABLE_THEME_TOGGLE',
   'ENABLE_GITHUB_LINK', 'ENABLE_DOCS', 'DOCS_URL', 'VANISHLY_VERSION', 'ENABLE_DOWNLOADS', 'ENABLE_DOWNLOADS_LINK', 'CLIENT_MIN_VERSION', 'CLIENT_RECOMMENDED_VERSION',
   'AUDIT_LOG', 'AUDIT_LOG_FORMAT', 'AUDIT_LOG_PRETTY', 'AUDIT_LOG_FILE', 'AUDIT_LOG_FSYNC', 'AUDIT_LOG_STDOUT',
   'AUDIT_LOG_REDIS', 'AUDIT_LOG_REDIS_MAXLEN', 'AUDIT_LOG_HMAC_KEY', 'AUDIT_LOG_HMAC_KEY_FILE', 'AUDIT_LOG_FAIL',
@@ -1212,6 +1212,8 @@ export function loadConfig(env = process.env) {
       viewLog: sw('ENABLE_VIEW_LOG', true),
       receiptShareLink: sw('ENABLE_RECEIPT_SHARE_LINK', true),
       generator: sw('ENABLE_GENERATOR', true),
+      // ENABLE_GENERATOR_EXTENDED: "Generate specific password", on its own (GENERATOR_* are only its starting values).
+      generatorExtended: sw('ENABLE_GENERATOR_EXTENDED', true),
       // The server encrypts / decrypts: over the API (POST /v1/share, /v1/open) and over MCP
       // (create_secret, open_secret) each on its own, since an AI client passes the secret on.
       shareApi: sw('ENABLE_SERVER_CREATE_API', false),

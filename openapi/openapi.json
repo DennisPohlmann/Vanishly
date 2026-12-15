@@ -5854,6 +5854,7 @@
               "viewLog",
               "receiptShareLink",
               "generator",
+              "generatorExtended",
               "shareApi",
               "langSwitch",
               "themeToggle",
@@ -5888,6 +5889,9 @@
                 "type": "boolean"
               },
               "generator": {
+                "type": "boolean"
+              },
+              "generatorExtended": {
                 "type": "boolean"
               },
               "shareApi": {

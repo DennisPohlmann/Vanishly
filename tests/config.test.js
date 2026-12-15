@@ -194,6 +194,10 @@ test('feature switches', () => {
   assert.equal(loadConfig({}).features.githubLink, true);
   assert.equal(loadConfig({ ENABLE_GITHUB_LINK: 'false' }).features.githubLink, false);
   assert.throws(() => loadConfig({ ENABLE_GITHUB_LINK: 'maybe' }), /invalid switch/);
+  // "Generate specific password" has its own switch, independent of ENABLE_GENERATOR.
+  assert.equal(loadConfig({}).features.generatorExtended, true);
+  assert.deepEqual([loadConfig({ ENABLE_GENERATOR: 'false' }).features.generatorExtended, loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }).features.generator], [true, true]);
+  assert.equal(loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }).features.generatorExtended, false);
   assert.throws(() => loadConfig({ ENABLE_PASSPHRASE: 'false', REQUIRE_PASSPHRASE: 'true' }), /REQUIRE_PASSPHRASE/);
   const c = loadConfig({ ENABLE_API: 'false' });
   assert.deepEqual([c.api, c.apiDocs, c.features.shareApi, c.features.apiLink], [false, false, false, false]);

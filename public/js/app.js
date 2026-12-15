@@ -104,14 +104,17 @@ function expandable(field) {
       big.focus();
     });
     actions.append(again);
-    // "Generate specific password": a small dialog with the options of pwgen.
+  }
+  // "Generate specific password" (ENABLE_GENERATOR_EXTENDED, apart from ENABLE_GENERATOR): a small dialog with
+  // the options of pwgen; GENERATOR_LENGTH / _COMPLEXITY are only its starting values.
+  if (gen && !field.readOnly && !off('generator-extended')) {
     const special = document.createElement('button');
     special.type = 'button';
     special.className = 'btn btn-small';
     special.id = `${field.id}-pwgen`;
     special.textContent = t('home.pwgen');
     special.setAttribute('aria-haspopup', 'dialog');
-    const options = pwgenDialog(Number(gen.dataset.length || 20), (/** @type {string[]} */ pws) => {
+    const options = pwgenDialog(Number(gen.dataset.length || 20), (gen.dataset.sets || '').split(',').filter(Boolean), (/** @type {string[]} */ pws) => {
       big.value = pws.join('\n');
       field.value = big.value;
       field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -187,10 +190,13 @@ function expandable(field) {
  * length, how many, capitals, numerals, symbols, completely random or
  * easier to pronounce, no ambiguous characters, no vowels, characters to
  * leave out. Hands the passwords to done and closes.
- * @param {number} length the default length (GENERATOR_LENGTH)
+ * @param {number} length the starting length (GENERATOR_LENGTH)
+ * @param {string[]} sets the starting character classes (GENERATOR_COMPLEXITY; empty: all)
  * @param {(pws: string[]) => void} done
  */
-function pwgenDialog(length, done) {
+function pwgenDialog(length, sets, done) {
+  /** @param {string} c */
+  const has = (c) => !sets.length || sets.includes(c);
   const dlg = document.createElement('dialog');
   dlg.className = 'pwgen-dialog';
   dlg.id = 'pwgen-dialog';
@@ -245,9 +251,9 @@ function pwgenDialog(length, done) {
   const row = document.createElement('div');
   row.className = 'pwgen-row';
   row.append(len.wrap, cnt.wrap);
-  const upper = box('pwgen-upper', t('home.pwgenUpper'), true);
-  const digits = box('pwgen-digits', t('home.pwgenDigits'), true);
-  const symbols = box('pwgen-symbols', t('home.pwgenSymbols'), true);
+  const upper = box('pwgen-upper', t('home.pwgenUpper'), has('upper'));
+  const digits = box('pwgen-digits', t('home.pwgenDigits'), has('digit'));
+  const symbols = box('pwgen-symbols', t('home.pwgenSymbols'), has('symbol'));
   const secure = box('pwgen-secure', t('home.pwgenSecure'), true);
   const ambiguous = box('pwgen-ambiguous', t('home.pwgenAmbiguous'), false);
   const vowels = box('pwgen-vowels', t('home.pwgenVowels'), false);

@@ -60,7 +60,10 @@ numbers. On the create page your edits go back to the field and "Generate
 password" works there too, as does "Generate specific password": a small
 dialog with the options of `pwgen` (length, how many passwords, one per line,
 at least one capital, number or symbol or none, completely random or easier to
-pronounce, no ambiguous characters, no vowels, characters to leave out). On the reveal page the dialog is read-only and has a
+pronounce, no ambiguous characters, no vowels, characters to leave out). Every
+option can be changed freely there; the server's generator settings only set
+the starting values. Each button has its own switch (`ENABLE_GENERATOR`,
+`ENABLE_GENERATOR_EXTENDED`). On the reveal page the dialog is read-only and has a
 copy button.
 
 With a **passphrase** the key is mixed with a PBKDF2 hash of the
