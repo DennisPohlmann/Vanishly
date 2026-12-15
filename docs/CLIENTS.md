@@ -90,7 +90,7 @@ when receipts are switched off). Options:
 |---|---|
 | `ttl` | seconds until the secret expires (the server's `TTL_DEFAULT` without it) |
 | `views` | how often it can be opened |
-| `confirmed` | the person confirmed the content may be shared (`CONFIRM_CHECKBOX`) |
+| `confirmed` | the person confirmed the content may be shared (`CONFIRM_CHECKBOX_ENABLE`) |
 | `recipients`, `recipientGroups` | who may open it (with sign-in) |
 | `responsible`, `responsibleGroups` | who else sees its status |
 | `comment` | a note, shown on the status page |
@@ -262,7 +262,7 @@ The Python package (`pip install vanishly`) installs the same `vanishly` command
 | `--recipient X`, `--recipient-group G` | `share` | who may open it (repeatable) |
 | `--responsible X`, `--responsible-group G` | `share` | who else sees the status (repeatable) |
 | `--comment TEXT` | `share` | a note on the status page |
-| `--confirm` | `share` | confirms the content may be shared (`CONFIRM_CHECKBOX`) |
+| `--confirm` | `share` | confirms the content may be shared (`CONFIRM_CHECKBOX_ENABLE`) |
 | `--passphrase P`, `--passphrase-file F`, `--ask` | `share`, `open` | the passphrase (or `VANISHLY_PASSPHRASE`) |
 | `--server-side` | `share`, `open` | uses `/api/v1/share` and `/api/v1/open`: the server sees the secret |
 | `--data JSON\|@file\|-`, `--query key=value` | `api` | body and query (`--query` repeatable) |

@@ -122,7 +122,7 @@ export function receiptId(v) {
 }
 
 /**
- * Hints that a secret holds more than one password (CONFIRM_CHECKBOX): the
+ * Hints that a secret holds more than one password (CONFIRM_CHECKBOX_ENABLE): the
  * kinds found, never the matched text. Heuristics; they only warn.
  * @param {string} v
  * @returns {('url' | 'email' | 'user' | 'pair' | 'host' | 'lines')[]}
@@ -191,7 +191,7 @@ export function headerValue(h) {
  * }} o
  *   versions: MCP_PROTOCOL_VERSIONS (default all); ev: the audit log;
  *   challenge: with MCP_OAUTH_ENABLE the WWW-Authenticate value for a missing scope (step-up sign-in);
- *   confirm: with CONFIRM_CHECKBOX the rule, in the language of the request:
+ *   confirm: with CONFIRM_CHECKBOX_ENABLE the rule, in the language of the request:
  *   create_secret then asks the person by elicitation every time;
  *   texts: the translations in the language of the request (the questions by elicitation)
  */
@@ -204,7 +204,7 @@ export function mcpRouter({ api, spec, features, version, origin, bodyLimit, ver
   /** @type {{ name: string, description: string, inputSchema: any, scope: string, run: (a: any) => [string, string, any], post?: (body: any) => any }[]} */
   const tools = [];
   if (features.shareMcp) {
-    // "confirmed" never comes from the model: with CONFIRM_CHECKBOX the person confirms by elicitation.
+    // "confirmed" never comes from the model: with CONFIRM_CHECKBOX_ENABLE the person confirms by elicitation.
     const { confirmed: _, ...share } = flatSchema(spec.paths['/v1/share'].post.requestBody.content['application/json'].schema, spec).properties;
     tools.push({
       name: 'create_secret',
@@ -443,7 +443,7 @@ export function mcpRouter({ api, spec, features, version, origin, bodyLimit, ver
         if (bad) return void (await toolError(bad.startsWith('arguments.receipt:') ? 'invalid_receipt' : 'invalid_arguments', bad));
         let confirmed = false;
         // The person confirms through the client (elicitation, form mode): every secret with
-        // CONFIRM_CHECKBOX, and every burn (it cannot be undone, and a comment of someone else in
+        // CONFIRM_CHECKBOX_ENABLE, and every burn (it cannot be undone, and a comment of someone else in
         // list_my_secrets may ask the model for it). Only 2026-07-28 can ask without a stream.
         // No way to ask: refused (fail closed).
         const burn = tool.scope === 'burn';
@@ -452,7 +452,7 @@ export function mcpRouter({ api, spec, features, version, origin, bodyLimit, ver
           const el = meta?.[`${META}clientCapabilities`]?.elicitation;
           const form = el && typeof el === 'object' && (!('url' in el) || 'form' in el);
           if (!modern || !form) {
-            const why = burn ? 'Burning a secret cannot be undone, so this server needs the confirmation of a person.' : 'This server needs the confirmation of a person for every secret (CONFIRM_CHECKBOX).';
+            const why = burn ? 'Burning a secret cannot be undone, so this server needs the confirmation of a person.' : 'This server needs the confirmation of a person for every secret (CONFIRM_CHECKBOX_ENABLE).';
             return void (await toolError('confirmation_unavailable', `${why} Use an MCP client with protocol 2026-07-28 and elicitation in form mode. ${nothing}`));
           }
           const answer = p.inputResponses && typeof p.inputResponses === 'object' ? p.inputResponses.confirm : undefined;

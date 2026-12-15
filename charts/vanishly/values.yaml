@@ -132,7 +132,7 @@ config:
   PASSPHRASE_ATTEMPTS: ""
   # == Confirmation checkbox before "Create secret link"
   # Show the checkbox (false).
-  CONFIRM_CHECKBOX: ""
+  CONFIRM_CHECKBOX_ENABLE: ""
   # Label in all languages (built-in text). CONFIRM_TEXT_<CODE> works for any language code, e.g. CONFIRM_TEXT_FR.
   CONFIRM_TEXT: ""
   # English label (CONFIRM_TEXT).

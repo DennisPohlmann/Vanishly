@@ -78,7 +78,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--responsible", action="append", help="responsible person, repeatable")
     s.add_argument("--responsible-group", action="append", help="responsible group, repeatable")
     s.add_argument("--comment", help="what the secret is for (AUDIT_COMMENT_MODE)")
-    s.add_argument("--confirm", action="store_true", help='send "confirmed": true (CONFIRM_CHECKBOX)')
+    s.add_argument("--confirm", action="store_true", help='send "confirmed": true (CONFIRM_CHECKBOX_ENABLE)')
     s.add_argument("--server-side", action="store_true", help="let the server encrypt (POST /v1/share, API_SERVER_CREATE_ENABLE)")
 
     o = sub.add_parser("open", help="open a link: takes one view, decrypts here")

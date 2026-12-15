@@ -15,7 +15,7 @@ config:
   VIEWS_MAX: 5
   TTL_OPTIONS: 15m,1h,1d,7d
   TTL_DEFAULT: 1d
-  CONFIRM_CHECKBOX: true
+  CONFIRM_CHECKBOX_ENABLE: true
   CONFIRM_TEXT_EN: I only share one password here.
 secretConfig:
   CONFIRM_TEXT_DE: Ich teile hier nur ein Passwort.

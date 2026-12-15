@@ -69,7 +69,7 @@ for (const template of TEMPLATES) {
       REDIS_PREFIX: `a11y${process.pid}${template}:`,
       TEMPLATE: template,
       ...(process.env.TEMPLATE_DIR ? { TEMPLATE_DIR: process.env.TEMPLATE_DIR } : {}),
-      CONFIRM_CHECKBOX: 'true',
+      CONFIRM_CHECKBOX_ENABLE: 'true',
       PASSPHRASE_MIN_LENGTH: '8',
       PASSPHRASE_COMPLEXITY: 'upper,digit',
       RATE_LIMIT_CREATE: '1000',

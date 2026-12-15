@@ -376,7 +376,7 @@
             }
           ]
         },
-        "CONFIRM_CHECKBOX": {
+        "CONFIRM_CHECKBOX_ENABLE": {
           "anyOf": [
             {
               "type": "boolean"

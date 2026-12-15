@@ -66,7 +66,7 @@ Every method takes a `context.Context` first.
 type Options struct {
 	TTL               int      // seconds until it expires
 	Views             int      // how often it can be opened
-	Confirmed         bool     // CONFIRM_CHECKBOX
+	Confirmed         bool     // CONFIRM_CHECKBOX_ENABLE
 	Recipients        []string // who may open it (with sign-in)
 	RecipientGroups   []string
 	Responsible       []string // who else sees its status

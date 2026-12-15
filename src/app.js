@@ -819,7 +819,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
 
   /**
-   * The confirmation the sender must give (CONFIRM_CHECKBOX): the same text
+   * The confirmation the sender must give (CONFIRM_CHECKBOX_ENABLE): the same text
    * as the checkbox label of the form, in that language.
    * @param {string} l
    */
@@ -1928,7 +1928,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         ev,
         // MCP_OAUTH_ENABLE: a missing scope is a 403 the client answers by signing in again (step-up).
         challenge: config.mcpOauth ? (req, scope) => `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${prmUrl(req)}"` : undefined,
-        // CONFIRM_CHECKBOX: create_secret asks the person (elicitation) with the rule of the form.
+        // CONFIRM_CHECKBOX_ENABLE: create_secret asks the person (elicitation) with the rule of the form.
         confirm: config.confirmCheckbox ? (res) => ({ rule: confirmRule(/** @type {string} */ (res.locals.lang)) }) : undefined,
         texts: (res) => {
           const t = theme.strings[/** @type {string} */ (res.locals.lang)] || theme.strings[theme.defaultLang];

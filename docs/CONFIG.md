@@ -52,7 +52,7 @@ The container then does not come up (`docker compose logs vanishly`).
 | `PASSPHRASE_MIN_LENGTH` | `0` | Shortest passphrase in characters; `0` = any ([details](#minimum-lengths-and-passphrase-rules)) |
 | `PASSPHRASE_COMPLEXITY` | (none) | Character classes the passphrase must contain, comma-separated: `upper`, `lower`, `digit`, `symbol`, or `all` ([details](#minimum-lengths-and-passphrase-rules)) |
 | `PASSPHRASE_REQUIRED` | `false` | `true`: every secret needs a passphrase. `unless-recipients`: every secret without recipients needs one; with recipients (sign-in) it is optional. The form shows the field as required until a recipient is chosen; the API answers `passphrase_required` ("A passphrase is required when no recipients are given"). Without sign-in this means: always |
-| `CONFIRM_CHECKBOX` | `false` | `true`: the sender must tick a confirmation before creating the link; the API then needs `"confirmed": true` and otherwise answers `confirmation_required` with the same text as the checkbox. Over MCP the person confirms each secret in the AI client, never the model ([details](#confirmation-over-mcp-confirm_checkbox)) |
+| `CONFIRM_CHECKBOX_ENABLE` | `false` | `true`: the sender must tick a confirmation before creating the link; the API then needs `"confirmed": true` and otherwise answers `confirmation_required` with the same text as the checkbox. Over MCP the person confirms each secret in the AI client, never the model ([details](#confirmation-over-mcp-confirm_checkbox_enable)) |
 | `CONFIRM_TEXT_<CODE>`, e.g. `CONFIRM_TEXT_EN`, `CONFIRM_TEXT_DE`, `CONFIRM_TEXT_PL` | (built-in text) | Own text of the confirmation in one language. Works for every language code, also for one added in `LANG_TRANSLATIONS_DIR` (`sv.json` → `CONFIRM_TEXT_SV`); a code without a translation stops the start. `CONFIRM_TEXT` is the text for all languages without their own. Default: "I confirm that this secret contains only one password: not several passwords, no user name and no links that together give access to a whole system." |
 | `PASSPHRASE_ATTEMPTS` | `5` | Wrong passphrases before the secret is destroyed |
 | `GENERATOR_LENGTH` | `20` | Length of the password of the "Generate" button (8 to 128); also the starting length in "Generate specific password" unless `GENERATOR_EXTENDED_LENGTH` is set |
@@ -496,9 +496,9 @@ a refusal comes back as a tool error with the API's `error` code.
   client and its provider. Keep that in mind for what you let an assistant
   share or open.
 
-### Confirmation over MCP (`CONFIRM_CHECKBOX`)
+### Confirmation over MCP (`CONFIRM_CHECKBOX_ENABLE`)
 
-With `CONFIRM_CHECKBOX=true`, `create_secret` asks the person every time,
+With `CONFIRM_CHECKBOX_ENABLE=true`, `create_secret` asks the person every time,
 through the AI client (MCP [elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation),
 form mode): a yes/no question with the rule of the form's checkbox
 (`CONFIRM_TEXT...`), in the language of the request. Before it Vanishly
@@ -520,7 +520,7 @@ closed). `get_secret_status` is not affected; burns always ask (below).
 ### Confirmation of burns over MCP
 
 `burn_secret` and `burn_my_secret` always ask the person the same way,
-whatever `CONFIRM_CHECKBOX` says: burning cannot be undone, and the
+whatever `CONFIRM_CHECKBOX_ENABLE` says: burning cannot be undone, and the
 comments `list_my_secrets` shows come from the secrets' creators, so a
 comment could ask the model to burn something. The question names the
 secret (`ref` or receipt id), in the language of the request; only the
@@ -980,6 +980,7 @@ sed -i.bak -E \
   -e 's/^(export +)?ENABLE_PASSPHRASE=/\1PASSPHRASE_ENABLE=/' \
   -e 's/^(export +)?REQUIRE_PASSPHRASE=/\1PASSPHRASE_REQUIRED=/' \
   -e 's/^(export +)?MIN_PASSPHRASE_LENGTH=/\1PASSPHRASE_MIN_LENGTH=/' \
+  -e 's/^(export +)?CONFIRM_CHECKBOX=/\1CONFIRM_CHECKBOX_ENABLE=/' \
   -e 's/^(export +)?ENABLE_GENERATOR=/\1GENERATOR_ENABLE=/' \
   -e 's/^(export +)?ENABLE_GENERATOR_EXTENDED=/\1GENERATOR_EXTENDED_ENABLE=/' \
   -e 's/^(export +)?ENABLE_RECEIPTS=/\1RECEIPT_ENABLE=/' \
@@ -1051,6 +1052,7 @@ sed -i.bak -E \
 | `ENABLE_PASSPHRASE` | `PASSPHRASE_ENABLE` |
 | `REQUIRE_PASSPHRASE` | `PASSPHRASE_REQUIRED` |
 | `MIN_PASSPHRASE_LENGTH` | `PASSPHRASE_MIN_LENGTH` |
+| `CONFIRM_CHECKBOX` | `CONFIRM_CHECKBOX_ENABLE` |
 | `ENABLE_GENERATOR` | `GENERATOR_ENABLE` |
 | `ENABLE_GENERATOR_EXTENDED` | `GENERATOR_EXTENDED_ENABLE` |
 | `ENABLE_RECEIPTS` | `RECEIPT_ENABLE` |

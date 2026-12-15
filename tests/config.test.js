@@ -140,7 +140,7 @@ test('dropdown defaults follow TTL_OPTIONS', () => {
 });
 
 test('confirmation text per language', () => {
-  const c = loadConfig({ CONFIRM_CHECKBOX: 'true', CONFIRM_TEXT: 'Same', CONFIRM_TEXT_DE: 'Deutsch' });
+  const c = loadConfig({ CONFIRM_CHECKBOX_ENABLE: 'true', CONFIRM_TEXT: 'Same', CONFIRM_TEXT_DE: 'Deutsch' });
   assert.equal(c.confirmCheckbox, true);
   assert.deepEqual(c.confirmText, { any: 'Same', de: 'Deutsch' });
   // Any language code, also one only in LANG_TRANSLATIONS_DIR; no "did you mean" for it.
@@ -238,7 +238,7 @@ test('feature switches', () => {
   // 5.0: every old name stops the start with its new one, before the "did you mean" check.
   assert.throws(() => loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }), /ENABLE_GENERATOR_EXTENDED is now called GENERATOR_EXTENDED_ENABLE/);
   assert.throws(() => loadConfig({ RECIPIENTS: 'off' }), /RECIPIENTS is now called RECIPIENTS_MODE/);
-  assert.equal(Object.keys(RENAMED).length, 69, '66 renames of 5.0 and the 3 older ones');
+  assert.equal(Object.keys(RENAMED).length, 70, '67 renames of 5.0 and the 3 older ones');
   for (const [old, now] of Object.entries(RENAMED)) {
     assert.ok(SETTINGS.includes(now), `${now} is a setting`);
     assert.ok(!SETTINGS.includes(old), `${old} is no setting any more`);

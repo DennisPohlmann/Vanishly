@@ -241,7 +241,7 @@ test('minimum lengths, required passphrase, confirmation, expiry options', opts,
     PASSPHRASE_COMPLEXITY: 'upper,digit',
     RATE_LIMIT_CREATE: '1000',
     PASSPHRASE_REQUIRED: 'true',
-    CONFIRM_CHECKBOX: 'true',
+    CONFIRM_CHECKBOX_ENABLE: 'true',
     CONFIRM_TEXT_EN: 'One password only, <b>please</b>',
     TTL_OPTIONS: '10m,1h,2d',
     ACCESS_LOG_ENABLE: 'false',
@@ -474,7 +474,7 @@ test('languages: a file in LANG_TRANSLATIONS_DIR adds a language, missing texts 
   const dir = mkdtempSync(join(tmpdir(), 'vanishly-tr-'));
   writeFileSync(join(dir, 'sv.json'), JSON.stringify({ 'lang.name': 'Svenska', 'home.title': 'Dela en hemlighet' }));
   writeFileSync(join(dir, 'de.json'), JSON.stringify({ 'home.title': 'Geheimnis weitergeben' }));
-  await withApp({ LANG_TRANSLATIONS_DIR: dir, LANG_AVAILABLE: 'sv,en,de', CONFIRM_CHECKBOX: 'true' }, async (b) => {
+  await withApp({ LANG_TRANSLATIONS_DIR: dir, LANG_AVAILABLE: 'sv,en,de', CONFIRM_CHECKBOX_ENABLE: 'true' }, async (b) => {
     const sv = await pageLang(`${b}/`, { 'Accept-Language': 'sv' });
     assert.equal(sv.lang, 'sv');
     assert.match(sv.html, /Dela en hemlighet/);
@@ -492,7 +492,7 @@ test('languages: a file in LANG_TRANSLATIONS_DIR adds a language, missing texts 
 });
 
 test('confirmation: CONFIRM_TEXT_<CODE> for any language, CONFIRM_TEXT for the rest', opts, async () => {
-  await withApp({ CONFIRM_CHECKBOX: 'true', CONFIRM_TEXT: 'All others', CONFIRM_TEXT_PL: 'Tylko jedno hasło' }, async (b) => {
+  await withApp({ CONFIRM_CHECKBOX_ENABLE: 'true', CONFIRM_TEXT: 'All others', CONFIRM_TEXT_PL: 'Tylko jedno hasło' }, async (b) => {
     assert.match((await pageLang(`${b}/?lang=pl`)).html, /<label for="confirm">Tylko jedno hasło<\/label>/);
     assert.match((await pageLang(`${b}/?lang=fr`)).html, /<label for="confirm">All others<\/label>/);
     const cfg = await (await fetch(`${b}/api/v1/config`)).json();
@@ -510,7 +510,7 @@ test('confirmation: the API error states the same rule as the form', opts, async
     const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
     return { status: r.status, data: await r.json() };
   };
-  await withApp({ CONFIRM_CHECKBOX: 'true' }, async (b) => {
+  await withApp({ CONFIRM_CHECKBOX_ENABLE: 'true' }, async (b) => {
     const ui = label((await pageLang(`${b}/`)).html);
     assert.match(ui || '', /only one password/);
     const enc = (await encryptSecret('hi')).payload;
@@ -531,13 +531,13 @@ test('confirmation: the API error states the same rule as the form', opts, async
     assert.equal(rde.data.rule, de);
     assert.match(rde.data.message, /^Ich bestätige.*"confirmed": true/);
   });
-  await withApp({ CONFIRM_CHECKBOX: 'true', CONFIRM_TEXT: 'Only one password, no user names.' }, async (b) => {
+  await withApp({ CONFIRM_CHECKBOX_ENABLE: 'true', CONFIRM_TEXT: 'Only one password, no user names.' }, async (b) => {
     assert.equal(label((await pageLang(`${b}/`)).html), 'Only one password, no user names.');
     const r = await post(b, '/api/v1/share', { secret: 'hi' });
     assert.equal(r.data.rule, 'Only one password, no user names.');
     assert.equal(r.data.message, 'Only one password, no user names. Send "confirmed": true to confirm.');
   });
-  await withApp({ CONFIRM_CHECKBOX: 'true', LANG_AVAILABLE: 'en' }, async (b) => {
+  await withApp({ CONFIRM_CHECKBOX_ENABLE: 'true', LANG_AVAILABLE: 'en' }, async (b) => {
     const r = await post(b, '/api/v1/share', { secret: 'hi' }, { 'Accept-Language': 'de' });
     assert.match(r.data.message, /^I confirm/); // English only, whatever the browser asks
   });

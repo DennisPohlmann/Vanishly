@@ -363,7 +363,7 @@ test('secretHints: the kinds of extra access data, never the text', () => {
   }
 });
 
-test('CONFIRM_CHECKBOX: the person confirms every create_secret by elicitation; the model cannot', async () => {
+test('CONFIRM_CHECKBOX_ENABLE: the person confirms every create_secret by elicitation; the model cannot', async () => {
   const f = await fake(ON, { confirm: () => ({ rule: 'Only one password.' }), texts: () => (/** @type {string} */ k) => `<${k}>` });
   const call = (/** @type {any} */ params, id = 1) => modern(f.base, 'tools/call', { name: 'create_secret', ...params }, {}, id);
   try {
@@ -409,7 +409,7 @@ test('CONFIRM_CHECKBOX: the person confirms every create_secret by elicitation; 
   }
 });
 
-test('burn_secret and burn_my_secret: the person confirms every burn by elicitation, also without CONFIRM_CHECKBOX', async () => {
+test('burn_secret and burn_my_secret: the person confirms every burn by elicitation, also without CONFIRM_CHECKBOX_ENABLE', async () => {
   const f = await fake({ ...ON, mySecrets: true, mySecretDetails: true });
   try {
     for (const [name, args, ref] of /** @type {const} */ ([['burn_secret', { receipt: `https://x/r/${ID}` }, ID], ['burn_my_secret', { ref: 'r1' }, 'r1']])) {
@@ -556,8 +556,8 @@ test('MCP_SERVER_CREATE_ENABLE=false, MCP_SERVER_OPEN_ENABLE=false: no create_se
   assert.deepEqual(names, ['get_secret_status', 'burn_secret']);
 });
 
-test('CONFIRM_CHECKBOX over MCP: the rule of the form in the question, the API gets the yes', opts, async () => {
-  const base = await vanishly({ CONFIRM_CHECKBOX: 'true', CONFIRM_TEXT_DE: 'Nur ein Passwort.' });
+test('CONFIRM_CHECKBOX_ENABLE over MCP: the rule of the form in the question, the API gets the yes', opts, async () => {
+  const base = await vanishly({ CONFIRM_CHECKBOX_ENABLE: 'true', CONFIRM_TEXT_DE: 'Nur ein Passwort.' });
   const _meta = { 'io.modelcontextprotocol/clientCapabilities': { elicitation: { form: {} } } };
   const params = { name: 'create_secret', arguments: { secret: 'root@srv.example.com' }, _meta };
   let r = await modern(base, 'tools/call', params, { 'Accept-Language': 'de' });
