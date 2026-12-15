@@ -40,6 +40,13 @@ Go 1.24 or newer); how to check it:
 [Reverse proxy](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/INSTALLATION.md#5-reverse-proxy).
 
 Update: `helm upgrade vanishly oci://ghcr.io/dennispohlmann/charts/vanishly -n vanishly --reuse-values`.
+
+**Update to 5.0:** the keys of the `config` block have new names (area
+first, switches end in `_ENABLE`); an old name stops the start and names the
+new one. Rename them in your values before `helm upgrade`, as `--reuse-values`
+keeps the old keys: the table and a `sed` command are in
+[CONFIG.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CONFIG.md#upgrading-to-50-renamed-settings).
+
 Uninstall: `helm uninstall vanishly -n vanishly`.
 
 ## What it runs
