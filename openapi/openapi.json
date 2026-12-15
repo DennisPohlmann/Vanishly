@@ -5719,6 +5719,13 @@
                   "type": "string"
                 },
                 "description": "group names"
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENT_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
               }
             },
             "description": "STATUS_ACCESS=signed-in: the responsible people and groups"
@@ -5738,6 +5745,13 @@
                   "type": "string"
                 },
                 "description": "group names"
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENT_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
               }
             },
             "description": "STATUS_ACCESS=signed-in: the recipients (addresses and groups) by name; empty otherwise and for receipts from before this field (recipients keeps the count)"
@@ -6337,6 +6351,13 @@
             },
             "description": "Addresses and group names. A group from the directory search (RECIPIENT_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH=true)"
           },
+          "recipientNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The full names of the addresses in recipients, in the same order (\"\" unknown; groups come after the addresses and have none); empty for entries from before this field"
+          },
           "comment": {
             "type": "string"
           },
@@ -6587,11 +6608,25 @@
             },
             "description": "Addresses and group names. A group from the directory search (RECIPIENT_GROUPS=*, kept by its object id in the log) is shown as \"Name · mail\" when the directory knows it (Entra with ENTRA_GRAPH=true)"
           },
+          "recipientNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The full names of the addresses in recipients, in the same order (\"\" unknown; groups come after the addresses and have none); empty for entries from before this field"
+          },
           "responsible": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "responsibleNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The full names of the addresses in responsible, in the same order (\"\" unknown; groups come after the addresses and have none); empty for entries from before this field"
           },
           "comment": {
             "type": "string"

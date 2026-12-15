@@ -38,7 +38,7 @@ async function chainText(format, n = 5, { pretty = false, hmacKey = '' } = {}) {
   const file = join(dir, `chain-${format}-${pretty}-${Math.random()}.jsonl`);
   const a = new Audit(/** @type {any} */ ({ format, pretty, file, fsync: false, stdout: false, redis: false, hmacKey, failClosed: true, ip: 'full', userAgent: true, instance: 'unit', checkpoint: 0 }), { version: 't' });
   for (let i = 0; i < n; i++) {
-    await a.log({ type: 'secret.created', actor: { type: 'user', user: 'alice@example.com', name: 'Alice' }, recipients: { users: ['bob@example.com'] }, comment: `c${i}`, runId: `run-${i}`, details: { max_views: 1 } });
+    await a.log({ type: 'secret.created', actor: { type: 'user', user: 'alice@example.com', name: 'Alice' }, recipients: { users: ['bob@example.com'], ...(i === 0 ? { names: ['Bob Example'] } : {}) }, comment: `c${i}`, runId: `run-${i}`, details: { max_views: 1 } });
   }
   await a.close();
   return { file, text: readFileSync(file, 'utf8') };
@@ -79,7 +79,7 @@ for (const format of /** @type {const} */ (['ecs', 'otel', 'plain'])) {
     const { text } = await chainText(format);
     const lines = text.trim().split('\n');
     assert.equal(lines.length, 5);
-    for (const l of lines) {
+    for (const [i, l] of lines.entries()) {
       const r = JSON.parse(l);
       const c = chainOf(r);
       assert.equal(c.format, format);
@@ -108,6 +108,7 @@ for (const format of /** @type {const} */ (['ecs', 'otel', 'plain'])) {
       assert.equal(n.type, 'secret.created');
       assert.equal(n.actor.user, 'alice@example.com');
       assert.deepEqual(n.recipients, ['bob@example.com']);
+      assert.deepEqual(n.recipientNames, i === 0 ? ['Bob Example'] : []);
     }
     assert.equal(verifyText(text).ok, true);
     // changed content

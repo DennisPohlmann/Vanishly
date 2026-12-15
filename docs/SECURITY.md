@@ -130,7 +130,7 @@ is not enough.
 | SHA-256 of the passphrase check value | the key (it is only in the link) |
 | views left, wrong passphrase count, created, expires | the passphrase |
 | receipt: state, view times, burn time | IP addresses, user agents, names (except `RECEIPT_SHOW_VIEWER` and `STATUS_ACCESS=signed-in`, below) |
-| with `STATUS_ACCESS=signed-in`: creator, responsible people and openers as keyed hashes (who may see the status), and the names and addresses of creator, responsible people and recipients to show on the status page | |
+| with `STATUS_ACCESS=signed-in`: creator, responsible people and openers as keyed hashes (who may see the status), and the names and addresses of creator, responsible people and recipients to show on the status page (full names of responsible people and recipients from the people search, `RECIPIENT_USER_GROUP`) | |
 | rate limit counters, keyed by a truncated HMAC-SHA256 of the IP with `RATE_LIMIT_KEY` (never stored in Redis); a plain hash of an IPv4 address could be reversed by trying all addresses | |
 | with sign-in: recipients and responsible people as keyed hashes (HMAC with `AUTH_SECRET`) | the addresses or groups a secret is for |
 | with sign-in: sessions (name, user name, recipient hashes) under a hash of the cookie | access or refresh tokens of the provider |
@@ -278,8 +278,9 @@ Optional (`AUDIT_LOG`, `API_TOKENS`, see [CONFIG.md](CONFIG.md#audit-log)).
 
 - **What the audit log holds:** who (signed-in address and name, or the
   API token with its owner), what (event type, outcome, reason), when, for
-  whom (recipient addresses and groups, responsible), the comment, run id,
-  source address and browser name (`AUDIT_LOG_IP`, `AUDIT_LOG_USER_AGENT`).
+  whom (recipient addresses, with their full names where the people search
+  knows them, groups, responsible), the comment, run id, source address
+  and browser name (`AUDIT_LOG_IP`, `AUDIT_LOG_USER_AGENT`).
   **Never** the secret, its ciphertext, key, passphrase, verifier, the URL
   fragment, a full API token, or a secret/receipt id: secrets appear only
   as `ref`, an HMAC of the id, so the log cannot be used to open anything.

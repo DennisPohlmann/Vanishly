@@ -181,7 +181,7 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | Key | Type | Content | Lifetime |
 |---|---|---|---|
 | `s:<id>` | hash | `ct`, `iv`, `salt`, `it`, `vh` (verifier hash), `views` left, `attempts`, `rid`, `created`, `expires`, `to` (recipients as HMAC-SHA256 with `AUTH_SECRET`, only when restricted) | until expiry, last view or burn |
-| `r:<rid>` | hash | `sid`, `created`, `expires`, `maxViews`, `viewsLeft`, `state`, `pass`, `burned`, `rc` (number of recipients), `cm` (the comment, `AUDIT_COMMENT`), with `STATUS_ACCESS=signed-in` `cr` (creator), `rs` (responsible, HMAC-SHA256 like `to`) and `who` (names and addresses of creator, responsible and recipients, to show) | expiry + `RECEIPT_KEEP` |
+| `r:<rid>` | hash | `sid`, `created`, `expires`, `maxViews`, `viewsLeft`, `state`, `pass`, `burned`, `rc` (number of recipients), `cm` (the comment, `AUDIT_COMMENT`), with `STATUS_ACCESS=signed-in` `cr` (creator), `rs` (responsible, HMAC-SHA256 like `to`) and `who` (names and addresses of creator, responsible and recipients, to show; the full names of responsible people and recipients only as far as the people search knows them) | expiry + `RECEIPT_KEEP` |
 | `r:<rid>:o` | set | HMACs of who opened the secret signed in (`STATUS_ACCESS=signed-in`: they may see the status) | like `r:<rid>` |
 | `r:<rid>:v` | list | view times (ms); with `RECEIPT_SHOW_VIEWER` and `STATUS_ACCESS=signed-in` `time<TAB>name<TAB>address` of the signed-in viewer (only the chosen fields) | like the receipt |
 | `sess:<hash>` | hash | a sign-in: `name`, `user`, `mail` (only with `ENTRA_SHOW_ADDRESS=mail` and a mail address other than `user`), `ids` (the recipient hashes of the user's addresses and groups), `created`, with `AUTH_LOGOUT=provider` `it` (the ID token, only sent back to the provider as `id_token_hint` at sign-out); the key is the SHA-256 of the cookie | `AUTH_SESSION_TTL` |
@@ -252,7 +252,7 @@ shows `expired`).
 | level | `log.level` (info, warn, error) | `SeverityText`, `SeverityNumber` (9, 13, 17) | from `outcome` |
 | text | `message` | `Body` | `message` |
 | actor | `user.id`/`user.name`/`user.email` (address), `user.full_name`, `vanishly.actor.type`, `.token`, `.on_behalf_of`, `labels.token_name` | `user.*`, `vanishly.actor.*` | `actor` |
-| for whom | `vanishly.recipients`, `vanishly.responsible`, `related.user` | `vanishly.recipients.*` | `recipients`, `responsible` |
+| for whom | `vanishly.recipients`, `vanishly.responsible` (`users`, `groups`, `names`: the full name of each of `users`, "" unknown, only when one is known), `related.user` | `vanishly.recipients.*`, `vanishly.responsible.*` | `recipients`, `responsible` |
 | secret | `vanishly.secret.ref`, `.receipt_ref` (HMACs) | `vanishly.secret.*` | `secret` |
 | request | `source.ip`, `user_agent.original`, `http.request.method`, `http.request.id` (run id), `url.path` (route, no ids), `http.response.status_code`, `trace.id`, `labels.run_id` | `client.address`, `user_agent.original`, `http.request.method`, `http.route`, `http.response.status_code`, `TraceId`, `SpanId`, `vanishly.run_id` | `source`, `http`, `run_id`, `trace_id` |
 | service | `service.name`, `.version`, `.node.name` | `Resource["service.*"]` | `service` |

@@ -401,6 +401,23 @@ export class Auth {
     return people;
   }
 
+  /**
+   * The full name of the person with this address, from the people search
+   * (RECIPIENT_USER_GROUP); "" when unknown or the directory fails, then only
+   * the address is shown.
+   * @param {string} address
+   */
+  async nameOf(address) {
+    const a = address.trim().toLowerCase();
+    try {
+      const p = (await this.searchPeople(a)).find((x) => x.user === a || x.mail === a);
+      return p && p.name !== p.user ? p.name : '';
+    } catch (err) {
+      console.error(`auth: name lookup failed: ${/** @type {Error} */ (err).message}`);
+      return '';
+    }
+  }
+
   // ------------------------------------------------------------ login
   /**
    * Starts a login: remembers state, nonce and PKCE verifier, binds the

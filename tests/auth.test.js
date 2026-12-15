@@ -465,6 +465,16 @@ test('RECIPIENT_USER_GROUP: people search from one group, picked person can open
   assert.equal(c.status, 201);
   const bob = (await login(BOB)).cookie;
   assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).status, 200);
+  // The status page shows each person with the full name from the search, an unknown address as it is.
+  const named = await startApp({ RECIPIENT_USER_GROUP: IT, ENTRA_GRAPH: 'true', RESPONSIBLE: 'optional' });
+  const an = (await named.login(ALICE)).cookie;
+  const cn = await create(named.call, an, { recipients: ['bob@example.com', 'dave@example.com'], responsible: ['Carol@example.com'] });
+  const rn = (await named.call(`/api/v1/receipts/${cn.data.receiptId}`, { cookie: an })).data;
+  assert.deepEqual(rn.recipientNames, { users: ['bob@example.com', 'dave@example.com'], groups: [], names: ['Bob Example', ''] });
+  assert.deepEqual(rn.responsible, { users: ['carol@example.com'], groups: [], names: ['Carol'] });
+  // Nobody found: no names at all (the page shows the address).
+  const cx = await create(named.call, an, { recipients: ['dave@example.com'] });
+  assert.deepEqual((await named.call(`/api/v1/receipts/${cx.data.receiptId}`, { cookie: an })).data.recipientNames, { users: ['dave@example.com'], groups: [] });
   // Graph down: a clear error, no crash.
   mock.members = {};
   const graphFetch = await startApp({ RECIPIENT_USER_GROUP: IT, ENTRA_GRAPH: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });

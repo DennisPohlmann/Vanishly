@@ -36,7 +36,7 @@ const ECS_VERSION = '8.11.0';
 /**
  * @typedef {{ type: 'user' | 'api_token' | 'service_account' | 'app' | 'anonymous' | 'system', user?: string, name?: string,
  *   token?: { id: string, name: string }, onBehalfOf?: string }} Actor
- * @typedef {{ users?: string[], groups?: string[] }} People
+ * @typedef {{ users?: string[], groups?: string[], names?: string[] }} People names: the full name of each of users ("" unknown)
  * @typedef {{
  *   id?: string, ts?: Date, type: string, outcome?: 'success' | 'denied' | 'error', reason?: string,
  *   actor?: Actor, secret?: { ref?: string, receiptRef?: string }, recipients?: People, responsible?: People,
@@ -256,8 +256,10 @@ export function formatEvent(e, format, service, chain) {
       'vanishly.secret.receipt_ref': e.secret?.receiptRef,
       'vanishly.recipients.users': e.recipients?.users,
       'vanishly.recipients.groups': e.recipients?.groups,
+      'vanishly.recipients.names': e.recipients?.names,
       'vanishly.responsible.users': e.responsible?.users,
       'vanishly.responsible.groups': e.responsible?.groups,
+      'vanishly.responsible.names': e.responsible?.names,
       ...Object.fromEntries(Object.entries(e.details || {}).map(([k, v]) => [`vanishly.details.${k}`, v])),
       'vanishly.comment': e.comment,
       'vanishly.run_id': e.runId,
@@ -326,6 +328,7 @@ export function normalize(r) {
       reason: at['vanishly.event.reason'] || '',
       actor: { type: at['vanishly.actor.type'], user: at['user.id'] || '', name: at['user.full_name'] || '', token: at['vanishly.actor.token.name'] || '', onBehalfOf: at['vanishly.actor.on_behalf_of'] || '' },
       recipients: [...(at['vanishly.recipients.users'] || []), ...(at['vanishly.recipients.groups'] || [])],
+      recipientNames: at['vanishly.recipients.names'] || [],
       comment: at['vanishly.comment'] || '',
       runId: at['vanishly.run_id'] || '',
       ip: at['client.address'] || '',
@@ -334,6 +337,7 @@ export function normalize(r) {
       secretRef: at['vanishly.secret.ref'] || '',
       receiptRef: at['vanishly.secret.receipt_ref'] || '',
       responsible: [...(at['vanishly.responsible.users'] || []), ...(at['vanishly.responsible.groups'] || [])],
+      responsibleNames: at['vanishly.responsible.names'] || [],
       details: Object.fromEntries(Object.entries(at).filter(([k]) => k.startsWith('vanishly.details.')).map(([k, x]) => [k.slice(17), x])),
       seq: c.get('seq'),
       instance: c.get('instance'),
@@ -349,6 +353,8 @@ export function normalize(r) {
     reason: ev.reason || '',
     actor: { type: actor.type, user: actor.user || '', name: actor.name || '', token: actor.token?.name || '', onBehalfOf: actor.on_behalf_of || '' },
     recipients: [...(v.recipients?.users || []), ...(v.recipients?.groups || [])],
+    // The full names of the users among them, in the same order ("" unknown; older entries: none).
+    recipientNames: v.recipients?.names || [],
     comment: v.comment || '',
     runId: v.run_id || '',
     ip: r.source?.ip || '',
@@ -357,6 +363,7 @@ export function normalize(r) {
     secretRef: v.secret?.ref || '',
     receiptRef: v.secret?.receipt_ref || '',
     responsible: [...(v.responsible?.users || []), ...(v.responsible?.groups || [])],
+    responsibleNames: v.responsible?.names || [],
     details: v.details || {},
     seq: c.get('seq'),
     instance: c.get('instance'),
@@ -384,7 +391,9 @@ export function secretsOverview(events, f = {}, now = Date.now()) {
         created: e.ts,
         creator: { type: e.actor.type, user: e.actor.user, name: e.actor.name, token: e.actor.token },
         recipients: e.recipients,
+        recipientNames: e.recipientNames,
         responsible: e.responsible,
+        responsibleNames: e.responsibleNames,
         comment: e.comment,
         runId: e.runId,
         expires: e.details.expires || null,
@@ -413,7 +422,7 @@ export function secretsOverview(events, f = {}, now = Date.now()) {
     if (f.to && created > f.to) continue;
     if (f.status && s.status !== f.status) continue;
     if (f.creator && !`${t(s.creator.user)} ${t(s.creator.name)} ${t(s.creator.token)}`.includes(t(f.creator))) continue;
-    if (f.recipient && !s.recipients.some((/** @type {string} */ r) => t(r).includes(t(f.recipient)))) continue;
+    if (f.recipient && ![...s.recipients, ...(s.recipientNames || [])].some((/** @type {string} */ r) => t(r).includes(t(f.recipient)))) continue;
     if (f.match && !f.match(s)) continue;
     out.push(s);
   }
@@ -968,7 +977,7 @@ export class Audit {
       if (f.runId && n.runId !== f.runId) return false;
       const low = (/** @type {string} */ s) => String(s || '').toLowerCase();
       if (f.actor && !`${low(n.actor.user)} ${low(n.actor.name)} ${low(n.actor.token)}`.includes(low(f.actor))) return false;
-      if (f.recipient && !n.recipients.some((/** @type {string} */ r) => low(r).includes(low(f.recipient)))) return false;
+      if (f.recipient && ![...n.recipients, ...(n.recipientNames || [])].some((/** @type {string} */ r) => low(r).includes(low(f.recipient)))) return false;
       if (f.q && !low(JSON.stringify(n)).includes(low(f.q))) return false;
       return true;
     };

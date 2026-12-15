@@ -686,6 +686,11 @@ whole company searchable.
 - The person is added with the address they sign in with, so it matches
   their sign-in (Entra with `ENTRA_SHOW_ADDRESS=mail`: their mail address,
   which then matches too).
+- When a secret is created, each recipient and responsible person is looked
+  up the same way: their full name is shown next to the address on the
+  status page, "My secrets" and in the administration ("Bob Example ·
+  bob@example.com"). Without the people search, or for an address it does
+  not find, only the address is shown.
 - At most 10 hits per search, only for signed-in users; nothing goes to
   Redis ([how the search works](providers/README.md#how-the-search-works)).
 - The directory access is read-only and differs per provider: see
