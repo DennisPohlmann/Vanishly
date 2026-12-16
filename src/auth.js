@@ -321,7 +321,8 @@ export class Auth {
   // ------------------------------------------------------------ directory
   /**
    * Groups whose name starts with q, at most 10: the directory with
-   * RECIPIENTS_GROUPS=*, otherwise the listed groups (name or value contains q).
+   * RECIPIENTS_GROUPS=* (only names matching RECIPIENTS_GROUPS_FILTER),
+   * otherwise the listed groups (name or value contains q).
    * @param {string} q
    * @returns {Promise<{ id: string, name: string }[]>}
    */
@@ -336,7 +337,9 @@ export class Auth {
     for (const g of found) {
       if (typeof g?.id !== 'string' || typeof g?.name !== 'string' || !this.groupAllowed(g.id)) continue;
       const id = this.group(g.id);
-      if (!out.some((o) => o.id === id)) out.push({ id, name: g.name.trim().slice(0, 200) || id });
+      const name = g.name.trim().slice(0, 200) || id;
+      if (this.c.groups.filter && !this.c.groups.filter.test(name)) continue;
+      if (!out.some((o) => o.id === id)) out.push({ id, name });
     }
     return out.slice(0, 10);
   }

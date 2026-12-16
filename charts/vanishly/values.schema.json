@@ -1265,6 +1265,13 @@
             }
           ]
         },
+        "RECIPIENTS_GROUPS_FILTER": {
+          "anyOf": [
+            {
+              "type": "string"
+            }
+          ]
+        },
         "RECIPIENTS_USER_GROUP": {
           "anyOf": [
             {

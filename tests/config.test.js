@@ -325,6 +325,9 @@ test('sign-in settings: off by default, checked when on', () => {
   assert.throws(() => loadConfig({ ...entra, AUTH_SECRET: 'short' }), /at least 32/);
   assert.throws(() => loadConfig({ ...entra, ENTRA_AUTHORITY: 'http://login.example.com' }), /https/);
   assert.throws(() => loadConfig({ ...entra, RECIPIENTS_GROUPS: '*' }), /ENTRA_GRAPH_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '(' }), /RECIPIENTS_GROUPS_FILTER: not a regular expression/);
+  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_GROUPS_FILTER: '^team-' }), /RECIPIENTS_GROUPS_FILTER: needs RECIPIENTS_GROUPS=\*/);
+  assert.ok(loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '^team-' }).auth.groups.filter.test('Team-A'));
   assert.throws(() => loadConfig({ ...entra, RECIPIENTS_GROUPS: 'IT=it' }), /GUID/);
   assert.throws(() => loadConfig({ ...entra, OIDC_ISSUER: 'https://x.example.com' }), /does not apply/);
   assert.throws(() => loadConfig({ ...entra, AUTH_CREATE: 'nobody' }), /AUTH_CREATE/);

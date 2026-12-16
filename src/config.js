@@ -320,7 +320,7 @@ export const SETTINGS = [
   'OIDC_CLIENT_SECRET_FILE', 'OIDC_SCOPES', 'OIDC_GROUPS_CLAIM', 'AUTH_ALLOWED_DOMAINS', 'DIRECTORY_ENABLE', 'DIRECTORY_URL',
   'DIRECTORY_CLIENT_ID', 'DIRECTORY_CLIENT_SECRET', 'DIRECTORY_CLIENT_SECRET_FILE', 'DIRECTORY_API_TOKEN',
   'DIRECTORY_API_TOKEN_FILE', 'DIRECTORY_GOOGLE_CREDENTIALS_FILE', 'DIRECTORY_GOOGLE_ADMIN',
-  'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS',
+  'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS', 'RECIPIENTS_GROUPS_FILTER',
   'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
   'ADMIN_USERS', 'ADMIN_GROUPS', 'ADMIN_AUDIT_VIEW_ENABLE', 'ADMIN_BURN_ENABLE',
   'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
@@ -501,7 +501,7 @@ export function groupValue(v, lower, paths) {
  * @param {string} v
  * @param {boolean} entra
  * @param {(id: string) => string} norm
- * @returns {{ any: boolean, list: { name: string, id: string }[] }}
+ * @returns {{ any: boolean, list: { name: string, id: string }[], filter?: RegExp | null }}
  */
 function recipientGroups(v, entra, norm) {
   if (!v.trim()) return { any: false, list: [] };
@@ -696,6 +696,17 @@ function authConfig(env, baseUrl) {
   const lower = entra || Boolean(preset?.lower);
   const groupPaths = Boolean(preset?.paths);
   const groups = named('RECIPIENTS_GROUPS', () => recipientGroups(env.RECIPIENTS_GROUPS || '', entra, (id) => groupValue(id, lower, groupPaths)));
+  // Only groups whose name matches are offered in the group search (case-insensitive).
+  groups.filter = named('RECIPIENTS_GROUPS_FILTER', () => {
+    const v = env.RECIPIENTS_GROUPS_FILTER || '';
+    if (!v) return null;
+    if (!groups.any) throw new Error('needs RECIPIENTS_GROUPS=* (list the groups otherwise)');
+    try {
+      return new RegExp(v, 'i');
+    } catch (err) {
+      throw new Error(`not a regular expression: ${/** @type {Error} */ (err).message}`);
+    }
+  });
   if (groups.any && !groupSearch) {
     throw new Error(
       entra

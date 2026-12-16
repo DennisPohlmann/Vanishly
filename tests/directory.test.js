@@ -118,7 +118,10 @@ test('okta: API token, paging only on the same server, group names', async () =>
   assert.deepEqual((await a.searchPeople('be')).map((p) => p.user), ['bert@example.com']);
   assert.deepEqual((await a.searchPeople('bui')).map((p) => p.name), ['Bob Builder']);
   assert.ok(!calls.some((c) => c.url.hostname === 'evil.example.net'));
-  assert.deepEqual(await a.searchGroups('it'), [{ id: 'IT Admins', name: 'IT Admins' }]);
+  assert.deepEqual(await a.searchGroups('it'), [{ id: 'IT Admins', name: 'IT Admins' }]);  const only = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '^team-' }, f);
+  assert.deepEqual(await only.searchGroups('it'), []); // RECIPIENTS_GROUPS_FILTER on the name
+  const it = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '^it ' }, f);
+  assert.deepEqual(await it.searchGroups('it'), [{ id: 'IT Admins', name: 'IT Admins' }]); // case-insensitive
 });
 
 test('auth0: management token for the tenant, users of a role', async () => {

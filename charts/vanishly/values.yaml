@@ -310,6 +310,8 @@ config:
   RECIPIENTS_MAX: ""
   # Groups to choose from: Name=<group id>,... or * for a search in the directory (none).
   RECIPIENTS_GROUPS: ""
+  # Group search (RECIPIENTS_GROUPS=*): regex on the group name, only matching groups are offered (all).
+  RECIPIENTS_GROUPS_FILTER: ""
   # People search in the form: the group whose members are suggested, needs ENTRA_GRAPH_ENABLE or DIRECTORY_ENABLE (off).
   RECIPIENTS_USER_GROUP: ""
   # Allowed e-mail domains of recipients, e.g. example.com,example.de (any).
