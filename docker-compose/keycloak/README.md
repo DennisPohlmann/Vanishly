@@ -14,7 +14,7 @@ cp .env.example .env
 cp keycloak.env.example keycloak.env
 # random secrets instead of the change-me values:
 for k in OIDC_CLIENT_SECRET DIRECTORY_CLIENT_SECRET AUTH_SECRET RATE_LIMIT_KEY; do
-  sed -i "s|^$k=.*|$k=$(openssl rand -hex 24)|" .env; done
+  sed -i "s|^#\?$k=.*|$k=$(openssl rand -hex 24)|" .env; done
 sed -i "s|^KC_BOOTSTRAP_ADMIN_PASSWORD=.*|KC_BOOTSTRAP_ADMIN_PASSWORD=$(openssl rand -hex 24)|" keycloak.env
 docker compose up -d        # or: podman-compose up -d
 ```

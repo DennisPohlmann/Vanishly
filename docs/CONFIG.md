@@ -7,8 +7,9 @@ none itself. The `.env.example` of every Compose example
 `okta`, `auth0`, `google`, `ping`, `jumpcloud`, `cognito`, `oidc`, and
 `local`) lists all of them, each with what it does, its values and its
 default, to copy to `.env` (required): first what the example sets (its
-README.md, "How it is set up"), then the others with their defaults. `#NAME=`
-marks an optional form, such as `NAME_FILE`. The `.env.example` at the top lists
+README.md, "How it is set up"), then the others commented out as
+`#NAME=<default>` (an example value where there is no default): remove the `#`
+to set one. The `.env.example` at the top lists
 all of them too and is the template for `/etc/vanishly/vanishly.env` (systemd).
 An empty value means the default. The examples keep everything in `.env`; in
 your own `docker-compose.override.yml` you can add `environment:`, which wins

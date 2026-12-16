@@ -28,7 +28,7 @@ cd docker-compose/ping
 cp .env.example .env
 # random secrets:
 for k in AUTH_SECRET RATE_LIMIT_KEY; do
-  sed -i "s|^$k=.*|$k=$(openssl rand -hex 24)|" .env; done
+  sed -i "s|^#\?$k=.*|$k=$(openssl rand -hex 24)|" .env; done
 ```
 
 In `.env` set at least:
@@ -65,7 +65,7 @@ server put a reverse proxy with TLS in front of `127.0.0.1:3000` and set
   and loads `.env` with `env_file:`. Port only on 127.0.0.1.
 - `.env` (from `.env.example`, git-ignored): every setting, first what this
   example sets (`AUTH_PROVIDER=ping`, `OIDC_*`, `DIRECTORY_*`, `RECIPIENTS_MODE=optional`, the groups and admins), then the others with their defaults. `ENTRA_*` and
-  `LOCAL_*` are for other providers and stay empty.
+  `LOCAL_*` are for other providers and stay commented out.
 - Own templates: mount them in your `docker-compose.override.yml`, as in
   [standalone](../standalone/docker-compose.yml).
 
