@@ -121,6 +121,28 @@ for (const template of TEMPLATES) {
           await page.fill('#pwgen-count', '1');
           await page.click('#pwgen-count-down');
           assert.equal(await page.inputValue('#pwgen-count'), '1');
+          // Holding a button keeps stepping, and stops at the limit.
+          await page.fill('#pwgen-count', '1');
+          await page.hover('#pwgen-count-up');
+          await page.mouse.down();
+          await page.waitForFunction(() => Number(/** @type {HTMLInputElement} */ (document.getElementById('pwgen-count')).value) >= 4);
+          await page.mouse.up();
+          const held = await page.inputValue('#pwgen-count');
+          await page.waitForTimeout(300);
+          assert.equal(await page.inputValue('#pwgen-count'), held, 'stepping stops on release');
+          await page.fill('#pwgen-length', '127');
+          await page.hover('#pwgen-length-up');
+          await page.mouse.down();
+          await page.waitForTimeout(900);
+          await page.mouse.up();
+          assert.equal(await page.inputValue('#pwgen-length'), '128');
+          await page.fill('#pwgen-length', '16');
+          // Keyboard on the button: Enter steps once.
+          await page.fill('#pwgen-count', '1');
+          await page.focus('#pwgen-count-up');
+          await page.keyboard.press('Enter');
+          assert.equal(await page.inputValue('#pwgen-count'), '2');
+          await page.fill('#pwgen-count', '1');
           await page.focus('#pwgen-count');
           await page.keyboard.press('ArrowUp');
           await page.keyboard.press('ArrowUp');

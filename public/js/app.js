@@ -317,7 +317,22 @@ function pwgenDialog(start, done) {
     for (const [d, sign, key] of /** @type {[number, string, string][]} */ ([[1, '\u25B2', 'home.pwgenMore'], [-1, '\u25BC', 'home.pwgenLess']])) {
       const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pwgen-step', id: `${id}-${d > 0 ? 'up' : 'down'}`, textContent: sign });
       b.setAttribute('aria-label', t(key, { field: label }));
-      b.addEventListener('click', () => step(d));
+      // Press and hold repeats: first after 400 ms, then faster down to every 40 ms.
+      /** @type {number | undefined} */
+      let timer;
+      const stop = () => clearTimeout(timer);
+      /** @param {number} wait */
+      const repeat = (wait) => { step(d); timer = window.setTimeout(() => repeat(Math.max(40, wait * 0.8)), wait); };
+      b.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        b.setPointerCapture?.(e.pointerId);
+        stop();
+        repeat(400);
+      });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(ev, stop);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      // Pointer presses already stepped on pointerdown; a keyboard click (Enter, Space) has detail 0.
+      b.addEventListener('click', (e) => { if (e.detail === 0) step(d); });
       stepper.append(b);
     }
     const box = document.createElement('div');

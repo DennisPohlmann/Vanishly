@@ -461,5 +461,5 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 .pwgen-number { display: flex; align-items: stretch; gap: .35rem; }
 .pwgen-number input { flex: 1 1 auto; min-width: 0; }
 .pwgen-stepper { display: flex; gap: .25rem; }
-.pwgen-step { min-width: 2rem; min-height: 1.5rem; padding: 0 .5rem; border: 1px solid var(--border); border-radius: calc(var(--radius) / 2); background: var(--surface-2); color: var(--text); font-size: .7rem; line-height: 1; cursor: pointer; }
+.pwgen-step { min-width: 2rem; min-height: 1.5rem; padding: 0 .5rem; border: 1px solid var(--border); border-radius: calc(var(--radius) / 2); background: var(--surface-2); color: var(--text); font-size: .7rem; line-height: 1; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pwgen-step:hover { border-color: var(--accent); }
