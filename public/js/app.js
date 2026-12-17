@@ -1215,9 +1215,9 @@ function labelCells(tbody) {
 
 /**
  * A row of the token tables, with a "Revoke" button while it is active.
- * @param {any} tok @param {boolean} admin @param {() => void} reload
+ * @param {any} tok @param {boolean} admin @param {() => void} reload @param {string} [revokeUrl]
  */
-function tokenRow(tok, admin, reload) {
+function tokenRow(tok, admin, reload, revokeUrl = `/api/v1/${admin ? 'admin/' : ''}tokens/${tok.id}/revoke`) {
   const tr = document.createElement('tr');
   if (admin) tr.append(cell(tok.ownerName && tok.ownerName !== tok.owner ? [tok.ownerName, tok.owner] : tok.owner));
   tr.append(cell(tok.name), cell(`${tok.prefix}…`, 'mono'), cell(tok.expires ? fmt(tok.expires) : t('tokens.never')), cell(tok.lastUsed ? fmt(tok.lastUsed) : t('tokens.unused')), cell(tok.ips.length ? tok.ips : t('tokens.anyIp'), 'mono'));
@@ -1243,7 +1243,7 @@ function tokenRow(tok, admin, reload) {
     b.addEventListener('click', async () => {
       if (!(await confirmed(t('tokens.revokeConfirm', { name: tok.name }), { ok: t('tokens.revoke'), danger: true }))) return;
       b.disabled = true;
-      await api(`/api/v1/${admin ? 'admin/' : ''}tokens/${tok.id}/revoke`, {});
+      await api(revokeUrl, {});
       reload();
     });
     act.append(b);
@@ -1546,7 +1546,8 @@ function initServices() {
     if (status !== 200) return showError(err, errorText(status));
     $('svc-token-rows').replaceChildren(
       ...data.tokens.map((/** @type {any} */ tok) => {
-        const tr = tokenRow(tok, false, () => detail(name));
+        // A technical user's token: revoked through the admin API (the personal one finds only your own).
+        const tr = tokenRow(tok, false, () => detail(name), `/api/v1/admin/tokens/${tok.id}/revoke`);
         if (tok.state === 'active') {
           const rot = document.createElement('button');
           rot.type = 'button';
