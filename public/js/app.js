@@ -1605,6 +1605,7 @@ function initServices(owner = false) {
     list = data.services;
     if (!owner) {
       $('svc-scope-admin-wrap').hidden = !data.adminScope;
+      $('svc-scope-services-wrap').hidden = !data.adminScope;
       ownersOn = data.owners.enabled;
       $('svc-owners-wrap').hidden = !ownersOn;
       // API_SERVICE_ACCOUNT_OWNER_TYPES: users, groups or both.
@@ -1693,7 +1694,7 @@ function initServices(owner = false) {
   $('svc-token-form').addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
     const access = /** @type {HTMLInputElement | null} */ (document.querySelector('input[name="svc-access"]:checked'))?.value || 'create';
-    const scopes = [...(access === 'both' ? ['create', 'read'] : [access]), ...['status', 'burn'].filter((s) => $(`svc-scope-${s}`).checked), ...($('svc-scope-admin')?.checked ? ['admin'] : [])];
+    const scopes = [...(access === 'both' ? ['create', 'read'] : [access]), ...['status', 'burn'].filter((s) => $(`svc-scope-${s}`).checked), ...['admin', 'services'].filter((s) => $(`svc-scope-${s}`)?.checked)];
     const r = await post(`${base}/${encodeURIComponent(current)}/tokens`, {
       name: $('svc-token-name').value.trim() || current,
       expires: $('svc-token-expires').value,

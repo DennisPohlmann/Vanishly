@@ -157,6 +157,11 @@ an object in JavaScript. Go methods take a `context.Context` first; filters
 are `url.Values`.
 The endpoints of "My technical users" (`/v1/service-accounts/...`) take
 only a browser session, never a token, so they have no method of their own.
+A pipeline that only creates technical users uses a token with the scope
+`services`: then the technical users methods work (not delete, and not for a
+technical user that holds an `admin` or `services` token), `admin_revoke_token`
+only for technical users' tokens, everything else answers `403`
+([INTERFACE.md](INTERFACE.md#admin-api)).
 
 ### Fields and filters
 

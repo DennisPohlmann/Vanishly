@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import express from 'express';
 import { Audit, normalize, parseTraceparent, sanitizeText, sizeBucket, verifyText } from './audit.js';
-import { ADMIN_SCOPE, ipAllowed, Tokens, SCOPES } from './tokens.js';
+import { ADMIN_SCOPE, ipAllowed, PRIVILEGED, SERVICES_SCOPE, Tokens, SCOPES } from './tokens.js';
 import { decryptSecret, encryptSecret, PBKDF2_ITERATIONS, unlockKey, verifierFor } from '../public/js/vanishly-crypto.js';
 import { validId } from './store.js';
 import { limiter } from './ratelimit.js';
@@ -1244,27 +1244,44 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /**
    * Who may use the admin API: a signed-in admin (ADMIN_USERS, ADMIN_GROUPS),
    * or a technical user's token with the scope "admin" (API_ADMIN_TOKEN_ENABLE),
-   * which must carry a comment (API_ADMIN_COMMENT=required). Refusals of
-   * tokens are logged as "api.scope_denied".
-   * @param {import('express').Request} req @param {import('express').Response} res
-   * @returns {Promise<{ user: string, name: string, token: boolean }>}
+   * which must carry a comment (API_ADMIN_COMMENT=required). With
+   * servicesOk, a token with the scope "services" is enough too (services:
+   * true: the technical users part only). Refusals of tokens are logged as
+   * "api.scope_denied".
+   * @param {import('express').Request} req @param {import('express').Response} res @param {boolean} [servicesOk]
+   * @returns {Promise<{ user: string, name: string, token: boolean, services: boolean }>}
    */
-  const adminActor = async (req, res) => {
+  const adminActor = async (req, res, servicesOk = false) => {
     if (!auth?.c.admin.ui) throw disabled();
     const u = userOf(res);
     if (u?.token) {
-      if (!u.service || !u.token.scopes.includes(ADMIN_SCOPE)) {
-        await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: u.service ? 'not_granted' : 'personal_token', details: { scope: ADMIN_SCOPE } });
-        throw new ApiError(403, 'insufficient_scope', 'The admin API takes only tokens of technical users with the scope "admin"', { scope: ADMIN_SCOPE });
+      const full = Boolean(u.service && u.token.scopes.includes(ADMIN_SCOPE));
+      const services = !full && servicesOk && Boolean(u.service && u.token.scopes.includes(SERVICES_SCOPE));
+      if (!full && !services) {
+        const scope = servicesOk ? `${ADMIN_SCOPE} ${SERVICES_SCOPE}` : ADMIN_SCOPE;
+        await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: u.service ? 'not_granted' : 'personal_token', details: { scope } });
+        throw new ApiError(403, 'insufficient_scope', `The admin API takes only tokens of technical users with the scope "${servicesOk ? `${ADMIN_SCOPE}" or "${SERVICES_SCOPE}` : ADMIN_SCOPE}"`, { scope });
       }
       if (tokens?.c.adminTokens.comment === 'required' && !commentOf(req, req.body)) {
         throw new ApiError(400, 'comment_required', 'Admin API calls need a comment (X-Audit-Comment)');
       }
-      return { user: u.user, name: u.name, token: true };
+      return { user: u.user, name: u.name, token: true, services };
     }
     const s = sessionUser(res);
     if (!auth.isAdmin(s)) throw new ApiError(403, 'not_admin', 'Only admins (ADMIN_USERS, ADMIN_GROUPS)');
-    return { user: s.user, name: s.name, token: false };
+    return { user: s.user, name: s.name, token: false, services: false };
+  };
+  /**
+   * A "services" token may not touch a technical user that holds an active
+   * "admin" or "services" token (no taking over or disabling another pipeline).
+   * @param {import('express').Request} req @param {import('express').Response} res @param {{ services: boolean }} admin @param {string} name
+   */
+  const notPrivileged = async (req, res, admin, name) => {
+    if (!admin.services) return;
+    const held = (await /** @type {Tokens} */ (tokens).serviceTokens(name)).some((t) => Tokens.active(t) && t.scopes.some((s) => PRIVILEGED.includes(s)));
+    if (!held) return;
+    await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: 'privileged_service', details: { scope: SERVICES_SCOPE, service: name } });
+    throw new ApiError(403, 'privileged_service', `A "${SERVICES_SCOPE}" token may not manage a technical user that holds an "${ADMIN_SCOPE}" or "${SERVICES_SCOPE}" token`);
   };
   /** @param {import('express').Request} req */
   /** @param {import('express').Request} req @param {import('./tokens.js').Policy} policy */
@@ -1652,7 +1669,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   api.get('/v1/admin/service-accounts', limit('read'), async (req, res) => {
     if (!tokens?.c.services) throw disabled();
-    await adminActor(req, res);
+    await adminActor(req, res, true);
     const list = await tokens.services();
     const all = await tokens.list('');
     res.json({
@@ -1668,9 +1685,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /** @param {boolean} create */
   const saveSvc = (create) => /** @type {import('express').RequestHandler} */ (async (req, res) => {
     if (!tokens?.c.services) throw disabled();
-    const admin = await adminActor(req, res);
+    const admin = await adminActor(req, res, true);
     auditReady();
     const b = { ...(req.body || {}), ...(create ? {} : { name: String(req.params.name) }) };
+    if (!create) await notPrivileged(req, res, admin, String(req.params.name).trim().toLowerCase());
     // Owners switched off: the stored owners stay as they are.
     if (!ownersOn) {
       delete b.owners;
@@ -1712,32 +1730,36 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   api.get('/v1/admin/service-accounts/:name/tokens', limit('read'), async (req, res) => {
     if (!tokens?.c.services) throw disabled();
-    await adminActor(req, res);
+    await adminActor(req, res, true);
     const svc = await svcOf(req);
     res.json({ service: svc.name, tokens: (await tokens.serviceTokens(svc.name)).map((t) => Tokens.view(t)) });
   });
 
   /**
    * Issues a token for a technical user ("admin" only from a person, or with
-   * API_ADMIN_TOKEN_CAN_ISSUE_ADMIN from an admin token).
+   * API_ADMIN_TOKEN_CAN_ISSUE_ADMIN from an admin token; "services" only from
+   * a person; a "services" token gives neither).
    * @param {import('express').Request} req @param {import('express').Response} res @param {import('./tokens.js').Service} svc
-   * @param {any} b @param {{ user: string, token: boolean }} admin
+   * @param {any} b @param {{ user: string, token: boolean, services: boolean }} admin
    */
   const issueSvc = async (req, res, svc, b, admin) => {
     if (!svc.enabled) throw new ApiError(409, 'disabled', 'The technical user is disabled');
-    const wantsAdmin = Array.isArray(b.scopes) && b.scopes.includes(ADMIN_SCOPE);
-    if (wantsAdmin && admin.token && !tokens?.c.adminTokens.canIssueAdmin) {
-      await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: 'admin_issues_admin', details: { scope: ADMIN_SCOPE, service: svc.name } });
-      throw new ApiError(403, 'admin_scope_not_allowed', 'An admin token may not issue admin tokens (API_ADMIN_TOKEN_CAN_ISSUE_ADMIN)');
+    await notPrivileged(req, res, admin, svc.name);
+    const wanted = Array.isArray(b.scopes) ? PRIVILEGED.filter((s) => b.scopes.includes(s)) : [];
+    const privileged = !admin.token ? PRIVILEGED : admin.services ? [] : tokens?.c.adminTokens.canIssueAdmin ? [ADMIN_SCOPE] : [];
+    const refused = wanted.find((s) => !privileged.includes(s));
+    if (refused) {
+      await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: 'admin_issues_admin', details: { scope: refused, service: svc.name } });
+      throw new ApiError(403, 'admin_scope_not_allowed', `This token may not issue tokens with the scope "${refused}" (only a signed-in admin${refused === ADMIN_SCOPE ? ', or an admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN' : ''})`, { scope: refused });
     }
-    const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, true);
+    const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, privileged);
     if ('error' in r) throw new ApiError(400, r.error, r.message, r.allowed ? { allowed: r.allowed } : {});
     return r;
   };
 
   api.post('/v1/admin/service-accounts/:name/tokens', limit('create'), async (req, res) => {
     if (!tokens?.c.services) throw disabled();
-    const admin = await adminActor(req, res);
+    const admin = await adminActor(req, res, true);
     auditReady();
     const svc = await svcOf(req);
     const r = await issueSvc(req, res, svc, req.body || {}, admin);
@@ -1755,7 +1777,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   // is revoked at once, or (graceSeconds, up to 7 days) expires a bit later.
   api.post('/v1/admin/service-accounts/:name/tokens/:id/rotate', limit('create'), async (req, res) => {
     if (!tokens?.c.services) throw disabled();
-    const admin = await adminActor(req, res);
+    const admin = await adminActor(req, res, true);
     auditReady();
     const svc = await svcOf(req);
     const old = await tokens.get(String(req.params.id));
@@ -1800,7 +1822,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /** @param {import('express').Request} req @param {import('express').Response} res @param {import('./tokens.js').Service} svc @param {any} b */
   const issueOwned = async (req, res, svc, b) => {
     if (!svc.enabled) throw new ApiError(409, 'disabled', 'The technical user is disabled');
-    const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, false);
+    const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, []);
     if ('error' in r) throw new ApiError(400, r.error, r.message, r.allowed ? { allowed: r.allowed } : {});
     return r;
   };
@@ -1874,7 +1896,13 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   api.post('/v1/admin/tokens/:id/revoke', limit('create'), async (req, res) => {
     if (!tokens || !auth?.c.admin.any) throw disabled();
-    const u = await adminActor(req, res);
+    const u = await adminActor(req, res, true);
+    if (u.services) {
+      // "services": only the tokens of technical users it may manage.
+      const old = await tokens.get(String(req.params.id));
+      if (!old?.svc) throw new ApiError(403, 'insufficient_scope', `A "${SERVICES_SCOPE}" token may revoke only tokens of technical users`, { scope: ADMIN_SCOPE });
+      await notPrivileged(req, res, u, old.svc);
+    }
     const t = await tokens.revoke(String(req.params.id), '', u.user);
     if (!t) throw new ApiError(404, 'not_found', 'No such token');
     await ev(req, res, 'admin.token_revoked', { details: { token: tokenRef(t), owner: t.owner }, comment: commentOf(req, req.body) });

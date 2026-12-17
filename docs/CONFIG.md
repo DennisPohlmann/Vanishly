@@ -327,9 +327,9 @@ Need sign-in. See [API tokens](#api-tokens) below.
 | `API_SERVICE_ACCOUNT_OWNERS_ENABLE` | `true` | Owners of technical users: people an admin names in the technical user's form manage it under "My technical users" in the user menu (`/settings/service-accounts`, `/api/v1/service-accounts`). Off: no menu entry, page or API, the owners fields are hidden and stored owners stay. Needs `API_SERVICE_ACCOUNT_ENABLE`: unset it is off without it, an explicit `true` is an error |
 | `API_SERVICE_ACCOUNT_OWNER_RIGHTS` | `issue,rotate,revoke,edit` | What owners may do at most; within this, the admin ticks per technical user what its owners may do: `issue`, `rotate`, `revoke` (the technical user's tokens), `edit` (description, responsible person, default networks), or `none`. Disabling, deleting, owners, the token limit and the scope `admin` always stay with admins |
 | `API_SERVICE_ACCOUNT_OWNER_TYPES` | `users,groups` | Who can be an owner: `users` (sign-in addresses), `groups` (every member of the group, as the groups claim, the directory or local groups give it; with Entra ID the object id), or `users,groups`. Entries of a type switched off are refused when saving and do not count; stored ones stay. Without groups from the sign-in `groups` is left out (an explicit setting with `groups` is an error) |
-| `API_ADMIN_TOKEN_ENABLE` | `true` (with admins) | The scope `admin` for technical users' tokens: every admin function over the API. Only a signed-in admin can give it. Needs `API_SERVICE_ACCOUNT_ENABLE`, admins and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
-| `API_ADMIN_TOKEN_REQUIRE_IP` | `true` | Admin tokens must name the IP networks they work from |
-| `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`d`, `w`, `mo`, `y`; [durations](#durations)) |
+| `API_ADMIN_TOKEN_ENABLE` | `true` (with admins) | The scope `admin` for technical users' tokens: every admin function over the API; and `services`: only technical users (for pipelines, never `admin`). Only a signed-in admin can give them. Needs `API_SERVICE_ACCOUNT_ENABLE`, admins and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
+| `API_ADMIN_TOKEN_REQUIRE_IP` | `true` | Admin tokens (`admin`, `services`) must name the IP networks they work from |
+| `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`admin`, `services`) (`d`, `w`, `mo`, `y`; [durations](#durations)) |
 | `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens and, with `AUTH_PROVIDER=local`, create or promote admin accounts and set their passwords (`false`: only a signed-in admin) |
 | `API_ADMIN_COMMENT` | `required` | Every admin API call with a token needs `X-Audit-Comment` (`optional`: not) |
 
@@ -913,7 +913,11 @@ function over the API, each call with `X-Audit-Comment`, and by default
 issue further admin tokens (`API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`: it
 cannot, and with local accounts it can neither create or promote an admin
 nor set an admin's password, which would be a way to sign in as one).
-Personal tokens never get `admin`.
+Personal tokens never get `admin`. For a pipeline that only creates
+technical users and their tokens, an admin gives the scope `services`
+instead (same switch, networks, comment and lifetime): it never issues
+`admin` or `services` and never touches a technical user that holds them
+([INTERFACE.md](INTERFACE.md#admin-api)).
 
 **Burning as admin** (`ADMIN_BURN_ENABLE`): the Secrets tab shows "Burn" for every
 secret that is not opened, expired or burned yet; after a confirmation the

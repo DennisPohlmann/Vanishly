@@ -40,6 +40,10 @@ const scopesOf = (h) => {
 };
 // Admin functions over the API: only for technical users' tokens, given by an admin (API_ADMIN_TOKEN_ENABLE).
 export const ADMIN_SCOPE = 'admin';
+// Only the technical users part of the admin API, for pipelines: never "admin" or "services" itself.
+export const SERVICES_SCOPE = 'services';
+/** The scopes that reach the admin API. */
+export const PRIVILEGED = [ADMIN_SCOPE, SERVICES_SCOPE];
 const EMAIL = /^[^\s@<>"',;]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const SVC_NAME = /^[a-z0-9][a-z0-9_.-]{1,63}$/;
 const TOKEN = /^vnly_([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
@@ -222,7 +226,7 @@ export class Tokens {
     }
     if (rules.ipsRequired && !ips.length) return { error: 'ips_required', message: 'At least one IP address or network is required for this token' };
     const scopes = b.scopes === undefined ? rules.defaults : b.scopes;
-    const valid = [...SCOPES, ...(who.svc ? [ADMIN_SCOPE] : [])];
+    const valid = [...SCOPES, ...(who.svc ? PRIVILEGED : [])];
     if (!Array.isArray(scopes) || !scopes.length || scopes.some((s) => !valid.includes(s))) {
       return { error: 'invalid_scopes', message: `scopes: a list of ${valid.join(', ')}` };
     }
@@ -353,9 +357,9 @@ export class Tokens {
     }
     await this.redis.hSet(`${this.p}tok:${m[1]}`, 'used', String(Date.now()));
     if (record.svc) {
-      // "admin" only while API_ADMIN_TOKEN_ENABLE is on, and (API_ADMIN_TOKEN_REQUIRE_IP) for a token bound to networks.
+      // "admin" and "services" only while API_ADMIN_TOKEN_ENABLE is on, and (API_ADMIN_TOKEN_REQUIRE_IP) for a token bound to networks.
       const a = this.c.adminTokens;
-      const scopes = record.scopes.filter((s) => s !== ADMIN_SCOPE || (a.enabled && (!a.requireIp || record.ips.length > 0)));
+      const scopes = record.scopes.filter((s) => !PRIVILEGED.includes(s) || (a.enabled && (!a.requireIp || record.ips.length > 0)));
       return { ok: true, record, scopes, policy: { scopes: record.scopes, max: 0, source: 'default' } };
     }
     // The policy of today counts, not the one at creation: a tightened
@@ -647,15 +651,16 @@ export class Tokens {
   }
 
   /**
-   * Issues a token for a technical user. adminAllowed: the caller may give
-   * the "admin" scope (a person who is admin; an admin token only with
-   * API_ADMIN_TOKEN_CAN_ISSUE_ADMIN).
-   * @param {Service} svc @param {any} b @param {boolean} adminAllowed
+   * Issues a token for a technical user. privileged: which of "admin" and
+   * "services" the caller may give ("admin": a person who is admin, an admin
+   * token only with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN; "services": only a person
+   * who is admin).
+   * @param {Service} svc @param {any} b @param {string[]} privileged
    */
-  issueService(svc, b, adminAllowed) {
+  issueService(svc, b, privileged) {
     const a = this.c.adminTokens;
-    const wantsAdmin = Array.isArray(b.scopes) && b.scopes.includes(ADMIN_SCOPE);
-    const allowed = [...SCOPES, ...(a.enabled && adminAllowed ? [ADMIN_SCOPE] : [])];
+    const wantsAdmin = Array.isArray(b.scopes) && b.scopes.some((s) => PRIVILEGED.includes(s));
+    const allowed = [...SCOPES, ...(a.enabled ? privileged.filter((s) => PRIVILEGED.includes(s)) : [])];
     const ips = b.ips === undefined ? svc.ips : b.ips;
     return this.issue({ owner: `svc:${svc.name}`, ownerName: svc.name, ids: [], svc: svc.name }, { ...b, ips }, {
       allowed,

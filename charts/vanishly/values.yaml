@@ -439,7 +439,7 @@ config:
   API_SERVICE_ACCOUNT_OWNER_RIGHTS: ""
   # Who can be an owner: users, groups or users,groups (users,groups).
   API_SERVICE_ACCOUNT_OWNER_TYPES: ""
-  # The "admin" scope for technical users' tokens: the admin API by token (true, with admins).
+  # The "admin" scope for technical users' tokens: the admin API by token; and "services": only technical users, for pipelines (true, with admins).
   API_ADMIN_TOKEN_ENABLE: ""
   # Admin tokens must be bound to IP networks (true).
   API_ADMIN_TOKEN_REQUIRE_IP: ""

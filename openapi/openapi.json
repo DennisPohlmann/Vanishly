@@ -2452,7 +2452,7 @@
         ],
         "operationId": "adminRevokeToken",
         "summary": "Revoke any token",
-        "description": "Admins only. Logged as `admin.token_revoked` with the admin and the owner. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE).",
+        "description": "Admins only. Logged as `admin.token_revoked` with the admin and the owner. Also with a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE). With the scope `services`: only tokens of technical users it may manage (`403 insufficient_scope`, `403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -3649,7 +3649,7 @@
         ],
         "operationId": "listServiceAccounts",
         "summary": "Technical users",
-        "description": "With the lifetimes to pick and whether the scope `admin` can be given. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "With the lifetimes to pick and whether the scope `admin` can be given. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a technical user's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a technical user that holds an active `admin` or `services` token (`403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -3774,7 +3774,7 @@
         ],
         "operationId": "createServiceAccount",
         "summary": "Create a technical user",
-        "description": "API only, cannot sign in. `owners` may manage it under \"My technical users\" (`/v1/service-accounts`). Logged as `admin.service_created`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "API only, cannot sign in. `owners` may manage it under \"My technical users\" (`/v1/service-accounts`). Logged as `admin.service_created`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a technical user's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a technical user that holds an active `admin` or `services` token (`403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -3897,7 +3897,7 @@
         ],
         "operationId": "changeServiceAccount",
         "summary": "Change a technical user",
-        "description": "`enabled: false` revokes all its tokens. Logged as `admin.service_changed` with old and new. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "`enabled: false` revokes all its tokens. Logged as `admin.service_changed` with old and new. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a technical user's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a technical user that holds an active `admin` or `services` token (`403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -4143,7 +4143,7 @@
         ],
         "operationId": "listServiceAccountTokens",
         "summary": "Tokens of a technical user",
-        "description": " Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": " Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a technical user's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a technical user that holds an active `admin` or `services` token (`403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -4254,7 +4254,7 @@
         ],
         "operationId": "issueServiceAccountToken",
         "summary": "Issue a token for a technical user",
-        "description": "Scopes `create`, `read`, `status`, `burn` and (API_ADMIN_TOKEN_ENABLE, given by a signed-in admin or with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN) `admin`. `ips` default to the technical user's networks; admin tokens need networks (API_ADMIN_TOKEN_REQUIRE_IP) and live at most API_ADMIN_TOKEN_MAX_EXPIRY. Logged as `admin.service_token_issued`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Scopes `create`, `read`, `status`, `burn` and (API_ADMIN_TOKEN_ENABLE, given by a signed-in admin or with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN) `admin`. `ips` default to the technical user's networks; admin tokens need networks (API_ADMIN_TOKEN_REQUIRE_IP) and live at most API_ADMIN_TOKEN_MAX_EXPIRY. Logged as `admin.service_token_issued`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a technical user's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a technical user that holds an active `admin` or `services` token (`403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -4403,7 +4403,8 @@
                         "read",
                         "status",
                         "burn",
-                        "admin"
+                        "admin",
+                        "services"
                       ]
                     }
                   },
@@ -4430,7 +4431,7 @@
         ],
         "operationId": "rotateServiceAccountToken",
         "summary": "Rotate a token of a technical user",
-        "description": "A new token with the same name, scopes and networks; the old one is revoked at once, or keeps working `graceSeconds` longer. Logged as `admin.service_token_rotated`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "A new token with the same name, scopes and networks; the old one is revoked at once, or keeps working `graceSeconds` longer. Logged as `admin.service_token_rotated`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a technical user's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a technical user that holds an active `admin` or `services` token (`403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -5112,7 +5113,8 @@
                         "read",
                         "status",
                         "burn",
-                        "admin"
+                        "admin",
+                        "services"
                       ]
                     }
                   },
@@ -7849,7 +7851,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "vnly_<id>_<secret>",
-        "description": "Personal API token (API_TOKEN_ENABLE=true), made on the API tokens page (`/settings/tokens`). Acts as its owner, only from its IP networks, with its scopes (create, read, status, burn), until it expires or is revoked. With API_TOKEN_REQUIRED=true the only way to call the API outside the server's own pages. Technical users' tokens (made by admins) may also have the scope `admin` for the admin API (API_ADMIN_TOKEN_ENABLE)."
+        "description": "Personal API token (API_TOKEN_ENABLE=true), made on the API tokens page (`/settings/tokens`). Acts as its owner, only from its IP networks, with its scopes (create, read, status, burn), until it expires or is revoked. With API_TOKEN_REQUIRED=true the only way to call the API outside the server's own pages. Technical users' tokens (made by admins) may also have the scope `admin` for the admin API, or `services` for only its technical users part (API_ADMIN_TOKEN_ENABLE)."
       }
     },
     "parameters": {

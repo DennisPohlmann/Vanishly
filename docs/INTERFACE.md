@@ -325,6 +325,20 @@ admin (session), or a technical user's token with the scope `admin`
 `api.scope_denied`). Every call is in the audit log with the admin or the
 technical user and token, the comment and the run id.
 
+**Scope `services`** (for pipelines that create technical users): a token
+with it reaches only the technical users part, `GET/POST /admin/service-accounts`,
+`POST /admin/service-accounts/{name}`, `GET/POST .../{name}/tokens`,
+`.../tokens/{id}/rotate` and `POST /admin/tokens/{id}/revoke` for technical
+users' tokens. It issues only `create`, `read`, `status` and `burn`
+(`admin` or `services`: `403 admin_scope_not_allowed`), cannot delete, and
+never touches a technical user that holds an active `admin` or `services`
+token, itself included (`403 privileged_service`, logged as
+`api.scope_denied`). Every other admin route: `403 insufficient_scope`. Only a
+signed-in admin gives it (also not an admin token); like `admin` it needs
+`API_ADMIN_TOKEN_ENABLE`, networks (`API_ADMIN_TOKEN_REQUIRE_IP`), a comment and
+lives at most `API_ADMIN_TOKEN_MAX_EXPIRY`; it is renewed by an admin, as it
+cannot rotate itself.
+
 | Endpoint | What |
 |---|---|
 | `GET /admin/status` | what is on, Redis persistence, warnings |
@@ -336,7 +350,7 @@ technical user and token, the comment and the run id.
 | `POST /admin/users/{user}`, `POST /admin/users/{user}/password`, `POST /admin/users/{user}/delete` | change `{name, role, groups, disabled}` (disabling ends the sessions and revokes the tokens), reset the password `{password}`, delete; `409 last_admin` for the last active admin, `409 self` for your own account |
 | `GET /admin/service-accounts`, `POST /admin/service-accounts` | technical users; create `{name, description, responsible, owners, ownerGroups, ownerRights, ips, enabled, max}` (`owners`: sign-in addresses; `ownerGroups`: groups whose members are owners; which of the two `API_SERVICE_ACCOUNT_OWNER_TYPES` allows, else `400 owner_type_not_allowed`; `ownerRights`: what they may do, `issue`, `rotate`, `revoke`, `edit`, default all; with `API_SERVICE_ACCOUNT_OWNERS_ENABLE=false` ignored) |
 | `POST /admin/service-accounts/{name}`, `POST /admin/service-accounts/{name}/delete` | change (also `enabled: false`: revokes its tokens), delete |
-| `GET/POST /admin/service-accounts/{name}/tokens` | its tokens; issue `{name, scopes, expires, ips}` (scopes `create`, `read`, `status`, `burn`, `admin`) |
+| `GET/POST /admin/service-accounts/{name}/tokens` | its tokens; issue `{name, scopes, expires, ips}` (scopes `create`, `read`, `status`, `burn`, `admin`, `services`) |
 | `POST /admin/service-accounts/{name}/tokens/{id}/rotate` | new token with the same settings; `graceSeconds` (0 to 604800) keeps the old one that long |
 | `GET/POST /admin/token-policies` | token permissions per user and group |
 

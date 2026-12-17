@@ -1201,6 +1201,73 @@ test('admin API with an admin token: IP binding, comment, max expiry, no admin f
   assert.equal((await noAdm.call('/api/v1/admin/status', { bearer: adm, headers: { ...from, 'X-Audit-Comment': 'x' } })).status, 403);
 });
 
+test('the scope "services": only technical users, never admin or services, never a technical user that holds them', opts, async () => {
+  const a = await adminApp();
+  const alice = await a.login(ALICE);
+  /** @param {string} path @param {any} body */
+  const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
+  await admin('', { name: 'pipeline' });
+  await admin('', { name: 'ops' });
+  await admin('', { name: 'other_pipe' });
+  // Only a signed-in admin gives it, like "admin": with networks.
+  assert.equal((await admin('/pipeline/tokens', { name: 'ci', scopes: ['services'] })).data.error, 'ips_required');
+  const svcTok = (await admin('/pipeline/tokens', { name: 'ci', scopes: ['services'], ips: ['203.0.113.0/24'], expires: '30d' })).data.token;
+  const adm = (await admin('/ops/tokens', { name: 'adm', scopes: ['admin'], ips: ['203.0.113.0/24'], expires: '30d' })).data.token;
+  await admin('/other_pipe/tokens', { name: 'ci', scopes: ['services'], ips: ['203.0.113.0/24'], expires: '30d' });
+  const h = { 'X-Forwarded-For': '203.0.113.7', 'X-Audit-Comment': 'CHG-1 pipeline' };
+  /** @param {string} path @param {any} [body] @param {string} [method] */
+  const pipe = (path, body, method) => a.call(`/api/v1/admin${path}`, { bearer: svcTok, headers: h, body, method });
+  // Create and change technical users with owners; issue, rotate and revoke their tokens.
+  const made = await pipe('/service-accounts', { name: 'api_aap', owners: ['bob@example.com'], ownerRights: ['issue', 'revoke'] });
+  assert.equal(made.status, 201, made.text);
+  assert.equal((await pipe('/service-accounts/api_aap', { owners: ['bob@example.com', 'carol@example.com'] })).status, 200);
+  assert.equal((await pipe('/service-accounts')).status, 200);
+  const tok = await pipe('/service-accounts/api_aap/tokens', { name: 'prod', scopes: ['create', 'read', 'status', 'burn'] });
+  assert.equal(tok.status, 201, tok.text);
+  assert.equal((await pipe('/service-accounts/api_aap/tokens')).data.tokens.length, 1);
+  const rot = await pipe(`/service-accounts/api_aap/tokens/${tok.data.id}/rotate`, {});
+  assert.equal(rot.status, 201, rot.text);
+  assert.equal((await pipe(`/tokens/${rot.data.id}/revoke`, {})).status, 200);
+  // Never "admin" or "services", also not with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN (default true).
+  for (const scope of ['admin', 'services']) {
+    const r = await pipe('/service-accounts/api_aap/tokens', { name: 'x', scopes: [scope], ips: ['203.0.113.0/24'] });
+    assert.deepEqual([r.status, r.data.error], [403, 'admin_scope_not_allowed'], scope);
+  }
+  // An admin token may not give "services" either.
+  const byAdm = await a.call('/api/v1/admin/service-accounts/api_aap/tokens', { bearer: adm, headers: h, body: { name: 'x', scopes: ['services'], ips: ['203.0.113.0/24'] } });
+  assert.deepEqual([byAdm.status, byAdm.data.error], [403, 'admin_scope_not_allowed']);
+  // Not a technical user that holds "admin" or "services" (itself included): change, tokens, rotate, revoke.
+  const [own] = (await a.app.locals.tokens.serviceTokens('pipeline'));
+  for (const [path, body] of /** @type {const} */ ([
+    ['/service-accounts/ops', { enabled: false }],
+    ['/service-accounts/pipeline', { owners: ['mallory@example.com'] }],
+    ['/service-accounts/other_pipe/tokens', { name: 'y', scopes: ['create'] }],
+    [`/service-accounts/pipeline/tokens/${own.id}/rotate`, {}],
+    [`/tokens/${own.id}/revoke`, {}],
+  ])) {
+    const r = await pipe(path, body);
+    assert.deepEqual([r.status, r.data.error], [403, 'privileged_service'], path);
+  }
+  // People's tokens: not revoked.
+  const bob = await a.login(BOB);
+  const personal = (await a.call('/api/v1/tokens', { cookie: bob, body: { name: 'mine', scopes: ['create'] } })).data;
+  assert.equal((await pipe(`/tokens/${personal.id}/revoke`, {})).status, 403);
+  // Everything else under /admin: 403 insufficient_scope.
+  const routes = [
+    ['GET', '/status'], ['GET', '/audit'], ['GET', '/audit/verify'], ['GET', '/secrets'], ['GET', '/tokens'], ['GET', '/token-policies'], ['POST', '/token-policies'],
+    ['POST', '/service-accounts/api_aap/delete'], ['GET', '/users'], ['POST', '/users'], ['POST', '/secrets/0123456789abcdefghijkl/burn'],
+  ];
+  for (const [method, path] of routes) {
+    const r = await pipe(path, method === 'POST' ? { user: 'x@example.com', password: 'long-enough-pass-1' } : undefined, method);
+    // /users: local accounts are off here (404 endpoint_disabled).
+    assert.deepEqual([r.status, r.data.error], path === '/users' ? [404, 'endpoint_disabled'] : [403, 'insufficient_scope'], `${method} ${path}`);
+  }
+  assert.ok((await a.events()).some((e) => e.type === 'api.scope_denied' && e.reason === 'privileged_service'));
+  // API_ADMIN_TOKEN_ENABLE=false: "services" goes too.
+  const off = await adminApp({ API_ADMIN_TOKEN_ENABLE: 'false', REDIS_PREFIX: a.store.p });
+  assert.equal((await off.call('/api/v1/admin/service-accounts', { bearer: svcTok, headers: h })).status, 403);
+});
+
 test('ADMIN_BURN_ENABLE: an admin burns any secret by its ref; others may not; off when disabled', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
