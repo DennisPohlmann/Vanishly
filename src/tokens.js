@@ -23,7 +23,7 @@
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { BlockList, isIP } from 'node:net';
-import { expiryAt, parseNetworks, parseScopes, SCOPES } from './config.js';
+import { expiryAt, OWNER_RIGHTS, parseNetworks, parseScopes, SCOPES } from './config.js';
 
 export { parseNetworks };
 
@@ -70,9 +70,10 @@ export function ipAllowed(ipIn, nets) {
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
  *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string }} TokenRecord
  *   svc: the technical user it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
- * @typedef {{ name: string, description: string, responsible: string, owners: string[], ips: string[], enabled: boolean,
+ * @typedef {{ name: string, description: string, responsible: string, owners: string[], ownerRights: string[], ips: string[], enabled: boolean,
  *   max: number | null, created: number, by: string, updated: number }} Service a technical user;
- *   owners: the people (sign-in addresses) who may manage it and its tokens without being admins
+ *   owners: the people (sign-in addresses) who may manage it and its tokens without being admins;
+ *   ownerRights: what they may do (OWNER_RIGHTS; within API_SERVICE_ACCOUNT_OWNER_RIGHTS)
  * @typedef {{ scopes: string[], max: number, source: 'user' | 'group' | 'env-group' | 'default' }} Policy
  *   what a user's tokens may do and how many active ones they may have (0 = no limit)
  * @typedef {{ type: 'user' | 'group', subject: string, scopes: string[], max: number | null, by: string, at: number }} StoredPolicy
@@ -491,7 +492,8 @@ export class Tokens {
   }
 
   // ------------------------------------------------------------ technical users
-  // Keys: svc:<name> hash  name desc resp own ips on max created by updated; svc:all set;
+  // Keys: svc:<name> hash  name desc resp own orights ips on max created by updated; svc:all set;
+  // orights missing (made before): owners may do all.
   // svc:own:<hash of an owner> set  the names of the technical users that person owns.
   /** @param {string} name */
   async service(name) {
@@ -507,6 +509,7 @@ export class Tokens {
       description: h.desc || '',
       responsible: h.resp || '',
       owners: (h.own || '').split(' ').filter(Boolean),
+      ownerRights: h.orights === undefined ? [...OWNER_RIGHTS] : OWNER_RIGHTS.filter((x) => h.orights.split(' ').includes(x)),
       ips: (h.ips || '').split(' ').filter(Boolean),
       enabled: h.on === '1',
       max: h.max === undefined || h.max === '' ? null : Number(h.max),
@@ -531,7 +534,7 @@ export class Tokens {
   /**
    * Creates (create: true) or changes a technical user; returns the old and
    * the new state for the audit log.
-   * @param {{ name?: unknown, description?: unknown, responsible?: unknown, owners?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
+   * @param {{ name?: unknown, description?: unknown, responsible?: unknown, owners?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
    * @param {string} by @param {boolean} create
    * @returns {Promise<{ old: Service | null, new: Service } | { error: string, message: string }>}
    */
@@ -553,6 +556,11 @@ export class Tokens {
       }
       owners = [...new Set(b.owners.map((o) => o.trim().toLowerCase()))];
     }
+    let ownerRights = old ? old.ownerRights : [...OWNER_RIGHTS];
+    if (b.ownerRights !== undefined) {
+      if (!Array.isArray(b.ownerRights) || !b.ownerRights.every((x) => OWNER_RIGHTS.includes(x))) return { error: 'invalid_owner_rights', message: `ownerRights: a list of ${OWNER_RIGHTS.join(', ')}` };
+      ownerRights = OWNER_RIGHTS.filter((x) => /** @type {unknown[]} */ (b.ownerRights).includes(x));
+    }
     let ips;
     try {
       ips = b.ips === undefined && old ? old.ips : parseNetworks(b.ips ?? []);
@@ -564,12 +572,12 @@ export class Tokens {
     if (max !== null && (!Number.isInteger(max) || max < 0 || max > 1000)) return { error: 'invalid_max', message: 'max: 0 to 1000 (0 = no limit), or empty for API_TOKEN_MAX_PER_USER' };
     const now = Date.now();
     /** @type {Service} */
-    const svc = { name, description, responsible, owners, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
+    const svc = { name, description, responsible, owners, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
     const m = this.redis.multi();
     for (const o of old?.owners || []) if (!owners.includes(o)) m.sRem(this.ownedKey(o), name);
     for (const o of owners) m.sAdd(this.ownedKey(o), name);
     await m
-      .hSet(`${this.p}svc:${name}`, { name, desc: description, resp: responsible, own: owners.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
+      .hSet(`${this.p}svc:${name}`, { name, desc: description, resp: responsible, own: owners.join(' '), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
       .sAdd(`${this.p}svc:all`, name)
       .exec();
     return { old, new: svc };

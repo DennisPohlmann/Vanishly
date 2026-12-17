@@ -1662,7 +1662,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     auditReady();
     const b = { ...(req.body || {}), ...(create ? {} : { name: String(req.params.name) }) };
     // Owners switched off: the stored owners stay as they are.
-    if (!ownersOn) delete b.owners;
+    if (!ownersOn) {
+      delete b.owners;
+      delete b.ownerRights;
+    }
     const r = await tokens.saveService(b, admin.user, create);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : r.error === 'exists' ? 409 : 400, r.error, r.message);
     await ev(req, res, create ? 'admin.service_created' : 'admin.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, req.body) }, true);
@@ -1752,8 +1755,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   // ("My technical users" in the user menu): only with a session, never with
   // a token. Not the owners, the name or the token limit, no enable or delete,
   // no "admin" scope. Others get the same 403 whether the name exists or not.
-  /** What owners may do with this technical user (API_SERVICE_ACCOUNT_OWNER_RIGHTS). @param {import('./tokens.js').Service} _svc */
-  const ownerRights = (_svc) => /** @type {Tokens} */ (tokens).c.owners.rights;
+  /** What owners may do with this technical user: its rights within API_SERVICE_ACCOUNT_OWNER_RIGHTS. @param {import('./tokens.js').Service} svc */
+  const ownerRights = (svc) => svc.ownerRights.filter((x) => /** @type {Tokens} */ (tokens).c.owners.rights.includes(x));
   /**
    * The technical user of the path, when the caller owns it (or is an admin)
    * and, with right, owners may do that.

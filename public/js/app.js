@@ -1538,6 +1538,7 @@ function initServices(owner = false) {
     $('svc-ips').value = s.ips.join('\n');
     if (!owner) {
       $('svc-owners').value = s.owners.join('\n');
+      for (const x of RIGHTS) $(`svc-right-${x}`).checked = s.ownerRights.includes(x);
       $('svc-max').value = s.max === null ? '' : String(s.max);
       $('svc-enabled').checked = s.enabled;
     }
@@ -1595,6 +1596,7 @@ function initServices(owner = false) {
   };
   /** @type {any[]} */ let list = [];
   let ownersOn = false;
+  const RIGHTS = ['issue', 'rotate', 'revoke', 'edit'];
   const load = async () => {
     const { status, data } = await api(base);
     if (status !== 200) return showError(err, errorText(status));
@@ -1603,6 +1605,8 @@ function initServices(owner = false) {
       $('svc-scope-admin-wrap').hidden = !data.adminScope;
       ownersOn = data.owners.enabled;
       $('svc-owners-wrap').hidden = !ownersOn;
+      // Only the rights API_SERVICE_ACCOUNT_OWNER_RIGHTS allows can be given.
+      for (const x of RIGHTS) /** @type {HTMLElement} */ ($(`svc-right-${x}`).parentElement).hidden = !data.owners.rights.includes(x);
     }
     $('svc-token-expires').replaceChildren(
       ...data.expiry.map((/** @type {string} */ o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === data.defaultExpiry })),
@@ -1660,7 +1664,13 @@ function initServices(owner = false) {
       ...(owner
         ? {}
         : {
-            ...(ownersOn ? { owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean) } : {}),
+            ...(ownersOn
+              ? {
+                  owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean),
+                  // Rights the server does not allow stay as they were (hidden boxes keep their state).
+                  ownerRights: RIGHTS.filter((x) => $(`svc-right-${x}`).checked),
+                }
+              : {}),
             max: $('svc-max').value.trim() === '' ? null : Number($('svc-max').value),
             enabled: $('svc-enabled').checked,
           }),

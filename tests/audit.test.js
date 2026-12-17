@@ -1088,6 +1088,24 @@ test('owners of technical users: switched off, and only the rights of API_SERVIC
     assert.deepEqual([r.status, r.data.error], [403, 'right_not_granted'], right);
   }
   assert.ok((await a.events()).some((e) => e.type === 'owner.denied' && e.reason === 'right_not_granted'));
+
+  // Per technical user: its rights within the ceiling (here all), stored and changed by an admin.
+  const b = await adminApp();
+  const al2 = await b.login(ALICE);
+  const bo2 = await b.login(BOB);
+  const admin = (/** @type {string} */ path, /** @type {any} */ body) => b.call(`/api/v1/admin/service-accounts${path}`, { cookie: al2, body });
+  assert.equal((await admin('', { name: 'x1', owners: ['bob@example.com'], ownerRights: ['delete'] })).data.error, 'invalid_owner_rights');
+  const c2 = await admin('', { name: 'api_aap', owners: ['bob@example.com'], ownerRights: ['revoke', 'issue'] });
+  assert.deepEqual(c2.data.service.ownerRights, ['issue', 'revoke']);
+  assert.deepEqual((await b.call('/api/v1/service-accounts', { cookie: bo2 })).data.services[0].rights, ['issue', 'revoke']);
+  const tok = (await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2, body: { name: 'p', scopes: ['create'] } })).data;
+  assert.equal((await b.call(`/api/v1/service-accounts/api_aap/tokens/${tok.id}/rotate`, { cookie: bo2, body: {} })).data.error, 'right_not_granted');
+  assert.equal((await b.call(`/api/v1/service-accounts/api_aap/tokens/${tok.id}/revoke`, { cookie: bo2, body: {} })).status, 200);
+  await admin('/api_aap', { description: 'kept' });
+  assert.deepEqual((await admin('', undefined)).data.services[0].ownerRights, ['issue', 'revoke'], 'unchanged when not sent');
+  await admin('/api_aap', { ownerRights: [] });
+  assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2, body: { name: 'q', scopes: ['create'] } })).data.error, 'right_not_granted');
+  assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2 })).status, 200, 'still sees its tokens');
 });
 
 test('admin API with an admin token: IP binding, comment, max expiry, no admin from admin; non-admin tokens get 403 everywhere', opts, async () => {

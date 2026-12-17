@@ -7335,6 +7335,19 @@
             },
             "description": "sign-in addresses of the people who may manage it under \"My technical users\""
           },
+          "ownerRights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "issue",
+                "rotate",
+                "revoke",
+                "edit"
+              ]
+            },
+            "description": "what its owners may do (within API_SERVICE_ACCOUNT_OWNER_RIGHTS)"
+          },
           "ips": {
             "type": "array",
             "items": {
@@ -7392,6 +7405,19 @@
               "format": "email"
             },
             "description": "admins only: sign-in addresses of the owners (e.g. owner and deputy); replaces the list; ignored with API_SERVICE_ACCOUNT_OWNERS_ENABLE=false"
+          },
+          "ownerRights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "issue",
+                "rotate",
+                "revoke",
+                "edit"
+              ]
+            },
+            "description": "admins only: what the owners may do; default all; effective only within API_SERVICE_ACCOUNT_OWNER_RIGHTS"
           },
           "ips": {
             "type": "array",
