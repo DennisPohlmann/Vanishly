@@ -541,7 +541,7 @@ test('MCP_PROTOCOL_VERSIONS and MCP_OAUTH_TOKEN_EXPIRY: checked, ordered, within
 
 test('owners of technical users: switch and rights, checked', () => {
   const signIn = { AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true' };
-  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit'] });
+  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit'], types: ['users', 'groups'] });
   assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'Revoke, issue' }).auth?.tokens?.owners.rights, ['issue', 'revoke']);
   assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'none' }).auth?.tokens?.owners.rights, []);
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue,delete' }), /API_SERVICE_ACCOUNT_OWNER_RIGHTS: "delete"/);
@@ -549,4 +549,12 @@ test('owners of technical users: switch and rights, checked', () => {
   assert.equal(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_ENABLE: 'false' }).auth?.tokens?.owners.enabled, false, 'off without technical users');
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'true' }), /API_SERVICE_ACCOUNT_OWNERS_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true/);
   assert.throws(() => loadConfig({ ...signIn, API_TOKEN_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'true' }), /needs API_TOKEN_ENABLE=true/);
+  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners.types, ['users', 'groups'], 'local accounts have groups');
+  assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_TYPES: 'Groups' }).auth?.tokens?.owners.types, ['groups']);
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_TYPES: 'people' }), /API_SERVICE_ACCOUNT_OWNER_TYPES: users, groups or users,groups/);
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNER_TYPES: 'users' }), /API_SERVICE_ACCOUNT_OWNER_TYPES needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true/);
+  // Without groups from the sign-in: groups left out, an explicit one is an error.
+  const noGroups = { AUTH_PROVIDER: 'auth0', OIDC_ISSUER: 'https://example.eu.auth0.com/', OIDC_CLIENT_ID: 'id', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'a@example.com' };
+  assert.deepEqual(loadConfig(noGroups).auth?.tokens?.owners.types, ['users']);
+  assert.throws(() => loadConfig({ ...noGroups, API_SERVICE_ACCOUNT_OWNER_TYPES: 'users,groups' }), /groups need OIDC_GROUPS_CLAIM/);
 });

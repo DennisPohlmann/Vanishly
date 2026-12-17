@@ -1538,6 +1538,7 @@ function initServices(owner = false) {
     $('svc-ips').value = s.ips.join('\n');
     if (!owner) {
       $('svc-owners').value = s.owners.join('\n');
+      $('svc-owner-groups').value = s.ownerGroups.join('\n');
       for (const x of RIGHTS) $(`svc-right-${x}`).checked = s.ownerRights.includes(x);
       $('svc-max').value = s.max === null ? '' : String(s.max);
       $('svc-enabled').checked = s.enabled;
@@ -1596,6 +1597,7 @@ function initServices(owner = false) {
   };
   /** @type {any[]} */ let list = [];
   let ownersOn = false;
+  /** @type {string[]} */ let ownerTypes = [];
   const RIGHTS = ['issue', 'rotate', 'revoke', 'edit'];
   const load = async () => {
     const { status, data } = await api(base);
@@ -1605,6 +1607,10 @@ function initServices(owner = false) {
       $('svc-scope-admin-wrap').hidden = !data.adminScope;
       ownersOn = data.owners.enabled;
       $('svc-owners-wrap').hidden = !ownersOn;
+      // API_SERVICE_ACCOUNT_OWNER_TYPES: users, groups or both.
+      ownerTypes = data.owners.types;
+      $('svc-owners-users').hidden = !ownerTypes.includes('users');
+      $('svc-owners-groups').hidden = !ownerTypes.includes('groups');
       // Only the rights API_SERVICE_ACCOUNT_OWNER_RIGHTS allows can be given.
       for (const x of RIGHTS) /** @type {HTMLElement} */ ($(`svc-right-${x}`).parentElement).hidden = !data.owners.rights.includes(x);
     }
@@ -1645,7 +1651,7 @@ function initServices(owner = false) {
           if (current === s.name) $('svc-detail').hidden = true;
           await load();
         });
-        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.responsible), cell(s.owners), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.responsible), cell(s.owners), cell(s.ownerGroups), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
         return tr;
       }),
     );
@@ -1666,7 +1672,9 @@ function initServices(owner = false) {
         : {
             ...(ownersOn
               ? {
-                  owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean),
+                  ...(ownerTypes.includes('users') ? { owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean) } : {}),
+                  // One group per line: names may hold spaces and commas.
+                  ...(ownerTypes.includes('groups') ? { ownerGroups: $('svc-owner-groups').value.split('\n').map((/** @type {string} */ g) => g.trim()).filter(Boolean) } : {}),
                   // Rights the server does not allow stay as they were (hidden boxes keep their state).
                   ownerRights: RIGHTS.filter((x) => $(`svc-right-${x}`).checked),
                 }

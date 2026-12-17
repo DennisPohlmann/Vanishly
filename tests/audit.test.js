@@ -365,7 +365,7 @@ async function startApp(env = {}, o = {}) {
     await audit?.queue;
     return readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => ({ ...normalize(JSON.parse(l)), raw: JSON.parse(l), line: l }));
   };
-  return { base, call, login, config, store, audit, file, stdout, events };
+  return { base, call, login, config, store, audit, file, stdout, events, app };
 }
 
 test('API token: made on the session, used from its network with comment and run id; the log says who, what, for whom', opts, async () => {
@@ -1106,6 +1106,45 @@ test('owners of technical users: switched off, and only the rights of API_SERVIC
   await admin('/api_aap', { ownerRights: [] });
   assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2, body: { name: 'q', scopes: ['create'] } })).data.error, 'right_not_granted');
   assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2 })).status, 200, 'still sees its tokens');
+});
+
+test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER_TYPES', opts, async () => {
+  const a = await adminApp();
+  const alice = await a.login(ALICE);
+  const dave = await a.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com', groups: [IT] });
+  const erin = await a.login({ oid: '00000000-0000-0000-0000-00000000000e', tid: TENANT, name: 'Erin', preferred_username: 'erin@example.com', groups: [HR] });
+  /** @param {string} path @param {any} body */
+  const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
+  assert.equal((await admin('', { name: 'x1', ownerGroups: ['it-team'] })).data.error, 'invalid_owner_groups', 'Entra: object ids');
+  const c = await admin('', { name: 'api_aap', ownerGroups: [IT.toUpperCase(), IT] });
+  assert.equal(c.status, 201);
+  await admin('', { name: 'other', ownerGroups: [HR] });
+  const menu = async (/** @type {string} */ cookie) => (await (await fetch(`${a.base}/`, { headers: { Cookie: cookie } })).text()).includes('href="/settings/service-accounts"');
+  assert.equal(await menu(dave), true, 'a member of an owner group sees the menu');
+  assert.deepEqual((await a.call('/api/v1/service-accounts', { cookie: dave })).data.services.map((/** @type {any} */ s) => s.name), ['api_aap']);
+  assert.equal((await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: dave, body: { name: 'p', scopes: ['create'] } })).status, 201);
+  assert.equal((await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: erin })).data.error, 'not_owner', 'not a member');
+  // Group removed: access gone.
+  await admin('/api_aap', { ownerGroups: [] });
+  assert.equal(await menu(dave), false);
+  assert.equal((await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: dave })).status, 403);
+
+  // Only users: groups refused when saving and stored ones do not count.
+  await admin('/api_aap', { ownerGroups: [IT] });
+  const onlyUsers = await adminApp({ API_SERVICE_ACCOUNT_OWNER_TYPES: 'users' });
+  const al = await onlyUsers.login(ALICE);
+  const da = await onlyUsers.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com', groups: [IT] });
+  assert.deepEqual((await onlyUsers.call('/api/v1/admin/service-accounts', { cookie: al })).data.owners.types, ['users']);
+  assert.equal((await onlyUsers.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'g', ownerGroups: [IT] } })).data.error, 'owner_type_not_allowed');
+  // A stored group (saved while groups were allowed) does not count.
+  await onlyUsers.app.locals.tokens.saveService({ name: 'old', ownerGroups: [IT] }, 'alice@example.com', true);
+  assert.equal((await onlyUsers.call('/api/v1/service-accounts/old/tokens', { cookie: da })).data.error, 'not_owner');
+  assert.deepEqual((await onlyUsers.call('/api/v1/service-accounts', { cookie: da })).data.services, []);
+  // Only groups: addresses refused.
+  const onlyGroups = await adminApp({ API_SERVICE_ACCOUNT_OWNER_TYPES: 'groups' });
+  const al3 = await onlyGroups.login(ALICE);
+  assert.equal((await onlyGroups.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'g', owners: ['bob@example.com'] } })).data.error, 'owner_type_not_allowed');
+  assert.equal((await onlyGroups.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'gg', ownerGroups: [IT] } })).status, 201);
 });
 
 test('admin API with an admin token: IP binding, comment, max expiry, no admin from admin; non-admin tokens get 403 everywhere', opts, async () => {

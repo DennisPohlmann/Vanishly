@@ -349,6 +349,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const usersOn = Boolean(users && auth?.c.admin.ui);
   // API_SERVICE_ACCOUNT_OWNERS_ENABLE: "My technical users" (page, menu entry, API).
   const ownersOn = Boolean(tokens?.c.services && tokens.c.owners.enabled);
+  /**
+   * Is this person an owner: by address or (API_SERVICE_ACCOUNT_OWNER_TYPES)
+   * as a member of an owner group? Entries of a type switched off do not count.
+   * @param {import('./tokens.js').Service} svc @param {import('./auth.js').User} u
+   */
+  const isOwnerOf = (svc, u) => {
+    const types = tokens?.c.owners.types || [];
+    if (types.includes('users') && (svc.owners.includes(u.user) || Boolean(u.mail && svc.owners.includes(u.mail)))) return true;
+    return Boolean(auth) && types.includes('groups') && svc.ownerGroups.some((g) => u.ids.includes(/** @type {Auth} */ (auth).hash('g', g)));
+  };
   // The endpoints switched on (*_ENABLE, sign-in features): the /api index
   // and the served OpenAPI document both list exactly these.
   const f = config.features;
@@ -1650,7 +1660,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       expiry: tokens.c.expiryOptions,
       defaultExpiry: tokens.c.defaultExpiry,
       // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the owners fields of the form, and what owners may do at most.
-      owners: { enabled: ownersOn, rights: tokens.c.owners.rights },
+      owners: { enabled: ownersOn, rights: tokens.c.owners.rights, types: tokens.c.owners.types },
       services: list.map((s) => ({ ...svcView(s), activeTokens: all.filter((t) => t.svc === s.name && Tokens.active(t)).length })),
     });
   });
@@ -1664,7 +1674,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     // Owners switched off: the stored owners stay as they are.
     if (!ownersOn) {
       delete b.owners;
+      delete b.ownerGroups;
       delete b.ownerRights;
+    } else {
+      // API_SERVICE_ACCOUNT_OWNER_TYPES: only the types switched on; with Entra groups by object id.
+      const types = tokens.c.owners.types;
+      if (Array.isArray(b.owners) && b.owners.length && !types.includes('users')) throw new ApiError(400, 'owner_type_not_allowed', 'owners: only groups may be owners here (API_SERVICE_ACCOUNT_OWNER_TYPES)');
+      if (Array.isArray(b.ownerGroups) && b.ownerGroups.length) {
+        if (!types.includes('groups')) throw new ApiError(400, 'owner_type_not_allowed', 'ownerGroups: only users may be owners here (API_SERVICE_ACCOUNT_OWNER_TYPES)');
+        if (auth?.c.provider === 'entra' && !b.ownerGroups.every((/** @type {unknown} */ g) => typeof g === 'string' && /^[0-9a-f-]{36}$/i.test(g.trim()))) throw new ApiError(400, 'invalid_owner_groups', 'ownerGroups: the object ids of the groups');
+      }
     }
     const r = await tokens.saveService(b, admin.user, create);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : r.error === 'exists' ? 409 : 400, r.error, r.message);
@@ -1768,7 +1787,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const u = sessionUser(res);
     const svc = await tokens.service(String(req.params.name));
     const admin = Boolean(auth?.isAdmin(u));
-    if (!svc || (!admin && !svc.owners.includes(u.user))) {
+    if (!svc || (!admin && !isOwnerOf(svc, u))) {
       await ev(req, res, 'owner.denied', { outcome: 'denied', reason: 'not_owner' });
       throw new ApiError(403, 'not_owner', 'Only the owners of this technical user');
     }
@@ -1789,7 +1808,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   api.get('/v1/service-accounts', limit('read'), async (req, res) => {
     if (!ownersOn || !tokens) throw disabled();
     const u = sessionUser(res);
-    const list = await tokens.ownedServices(u.user);
+    const list = await tokens.ownedServices(u.ids, (s) => isOwnerOf(s, u));
     const active = await Promise.all(list.map(async (s) => (await tokens.serviceTokens(s.name)).filter((t) => Tokens.active(t)).length));
     res.json({ expiry: tokens.c.expiryOptions, defaultExpiry: tokens.c.defaultExpiry, services: list.map((s, i) => ({ ...svcView(s), activeTokens: active[i], rights: ownerRights(s) })) });
   });
@@ -1990,7 +2009,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   if (ownersOn && tokens) {
     app.use(async (req, res, next) => {
       const u = userOf(res);
-      if (req.method === 'GET' && u?.user && !u.token && !u.app) res.locals.ownsSvc = await tokens.owns(u.user).catch(() => false);
+      if (req.method === 'GET' && u?.user && !u.token && !u.app) res.locals.ownsSvc = await tokens
+          .ownedServices(u.ids, (s) => isOwnerOf(s, u), 1)
+          .then((l) => l.length > 0)
+          .catch(() => false);
       next();
     });
   }

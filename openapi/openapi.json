@@ -3691,7 +3691,7 @@
                     },
                     "owners": {
                       "type": "object",
-                      "description": "API_SERVICE_ACCOUNT_OWNERS_ENABLE and what owners may do at most (API_SERVICE_ACCOUNT_OWNER_RIGHTS)",
+                      "description": "API_SERVICE_ACCOUNT_OWNERS_ENABLE, what owners may do at most (API_SERVICE_ACCOUNT_OWNER_RIGHTS) and who can be one (API_SERVICE_ACCOUNT_OWNER_TYPES)",
                       "properties": {
                         "enabled": {
                           "type": "boolean"
@@ -3700,6 +3700,16 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "types": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "users",
+                              "groups"
+                            ]
                           }
                         }
                       }
@@ -3827,7 +3837,7 @@
             }
           },
           "400": {
-            "description": "`invalid_name`, `invalid_responsible`, `invalid_ips`, `invalid_max`",
+            "description": "`invalid_name`, `invalid_responsible`, `invalid_ips`, `invalid_max`; `owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3982,6 +3992,16 @@
                 "$ref": "#/components/headers/RunId"
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7335,6 +7355,13 @@
             },
             "description": "sign-in addresses of the people who may manage it under \"My technical users\""
           },
+          "ownerGroups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "groups whose members are owners too"
+          },
           "ownerRights": {
             "type": "array",
             "items": {
@@ -7405,6 +7432,14 @@
               "format": "email"
             },
             "description": "admins only: sign-in addresses of the owners (e.g. owner and deputy); replaces the list; ignored with API_SERVICE_ACCOUNT_OWNERS_ENABLE=false"
+          },
+          "ownerGroups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "admins only: groups (as in the groups claim; Entra ID: object ids) whose members are owners; replaces the list; only with groups in API_SERVICE_ACCOUNT_OWNER_TYPES"
           },
           "ownerRights": {
             "type": "array",

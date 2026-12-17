@@ -337,7 +337,7 @@ export const SETTINGS = [
   'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
   'API_TOKEN_EXPIRY_OPTIONS', 'API_TOKEN_DEFAULT_EXPIRY', 'API_TOKEN_MAX_EXPIRY', 'API_TOKEN_MAX_PER_USER',
   'API_TOKEN_RATE_LIMIT', 'API_TOKEN_COMMENT', 'API_TOKEN_ALLOWED_SCOPES', 'API_TOKEN_DEFAULT_SCOPES',
-  'API_TOKEN_SCOPES_BY_GROUP', 'API_TOKEN_ADMIN_POLICY_ENABLE', 'API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_ADMIN_TOKEN_ENABLE',
+  'API_TOKEN_SCOPES_BY_GROUP', 'API_TOKEN_ADMIN_POLICY_ENABLE', 'API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_ADMIN_TOKEN_ENABLE',
   'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT', 'ADMIN_ENABLE', 'MY_SECRETS_ENABLE', 'MY_SECRETS_DETAILS_ENABLE',
 ];
 const AUTH_SETTINGS = SETTINGS.slice(SETTINGS.indexOf('ENTRA_TENANT_ID'));
@@ -800,7 +800,7 @@ function authConfig(env, baseUrl) {
   if (!tokensOn) {
     const set = SETTINGS.filter((k) => k.startsWith('API_TOKEN_') && k !== 'API_TOKEN_ENABLE').find((k) => env[k]);
     if (set) throw new Error(`${set} needs API_TOKEN_ENABLE=true`);
-    const svc = ['API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_ADMIN_TOKEN_ENABLE', 'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT'].find((k) => env[k]);
+    const svc = ['API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_ADMIN_TOKEN_ENABLE', 'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT'].find((k) => env[k]);
     if (svc) throw new Error(`${svc} needs API_TOKEN_ENABLE=true`);
   }
   const tokens = tokensOn ? tokenConfig(env, { num, sw, addresses, groupList, normGroup: (g) => groupValue(g, lower, groupPaths), entra }) : null;
@@ -816,6 +816,12 @@ function authConfig(env, baseUrl) {
   if (tokens?.owners.enabled && !tokens.services) {
     if (env.API_SERVICE_ACCOUNT_OWNERS_ENABLE) throw new Error('API_SERVICE_ACCOUNT_OWNERS_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true, ADMIN_USERS or ADMIN_GROUPS and ADMIN_ENABLE=true');
     tokens.owners.enabled = false;
+  }
+  // Groups as owners need groups (the groups claim, the directory or local groups).
+  if (tokens?.owners.types.includes('groups') && !groupsClaim && !directory && !local) {
+    if (env.API_SERVICE_ACCOUNT_OWNER_TYPES && tokens.owners.enabled) throw new Error(`API_SERVICE_ACCOUNT_OWNER_TYPES: groups need OIDC_GROUPS_CLAIM (or the directory) with AUTH_PROVIDER=${provider}`);
+    tokens.owners.types = tokens.owners.types.filter((x) => x !== 'groups');
+    if (!tokens.owners.types.length) tokens.owners.enabled = false;
   }
   if (tokens?.adminTokens.enabled && !tokens.services) {
     if (env.API_ADMIN_TOKEN_ENABLE) throw new Error('API_ADMIN_TOKEN_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true, ADMIN_USERS or ADMIN_GROUPS and ADMIN_ENABLE=true');
@@ -975,7 +981,8 @@ function tokenScopes(env, h) {
         return { group: h.normGroup(group), scopes: parseScopes(part.slice(i + 1)) };
       }),
   );
-  if (env.API_SERVICE_ACCOUNT_OWNER_RIGHTS && !h.sw('API_SERVICE_ACCOUNT_OWNERS_ENABLE', true)) throw new Error('API_SERVICE_ACCOUNT_OWNER_RIGHTS needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true');
+  const ownerSet = ['API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES'].find((k) => env[k]);
+  if (ownerSet && !h.sw('API_SERVICE_ACCOUNT_OWNERS_ENABLE', true)) throw new Error(`${ownerSet} needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true`);
   const adminComment = env.API_ADMIN_COMMENT || 'required';
   if (!/^(optional|required)$/.test(adminComment)) throw new Error('API_ADMIN_COMMENT: optional or required');
   return {
@@ -990,6 +997,12 @@ function tokenScopes(env, h) {
     owners: {
       enabled: h.sw('API_SERVICE_ACCOUNT_OWNERS_ENABLE', true),
       rights: named('API_SERVICE_ACCOUNT_OWNER_RIGHTS', () => parseOwnerRights(env.API_SERVICE_ACCOUNT_OWNER_RIGHTS || OWNER_RIGHTS.join(','))),
+      // API_SERVICE_ACCOUNT_OWNER_TYPES: owners may be users (sign-in addresses), groups, or both.
+      types: named('API_SERVICE_ACCOUNT_OWNER_TYPES', () => {
+        const list = (env.API_SERVICE_ACCOUNT_OWNER_TYPES || 'users,groups').toLowerCase().split(/[\s,+]+/).filter(Boolean);
+        if (!list.length || list.some((x) => x !== 'users' && x !== 'groups')) throw new Error('users, groups or users,groups');
+        return /** @type {('users' | 'groups')[]} */ (['users', 'groups'].filter((x) => list.includes(x)));
+      }),
     },
     // API_ADMIN_TOKEN_ENABLE: the "admin" scope for technical users' tokens (the admin API).
     adminTokens: {

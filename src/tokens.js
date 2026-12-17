@@ -70,9 +70,10 @@ export function ipAllowed(ipIn, nets) {
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
  *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string }} TokenRecord
  *   svc: the technical user it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
- * @typedef {{ name: string, description: string, responsible: string, owners: string[], ownerRights: string[], ips: string[], enabled: boolean,
+ * @typedef {{ name: string, description: string, responsible: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
  *   max: number | null, created: number, by: string, updated: number }} Service a technical user;
  *   owners: the people (sign-in addresses) who may manage it and its tokens without being admins;
+ *   ownerGroups: the groups (as in the groups claim) whose members may do so too;
  *   ownerRights: what they may do (OWNER_RIGHTS; within API_SERVICE_ACCOUNT_OWNER_RIGHTS)
  * @typedef {{ scopes: string[], max: number, source: 'user' | 'group' | 'env-group' | 'default' }} Policy
  *   what a user's tokens may do and how many active ones they may have (0 = no limit)
@@ -492,9 +493,9 @@ export class Tokens {
   }
 
   // ------------------------------------------------------------ technical users
-  // Keys: svc:<name> hash  name desc resp own orights ips on max created by updated; svc:all set;
+  // Keys: svc:<name> hash  name desc resp own owng orights ips on max created by updated; svc:all set;
   // orights missing (made before): owners may do all.
-  // svc:own:<hash of an owner> set  the names of the technical users that person owns.
+  // svc:own:<recipient hash of an owner or owner group> set  the names of the technical users it owns.
   /** @param {string} name */
   async service(name) {
     if (!SVC_NAME.test(name)) return null;
@@ -509,6 +510,7 @@ export class Tokens {
       description: h.desc || '',
       responsible: h.resp || '',
       owners: (h.own || '').split(' ').filter(Boolean),
+      ownerGroups: (h.owng || '').split('\n').filter(Boolean),
       ownerRights: h.orights === undefined ? [...OWNER_RIGHTS] : OWNER_RIGHTS.filter((x) => h.orights.split(' ').includes(x)),
       ips: (h.ips || '').split(' ').filter(Boolean),
       enabled: h.on === '1',
@@ -534,7 +536,7 @@ export class Tokens {
   /**
    * Creates (create: true) or changes a technical user; returns the old and
    * the new state for the audit log.
-   * @param {{ name?: unknown, description?: unknown, responsible?: unknown, owners?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
+   * @param {{ name?: unknown, description?: unknown, responsible?: unknown, owners?: unknown, ownerGroups?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
    * @param {string} by @param {boolean} create
    * @returns {Promise<{ old: Service | null, new: Service } | { error: string, message: string }>}
    */
@@ -556,6 +558,13 @@ export class Tokens {
       }
       owners = [...new Set(b.owners.map((o) => o.trim().toLowerCase()))];
     }
+    let ownerGroups = old ? old.ownerGroups : [];
+    if (b.ownerGroups !== undefined) {
+      if (!Array.isArray(b.ownerGroups) || !b.ownerGroups.every((g) => typeof g === 'string' && g.trim() && g.length <= 200 && !/[\x00-\x1f]/.test(g))) {
+        return { error: 'invalid_owner_groups', message: 'ownerGroups: groups as in the groups claim, 1 to 200 characters each' };
+      }
+      ownerGroups = [...new Set(b.ownerGroups.map((g) => g.trim()))];
+    }
     let ownerRights = old ? old.ownerRights : [...OWNER_RIGHTS];
     if (b.ownerRights !== undefined) {
       if (!Array.isArray(b.ownerRights) || !b.ownerRights.every((x) => OWNER_RIGHTS.includes(x))) return { error: 'invalid_owner_rights', message: `ownerRights: a list of ${OWNER_RIGHTS.join(', ')}` };
@@ -572,12 +581,14 @@ export class Tokens {
     if (max !== null && (!Number.isInteger(max) || max < 0 || max > 1000)) return { error: 'invalid_max', message: 'max: 0 to 1000 (0 = no limit), or empty for API_TOKEN_MAX_PER_USER' };
     const now = Date.now();
     /** @type {Service} */
-    const svc = { name, description, responsible, owners, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
+    const svc = { name, description, responsible, owners, ownerGroups, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
     const m = this.redis.multi();
     for (const o of old?.owners || []) if (!owners.includes(o)) m.sRem(this.ownedKey(o), name);
     for (const o of owners) m.sAdd(this.ownedKey(o), name);
+    for (const g of old?.ownerGroups || []) if (!ownerGroups.includes(g)) m.sRem(this.ownedKey(g, 'g'), name);
+    for (const g of ownerGroups) m.sAdd(this.ownedKey(g, 'g'), name);
     await m
-      .hSet(`${this.p}svc:${name}`, { name, desc: description, resp: responsible, own: owners.join(' '), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
+      .hSet(`${this.p}svc:${name}`, { name, desc: description, resp: responsible, own: owners.join(' '), owng: ownerGroups.join('\n'), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
       .sAdd(`${this.p}svc:all`, name)
       .exec();
     return { old, new: svc };
@@ -608,29 +619,31 @@ export class Tokens {
   async deleteService(svc) {
     const m = this.redis.multi().del(`${this.p}svc:${svc.name}`).sRem(`${this.p}svc:all`, svc.name);
     for (const o of svc.owners) m.sRem(this.ownedKey(o), svc.name);
+    for (const g of svc.ownerGroups) m.sRem(this.ownedKey(g, 'g'), svc.name);
     await m.exec();
   }
 
-  /** @param {string} owner address */
-  ownedKey(owner) {
-    return `${this.p}svc:own:${this.hash('u', owner)}`;
+  /** @param {string} owner address or group @param {'u' | 'g'} [kind] */
+  ownedKey(owner, kind = 'u') {
+    return `${this.p}svc:own:${this.hash(kind, owner)}`;
   }
 
-  /** Does this person own a technical user (the menu entry)? @param {string} owner */
-  async owns(owner) {
-    return (await this.redis.sCard(this.ownedKey(owner))) > 0;
-  }
-
-  /** The technical users this person owns. @param {string} owner */
-  async ownedServices(owner) {
+  /**
+   * The technical users a person may own: those indexed under one of their
+   * recipient hashes (address, groups), checked again by isOwner.
+   * @param {string[]} ids the person's recipient hashes (User.ids) @param {(s: Service) => boolean} isOwner
+   * @param {number} [first] stop after this many (the menu needs one)
+   */
+  async ownedServices(ids, isOwner, first = Infinity) {
+    const names = ids.length ? /** @type {string[]} */ (await this.redis.sUnion(ids.map((id) => `${this.p}svc:own:${id}`))) : [];
     /** @type {Service[]} */
     const out = [];
-    for (const n of await this.redis.sMembers(this.ownedKey(owner))) {
+    for (const n of names.sort()) {
       const s = await this.service(n);
-      if (s?.owners.includes(owner)) out.push(s);
-      else await this.redis.sRem(this.ownedKey(owner), n);
+      if (s && isOwner(s)) out.push(s);
+      if (out.length >= first) break;
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
   }
 
   /**

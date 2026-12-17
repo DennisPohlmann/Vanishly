@@ -1786,6 +1786,14 @@
             }
           ]
         },
+        "API_SERVICE_ACCOUNT_OWNER_TYPES": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:(users|groups)([\\s,+]+(users|groups))*)$"
+            }
+          ]
+        },
         "API_ADMIN_TOKEN_ENABLE": {
           "anyOf": [
             {
