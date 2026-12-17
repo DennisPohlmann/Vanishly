@@ -538,3 +538,15 @@ test('MCP_PROTOCOL_VERSIONS and MCP_OAUTH_TOKEN_EXPIRY: checked, ordered, within
   assert.throws(() => loadConfig({ ...signIn, MCP_OAUTH_TOKEN_EXPIRY: '12h' }), /MCP_OAUTH_TOKEN_EXPIRY/);
   assert.throws(() => loadConfig({ ...signIn, MCP_OAUTH_TOKEN_EXPIRY: '60d', API_TOKEN_MAX_EXPIRY: '30d' }), /MCP_OAUTH_TOKEN_EXPIRY=60d is above API_TOKEN_MAX_EXPIRY=30d/);
 });
+
+test('owners of technical users: switch and rights, checked', () => {
+  const signIn = { AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true' };
+  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit'] });
+  assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'Revoke, issue' }).auth?.tokens?.owners.rights, ['issue', 'revoke']);
+  assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'none' }).auth?.tokens?.owners.rights, []);
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue,delete' }), /API_SERVICE_ACCOUNT_OWNER_RIGHTS: "delete"/);
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue' }), /needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true/);
+  assert.equal(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_ENABLE: 'false' }).auth?.tokens?.owners.enabled, false, 'off without technical users');
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'true' }), /API_SERVICE_ACCOUNT_OWNERS_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...signIn, API_TOKEN_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'true' }), /needs API_TOKEN_ENABLE=true/);
+});

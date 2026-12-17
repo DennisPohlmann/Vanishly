@@ -1064,6 +1064,32 @@ test('owners of technical users: own menu, manage only their own, no admin scope
   assert.equal(ev?.actor.user, 'bob@example.com');
 });
 
+test('owners of technical users: switched off, and only the rights of API_SERVICE_ACCOUNT_OWNER_RIGHTS', opts, async () => {
+  const off = await adminApp({ API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false' });
+  const alice = await off.login(ALICE);
+  const bob = await off.login(BOB);
+  const c = await off.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com'] } });
+  assert.deepEqual(c.data.service.owners, [], 'owners ignored while off');
+  assert.equal((await off.call('/api/v1/admin/service-accounts', { cookie: alice })).data.owners.enabled, false);
+  assert.equal((await off.call('/api/v1/service-accounts', { cookie: bob })).data.error, 'endpoint_disabled');
+  assert.equal((await off.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob })).data.error, 'endpoint_disabled');
+  assert.equal((await fetch(`${off.base}/settings/service-accounts`, { headers: { Cookie: bob } })).status, 404);
+  assert.equal((await (await fetch(`${off.base}/`, { headers: { Cookie: bob } })).text()).includes('/settings/service-accounts'), false);
+
+  const a = await adminApp({ API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue' });
+  const al = await a.login(ALICE);
+  const bo = await a.login(BOB);
+  await a.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_aap', owners: ['bob@example.com'] } });
+  assert.deepEqual((await a.call('/api/v1/service-accounts', { cookie: bo })).data.services[0].rights, ['issue']);
+  const t = await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo, body: { name: 'p', scopes: ['create'] } });
+  assert.equal(t.status, 201);
+  for (const [path, right] of [[`/api_aap/tokens/${t.data.id}/revoke`, 'revoke'], [`/api_aap/tokens/${t.data.id}/rotate`, 'rotate'], ['/api_aap', 'edit']]) {
+    const r = await a.call(`/api/v1/service-accounts${path}`, { cookie: bo, body: { description: 'x' } });
+    assert.deepEqual([r.status, r.data.error], [403, 'right_not_granted'], right);
+  }
+  assert.ok((await a.events()).some((e) => e.type === 'owner.denied' && e.reason === 'right_not_granted'));
+});
+
 test('admin API with an admin token: IP binding, comment, max expiry, no admin from admin; non-admin tokens get 403 everywhere', opts, async () => {
   const a = await adminApp({ API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: 'false' });
   const alice = await a.login(ALICE);

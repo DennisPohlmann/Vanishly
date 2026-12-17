@@ -548,8 +548,8 @@ export class Tokens {
     if (responsible && !EMAIL.test(responsible)) return { error: 'invalid_responsible', message: 'responsible: an e-mail address' };
     let owners = old ? old.owners : [];
     if (b.owners !== undefined) {
-      if (!Array.isArray(b.owners) || b.owners.length > 20 || !b.owners.every((o) => typeof o === 'string' && o.length <= 254 && EMAIL.test(o.trim().toLowerCase()))) {
-        return { error: 'invalid_owners', message: 'owners: at most 20 e-mail addresses (the sign-in names)' };
+      if (!Array.isArray(b.owners) || !b.owners.every((o) => typeof o === 'string' && o.length <= 254 && EMAIL.test(o.trim().toLowerCase()))) {
+        return { error: 'invalid_owners', message: 'owners: e-mail addresses (the sign-in names)' };
       }
       owners = [...new Set(b.owners.map((o) => o.trim().toLowerCase()))];
     }

@@ -3689,6 +3689,21 @@
                     "defaultExpiry": {
                       "type": "string"
                     },
+                    "owners": {
+                      "type": "object",
+                      "description": "API_SERVICE_ACCOUNT_OWNERS_ENABLE and what owners may do at most (API_SERVICE_ACCOUNT_OWNER_RIGHTS)",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "rights": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
                     "services": {
                       "type": "array",
                       "items": {
@@ -4566,7 +4581,7 @@
         ],
         "operationId": "listOwnServiceAccounts",
         "summary": "Your technical users",
-        "description": "The technical users you own, with the lifetimes to pick. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "description": "The technical users you own, with the lifetimes to pick. API_SERVICE_ACCOUNT_OWNERS_ENABLE. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4600,7 +4615,29 @@
                     "services": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/ServiceAccount"
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/ServiceAccount"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "rights": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "issue",
+                                    "rotate",
+                                    "revoke",
+                                    "edit"
+                                  ]
+                                },
+                                "description": "what you may do with it"
+                              }
+                            }
+                          }
+                        ]
                       }
                     }
                   }
@@ -4648,6 +4685,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "`endpoint_disabled`: API_SERVICE_ACCOUNT_OWNERS_ENABLE=false",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -4659,7 +4706,7 @@
         ],
         "operationId": "changeOwnServiceAccount",
         "summary": "Change your technical user",
-        "description": "Only `description`, `responsible` and `ips`; other fields are ignored (owners, limit, state and deletion stay with admins). Logged as `owner.service_changed` with old and new. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "description": "Only `description`, `responsible` and `ips`; other fields are ignored (owners, limit, state and deletion stay with admins). Logged as `owner.service_changed` with old and new. API_SERVICE_ACCOUNT_OWNERS_ENABLE. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4710,7 +4757,7 @@
             }
           },
           "403": {
-            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token; `right_not_granted`: owners may not do this (API_SERVICE_ACCOUNT_OWNER_RIGHTS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4742,6 +4789,16 @@
           },
           "400": {
             "description": "`invalid_responsible`, `invalid_ips`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`endpoint_disabled`: API_SERVICE_ACCOUNT_OWNERS_ENABLE=false",
             "content": {
               "application/json": {
                 "schema": {
@@ -4844,7 +4901,7 @@
             }
           },
           "403": {
-            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token; `right_not_granted`: owners may not do this (API_SERVICE_ACCOUNT_OWNER_RIGHTS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4873,6 +4930,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "`endpoint_disabled`: API_SERVICE_ACCOUNT_OWNERS_ENABLE=false",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -4882,7 +4949,7 @@
         ],
         "operationId": "issueOwnServiceAccountToken",
         "summary": "Issue a token for your technical user",
-        "description": "Scopes `create`, `read`, `status`, `burn` (never `admin`). `ips` default to the technical user's networks. 409 `disabled` while it is disabled. Logged as `owner.service_token_issued`. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "description": "Scopes `create`, `read`, `status`, `burn` (never `admin`). `ips` default to the technical user's networks. 409 `disabled` while it is disabled. Logged as `owner.service_token_issued`. API_SERVICE_ACCOUNT_OWNERS_ENABLE. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4944,7 +5011,7 @@
             }
           },
           "403": {
-            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token; `right_not_granted`: owners may not do this (API_SERVICE_ACCOUNT_OWNER_RIGHTS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4986,6 +5053,16 @@
                 "$ref": "#/components/headers/RunId"
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`endpoint_disabled`: API_SERVICE_ACCOUNT_OWNERS_ENABLE=false",
             "content": {
               "application/json": {
                 "schema": {
@@ -5042,7 +5119,7 @@
         ],
         "operationId": "rotateOwnServiceAccountToken",
         "summary": "Rotate a token of your technical user",
-        "description": "A new token with the same name, scopes and networks; the old one is revoked at once, or keeps working `graceSeconds` longer. A token with the scope `admin` is refused (`scope_not_allowed`). Logged as `owner.service_token_rotated`. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "description": "A new token with the same name, scopes and networks; the old one is revoked at once, or keeps working `graceSeconds` longer. A token with the scope `admin` is refused (`scope_not_allowed`). Logged as `owner.service_token_rotated`. API_SERVICE_ACCOUNT_OWNERS_ENABLE. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -5127,7 +5204,7 @@
             }
           },
           "403": {
-            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token; `right_not_granted`: owners may not do this (API_SERVICE_ACCOUNT_OWNER_RIGHTS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5168,7 +5245,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: no such active token of this technical user",
+            "description": "`endpoint_disabled`: API_SERVICE_ACCOUNT_OWNERS_ENABLE=false; `not_found`: no such active token of this technical user",
             "content": {
               "application/json": {
                 "schema": {
@@ -5207,7 +5284,7 @@
         ],
         "operationId": "revokeOwnServiceAccountToken",
         "summary": "Revoke a token of your technical user",
-        "description": "Works at once. Logged as `owner.token_revoked`. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "description": "Works at once. Logged as `owner.token_revoked`. API_SERVICE_ACCOUNT_OWNERS_ENABLE. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -5256,7 +5333,7 @@
             }
           },
           "403": {
-            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token; `right_not_granted`: owners may not do this (API_SERVICE_ACCOUNT_OWNER_RIGHTS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5266,7 +5343,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: no such token of this technical user",
+            "description": "`endpoint_disabled`: API_SERVICE_ACCOUNT_OWNERS_ENABLE=false; `not_found`: no such token of this technical user",
             "content": {
               "application/json": {
                 "schema": {
@@ -7314,8 +7391,7 @@
               "type": "string",
               "format": "email"
             },
-            "maxItems": 20,
-            "description": "admins only: sign-in addresses of the owners (e.g. owner and deputy); replaces the list"
+            "description": "admins only: sign-in addresses of the owners (e.g. owner and deputy); replaces the list; ignored with API_SERVICE_ACCOUNT_OWNERS_ENABLE=false"
           },
           "ips": {
             "type": "array",

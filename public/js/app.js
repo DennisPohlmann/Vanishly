@@ -1215,7 +1215,7 @@ function labelCells(tbody) {
 
 /**
  * A row of the token tables, with a "Revoke" button while it is active.
- * @param {any} tok @param {boolean} admin @param {() => void} reload @param {string} [revokeUrl]
+ * @param {any} tok @param {boolean} admin @param {() => void} reload @param {string} [revokeUrl] '' for none
  */
 function tokenRow(tok, admin, reload, revokeUrl = `/api/v1/${admin ? 'admin/' : ''}tokens/${tok.id}/revoke`) {
   const tr = document.createElement('tr');
@@ -1234,7 +1234,8 @@ function tokenRow(tok, admin, reload, revokeUrl = `/api/v1/${admin ? 'admin/' : 
   badge.textContent = t(`tokens.state.${tok.state}`);
   st.append(badge);
   const act = document.createElement('td');
-  if (tok.state === 'active') {
+  // revokeUrl '': no "Revoke" (owners without that right).
+  if (tok.state === 'active' && revokeUrl) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn btn-small btn-danger';
@@ -1552,11 +1553,15 @@ function initServices(owner = false) {
     $('svc-token-new').hidden = true;
     const { status, data } = await api(`${base}/${encodeURIComponent(name)}/tokens`);
     if (status !== 200) return showError(err, errorText(status));
+    const svc = list.find((/** @type {any} */ x) => x.name === name);
+    // Owners: only what they may do with this technical user.
+    const may = (/** @type {string} */ right) => !owner || Boolean(svc?.rights.includes(right));
     $('svc-token-rows').replaceChildren(
       ...data.tokens.map((/** @type {any} */ tok) => {
         // A technical user's token: revoked through the admin API (the personal one finds only your own).
-        const tr = tokenRow(tok, false, () => detail(name), owner ? `${base}/${encodeURIComponent(name)}/tokens/${tok.id}/revoke` : `/api/v1/admin/tokens/${tok.id}/revoke`);
-        if (tok.state === 'active') {
+        const revokeUrl = owner ? `${base}/${encodeURIComponent(name)}/tokens/${tok.id}/revoke` : `/api/v1/admin/tokens/${tok.id}/revoke`;
+        const tr = tokenRow(tok, false, () => detail(name), may('revoke') ? revokeUrl : '');
+        if (tok.state === 'active' && may('rotate')) {
           const rot = document.createElement('button');
           rot.type = 'button';
           rot.className = 'btn btn-small';
@@ -1577,9 +1582,8 @@ function initServices(owner = false) {
       }),
     );
     labelCells($('svc-token-rows'));
-    const svc = list.find((/** @type {any} */ x) => x.name === name);
     $('svc-token-ips').value = svc ? svc.ips.join('\n') : '';
-    $('svc-token-form').hidden = !svc?.enabled;
+    $('svc-token-form').hidden = !svc?.enabled || !may('issue');
   };
   /** @param {string} token */
   const showNew = (token) => {
@@ -1590,11 +1594,16 @@ function initServices(owner = false) {
     announce(t('tokens.created'));
   };
   /** @type {any[]} */ let list = [];
+  let ownersOn = false;
   const load = async () => {
     const { status, data } = await api(base);
     if (status !== 200) return showError(err, errorText(status));
     list = data.services;
-    if (!owner) $('svc-scope-admin-wrap').hidden = !data.adminScope;
+    if (!owner) {
+      $('svc-scope-admin-wrap').hidden = !data.adminScope;
+      ownersOn = data.owners.enabled;
+      $('svc-owners-wrap').hidden = !ownersOn;
+    }
     $('svc-token-expires').replaceChildren(
       ...data.expiry.map((/** @type {string} */ o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === data.defaultExpiry })),
     );
@@ -1618,7 +1627,7 @@ function initServices(owner = false) {
           act.append(x, ' ');
         };
         btn(t('svc.tokens'), '', () => detail(s.name));
-        btn(t('policy.edit'), '', () => edit(s));
+        if (!owner || s.rights.includes('edit')) btn(t('policy.edit'), '', () => edit(s));
         if (!owner) btn(t(s.enabled ? 'svc.disable' : 'svc.enable'), '', async () => {
           if (s.enabled && !(await confirmed(t('svc.disableConfirm', { name: s.name }), { ok: t('svc.disable'), danger: true }))) return;
           const r = await post(`${base}/${encodeURIComponent(s.name)}`, { enabled: !s.enabled });
@@ -1651,7 +1660,7 @@ function initServices(owner = false) {
       ...(owner
         ? {}
         : {
-            owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean),
+            ...(ownersOn ? { owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean) } : {}),
             max: $('svc-max').value.trim() === '' ? null : Number($('svc-max').value),
             enabled: $('svc-enabled').checked,
           }),

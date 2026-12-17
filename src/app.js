@@ -347,6 +347,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const adminDetailsOn = Boolean(auth?.c.admin.ui && auth.c.secretDetails && audit?.c.redis && config.features.receipts);
   // AUTH_PROVIDER=local: the "Users" tab and its admin API.
   const usersOn = Boolean(users && auth?.c.admin.ui);
+  // API_SERVICE_ACCOUNT_OWNERS_ENABLE: "My technical users" (page, menu entry, API).
+  const ownersOn = Boolean(tokens?.c.services && tokens.c.owners.enabled);
   // The endpoints switched on (*_ENABLE, sign-in features): the /api index
   // and the served OpenAPI document both list exactly these.
   const f = config.features;
@@ -390,12 +392,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     [Boolean(tokens?.c.services), 'GET', '/v1/admin/service-accounts/{name}/tokens'],
     [Boolean(tokens?.c.services), 'POST', '/v1/admin/service-accounts/{name}/tokens'],
     [Boolean(tokens?.c.services), 'POST', '/v1/admin/service-accounts/{name}/tokens/{id}/rotate'],
-    [Boolean(tokens?.c.services), 'GET', '/v1/service-accounts'],
-    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}'],
-    [Boolean(tokens?.c.services), 'GET', '/v1/service-accounts/{name}/tokens'],
-    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}/tokens'],
-    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}/tokens/{id}/rotate'],
-    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}/tokens/{id}/revoke'],
+    [ownersOn, 'GET', '/v1/service-accounts'],
+    [ownersOn, 'POST', '/v1/service-accounts/{name}'],
+    [ownersOn, 'GET', '/v1/service-accounts/{name}/tokens'],
+    [ownersOn, 'POST', '/v1/service-accounts/{name}/tokens'],
+    [ownersOn, 'POST', '/v1/service-accounts/{name}/tokens/{id}/rotate'],
+    [ownersOn, 'POST', '/v1/service-accounts/{name}/tokens/{id}/revoke'],
     [Boolean(tokens?.c.adminPolicy), 'POST', '/v1/admin/token-policies'],
     [Boolean(auth?.c.admin.auditView && audit?.c.file), 'GET', '/v1/admin/audit/verify'],
   ];
@@ -1647,6 +1649,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       adminScope: tokens.c.adminTokens.enabled,
       expiry: tokens.c.expiryOptions,
       defaultExpiry: tokens.c.defaultExpiry,
+      // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the owners fields of the form, and what owners may do at most.
+      owners: { enabled: ownersOn, rights: tokens.c.owners.rights },
       services: list.map((s) => ({ ...svcView(s), activeTokens: all.filter((t) => t.svc === s.name && Tokens.active(t)).length })),
     });
   });
@@ -1657,6 +1661,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const admin = await adminActor(req, res);
     auditReady();
     const b = { ...(req.body || {}), ...(create ? {} : { name: String(req.params.name) }) };
+    // Owners switched off: the stored owners stay as they are.
+    if (!ownersOn) delete b.owners;
     const r = await tokens.saveService(b, admin.user, create);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : r.error === 'exists' ? 409 : 400, r.error, r.message);
     await ev(req, res, create ? 'admin.service_created' : 'admin.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, req.body) }, true);
@@ -1746,17 +1752,28 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   // ("My technical users" in the user menu): only with a session, never with
   // a token. Not the owners, the name or the token limit, no enable or delete,
   // no "admin" scope. Others get the same 403 whether the name exists or not.
+  /** What owners may do with this technical user (API_SERVICE_ACCOUNT_OWNER_RIGHTS). @param {import('./tokens.js').Service} _svc */
+  const ownerRights = (_svc) => /** @type {Tokens} */ (tokens).c.owners.rights;
   /**
-   * @param {import('express').Request} req @param {import('express').Response} res
+   * The technical user of the path, when the caller owns it (or is an admin)
+   * and, with right, owners may do that.
+   * @param {import('express').Request} req @param {import('express').Response} res @param {string} [right]
    * @returns {Promise<{ u: import('./auth.js').User, svc: import('./tokens.js').Service }>}
    */
-  const ownedSvc = async (req, res) => {
-    if (!tokens?.c.services) throw disabled();
+  const ownedSvc = async (req, res, right) => {
+    if (!ownersOn || !tokens) throw disabled();
     const u = sessionUser(res);
     const svc = await tokens.service(String(req.params.name));
-    if (svc && (svc.owners.includes(u.user) || auth?.isAdmin(u))) return { u, svc };
-    await ev(req, res, 'owner.denied', { outcome: 'denied', reason: 'not_owner' });
-    throw new ApiError(403, 'not_owner', 'Only the owners of this technical user');
+    const admin = Boolean(auth?.isAdmin(u));
+    if (!svc || (!admin && !svc.owners.includes(u.user))) {
+      await ev(req, res, 'owner.denied', { outcome: 'denied', reason: 'not_owner' });
+      throw new ApiError(403, 'not_owner', 'Only the owners of this technical user');
+    }
+    if (right && !admin && !ownerRights(svc).includes(right)) {
+      await ev(req, res, 'owner.denied', { outcome: 'denied', reason: 'right_not_granted', details: { service: svc.name, right } });
+      throw new ApiError(403, 'right_not_granted', `Owners may not do this here (${right})`, { right });
+    }
+    return { u, svc };
   };
   /** @param {import('express').Request} req @param {import('express').Response} res @param {import('./tokens.js').Service} svc @param {any} b */
   const issueOwned = async (req, res, svc, b) => {
@@ -1767,15 +1784,15 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
 
   api.get('/v1/service-accounts', limit('read'), async (req, res) => {
-    if (!tokens?.c.services) throw disabled();
+    if (!ownersOn || !tokens) throw disabled();
     const u = sessionUser(res);
     const list = await tokens.ownedServices(u.user);
     const active = await Promise.all(list.map(async (s) => (await tokens.serviceTokens(s.name)).filter((t) => Tokens.active(t)).length));
-    res.json({ expiry: tokens.c.expiryOptions, defaultExpiry: tokens.c.defaultExpiry, services: list.map((s, i) => ({ ...svcView(s), activeTokens: active[i] })) });
+    res.json({ expiry: tokens.c.expiryOptions, defaultExpiry: tokens.c.defaultExpiry, services: list.map((s, i) => ({ ...svcView(s), activeTokens: active[i], rights: ownerRights(s) })) });
   });
 
   api.post('/v1/service-accounts/:name', limit('create'), async (req, res) => {
-    const { u, svc } = await ownedSvc(req, res);
+    const { u, svc } = await ownedSvc(req, res, 'edit');
     auditReady();
     const b = req.body || {};
     const r = await tokens.saveService({ name: svc.name, description: b.description, responsible: b.responsible, ips: b.ips }, u.user, false);
@@ -1790,7 +1807,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   api.post('/v1/service-accounts/:name/tokens', limit('create'), async (req, res) => {
-    const { svc } = await ownedSvc(req, res);
+    const { svc } = await ownedSvc(req, res, 'issue');
     auditReady();
     const r = await issueOwned(req, res, svc, req.body || {});
     const t = r.record;
@@ -1804,7 +1821,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   api.post('/v1/service-accounts/:name/tokens/:id/rotate', limit('create'), async (req, res) => {
-    const { u, svc } = await ownedSvc(req, res);
+    const { u, svc } = await ownedSvc(req, res, 'rotate');
     auditReady();
     const old = await tokens.get(String(req.params.id));
     if (!old || old.svc !== svc.name || !Tokens.active(old)) throw new ApiError(404, 'not_found', 'No such active token of this technical user');
@@ -1819,7 +1836,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   api.post('/v1/service-accounts/:name/tokens/:id/revoke', limit('create'), async (req, res) => {
-    const { u, svc } = await ownedSvc(req, res);
+    const { u, svc } = await ownedSvc(req, res, 'revoke');
     const t = await tokens.revoke(String(req.params.id), `svc:${svc.name}`, u.user);
     if (!t) throw new ApiError(404, 'not_found', 'No such token of this technical user');
     await ev(req, res, 'owner.token_revoked', { details: { service: svc.name, token: tokenRef(t), owner: t.owner }, comment: commentOf(req, req.body) });
@@ -1967,7 +1984,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     next();
   });
   // "My technical users" in the user menu: only for people who own one (one SCARD per page).
-  if (tokens?.c.services) {
+  if (ownersOn && tokens) {
     app.use(async (req, res, next) => {
       const u = userOf(res);
       if (req.method === 'GET' && u?.user && !u.token && !u.app) res.locals.ownsSvc = await tokens.owns(u.user).catch(() => false);
@@ -2695,9 +2712,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     );
   });
 
-  // API_SERVICE_ACCOUNT_ENABLE: the technical users this person owns ("My technical users" in the user menu).
+  // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the technical users this person owns ("My technical users" in the user menu).
   app.get('/settings/service-accounts', (req, res, next) => {
-    if (!tokens?.c.services) return next();
+    if (!ownersOn) return next();
     const t = theme.strings[lang(res)];
     if (!userOf(res)) return void res.type('html').send(page('login', req, res, { page: 'login', title: t['svc.mineTitle'], heading: t['svc.mineTitle'], text: t['svc.mineLogin'], returnTo: '/settings/service-accounts' }));
     res.type('html').send(page('services', req, res, { page: 'services', title: t['svc.mineTitle'] }));

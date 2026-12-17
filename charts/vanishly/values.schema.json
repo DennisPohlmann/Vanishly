@@ -1767,6 +1767,25 @@
             }
           ]
         },
+        "API_SERVICE_ACCOUNT_OWNERS_ENABLE": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:1|0|true|false|yes|no|on|off)$"
+            }
+          ]
+        },
+        "API_SERVICE_ACCOUNT_OWNER_RIGHTS": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:none|(issue|rotate|revoke|edit)([\\s,+]+(issue|rotate|revoke|edit))*)$"
+            }
+          ]
+        },
         "API_ADMIN_TOKEN_ENABLE": {
           "anyOf": [
             {

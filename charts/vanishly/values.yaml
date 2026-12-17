@@ -433,6 +433,10 @@ config:
   MY_SECRETS_DETAILS_ENABLE: ""
   # Technical users (API only, made by admins) (true).
   API_SERVICE_ACCOUNT_ENABLE: ""
+  # Owners of technical users manage them under "My technical users" (true).
+  API_SERVICE_ACCOUNT_OWNERS_ENABLE: ""
+  # What owners may do at most: issue, rotate, revoke, edit, or none (issue,rotate,revoke,edit).
+  API_SERVICE_ACCOUNT_OWNER_RIGHTS: ""
   # The "admin" scope for technical users' tokens: the admin API by token (true, with admins).
   API_ADMIN_TOKEN_ENABLE: ""
   # Admin tokens must be bound to IP networks (true).
