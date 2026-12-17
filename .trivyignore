@@ -8,3 +8,8 @@
 # busybox httpd in the upstream redis:8-alpine image (Compose examples), not
 # used by Redis or Vanishly; fixed in Alpine (1.37.0-r31), image rebuild pending
 CVE-2026-140044 exp:2026-12-31
+
+# busybox ash word splitting (ifsbreakup) in the upstream redis:8-alpine image
+# (Compose examples): only the image's own entrypoint script runs in that shell,
+# no outside input; fixed in Alpine (1.37.0-r32), image rebuild pending
+CVE-2026-38754 exp:2026-12-31
