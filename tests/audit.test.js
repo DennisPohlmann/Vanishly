@@ -1011,6 +1011,59 @@ test('technical users: create, tokens act as the technical user, disable/delete 
   for (const t of ['admin.service_created', 'admin.service_token_issued', 'admin.service_token_rotated', 'admin.service_changed', 'admin.service_deleted']) assert.ok(types.includes(t), t);
 });
 
+test('owners of technical users: own menu, manage only their own, no admin scope, others get 403', opts, async () => {
+  const a = await adminApp();
+  const alice = await a.login(ALICE);
+  const bob = await a.login(BOB);
+  const dave = await a.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com' });
+  /** @param {string} path @param {any} body */
+  const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
+  assert.equal((await admin('', { name: 'x1', owners: ['not an address'] })).data.error, 'invalid_owners');
+  const c = await admin('', { name: 'api_aap', description: 'resets', owners: ['Bob@Example.com', 'carol@example.com', 'bob@example.com'], ips: ['127.0.0.1/32'] });
+  assert.deepEqual(c.data.service.owners, ['bob@example.com', 'carol@example.com'], 'lower case, no doubles');
+  await admin('', { name: 'other' });
+  // The menu entry only for owners.
+  const menu = async (/** @type {string} */ cookie) => (await (await fetch(`${a.base}/`, { headers: { Cookie: cookie } })).text()).includes('href="/settings/service-accounts"');
+  assert.deepEqual([await menu(bob), await menu(dave)], [true, false]);
+  assert.equal((await fetch(`${a.base}/settings/service-accounts`, { headers: { Cookie: bob } })).status, 200);
+  /** @param {string} cookie @param {string} path @param {any} [body] */
+  const own = (cookie, path, body) => a.call(`/api/v1/service-accounts${path}`, { cookie, body });
+  assert.deepEqual((await own(bob, '')).data.services.map((/** @type {any} */ s) => s.name), ['api_aap'], 'only their own');
+  assert.deepEqual((await own(dave, '')).data.services, []);
+  // Tokens: issue (never "admin"), list, rotate, revoke.
+  assert.equal((await own(bob, '/api_aap/tokens', { name: 'adm', scopes: ['admin'], ips: ['127.0.0.1'] })).data.error, 'scope_not_allowed');
+  const issued = await own(bob, '/api_aap/tokens', { name: 'prod', scopes: ['create'], expires: '30d' });
+  assert.deepEqual([issued.status, issued.data.service, issued.data.ips], [201, 'api_aap', ['127.0.0.1/32']]);
+  assert.equal((await a.call('/api/v1/share', { bearer: issued.data.token, body: { secret: PLAIN, ttl: 600 } })).status, 201);
+  assert.equal((await own(bob, '/api_aap/tokens')).data.tokens.length, 1);
+  const rot = await own(bob, `/api_aap/tokens/${issued.data.id}/rotate`, {});
+  assert.equal(rot.status, 201);
+  assert.equal((await a.call('/api/v1/share', { bearer: issued.data.token, body: { secret: 'x', ttl: 600 } })).status, 401);
+  assert.equal((await own(bob, `/api_aap/tokens/${rot.data.id}/revoke`, {})).data.state, 'revoked');
+  // Change: description, contact, networks; not owners, limit or state.
+  const ch = await own(bob, '/api_aap', { description: 'password resets', owners: ['bob@example.com'], max: 999, enabled: false });
+  assert.deepEqual([ch.data.service.description, ch.data.service.owners, ch.data.service.max, ch.data.service.enabled], ['password resets', ['bob@example.com', 'carol@example.com'], null, true]);
+  // Not an owner: 403 for an existing and a missing name alike; a token never.
+  const tok = (await own(bob, '/api_aap/tokens', { name: 'p2', scopes: ['create'] })).data;
+  for (const [method, path] of [['POST', '/other'], ['GET', '/other/tokens'], ['POST', '/other/tokens'], ['POST', '/api_aap/tokens'], ['GET', '/nope/tokens'], ['POST', `/api_aap/tokens/${tok.id}/revoke`], ['POST', `/api_aap/tokens/${tok.id}/rotate`]]) {
+    const cookie = path.startsWith('/api_aap') ? dave : bob;
+    const r = await a.call(`/api/v1/service-accounts${path}`, { cookie, method, ...(method === 'POST' ? { body: { name: 'z' } } : {}) });
+    assert.deepEqual([r.status, r.data.error], [403, 'not_owner'], `${method} ${path}`);
+  }
+  assert.equal((await a.call('/api/v1/service-accounts', { bearer: tok.token })).status, 403, 'a token cannot manage tokens');
+  // An admin may use it for any technical user.
+  assert.equal((await own(alice, '/other/tokens')).status, 200);
+  // No longer an owner: the menu entry and the access go.
+  await admin('/api_aap', { owners: ['carol@example.com'] });
+  assert.equal(await menu(bob), false);
+  assert.equal((await own(bob, '/api_aap/tokens')).status, 403);
+  await admin('/api_aap/delete', {});
+  const types = (await a.events()).map((e) => e.type);
+  for (const t of ['owner.service_token_issued', 'owner.service_token_rotated', 'owner.token_revoked', 'owner.service_changed', 'owner.denied']) assert.ok(types.includes(t), t);
+  const ev = (await a.events()).find((e) => e.type === 'owner.service_token_issued');
+  assert.equal(ev?.actor.user, 'bob@example.com');
+});
+
 test('admin API with an admin token: IP binding, comment, max expiry, no admin from admin; non-admin tokens get 403 everywhere', opts, async () => {
   const a = await adminApp({ API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: 'false' });
   const alice = await a.login(ALICE);

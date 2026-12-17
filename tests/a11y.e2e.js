@@ -452,11 +452,14 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
     LOCAL_ADMIN_PASSWORD: 'change-me-admin-password',
     LOCAL_LOGIN_ATTEMPTS: '100',
     RECIPIENTS_GROUPS: 'Finance=finance',
+    API_TOKEN_ENABLE: 'true',
   });
   const store = await Store.connect(redisUrl, config);
   const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
   await app.locals.users.bootstrap();
   await app.locals.users.create({ user: 'bob@example.com', name: 'Bob Example', password: 'bobs-password-123', groups: ['finance'] });
+  // A technical user the admin owns: "My technical users" in the menu.
+  await app.locals.tokens.saveService({ name: 'api_aap', description: 'password resets', owners: ['admin@example.com', 'bob@example.com'] }, 'admin@example.com', true);
   handler = app;
   /** @type {string[]} */
   const problems = [];
@@ -489,6 +492,13 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.goto(`${base}/admin?tab=users`);
         await page.waitForSelector('#users-rows tr');
         problems.push(...(await scan(page, at('admin-users'))));
+        await page.goto(`${base}/admin?tab=services`);
+        await page.waitForSelector('#svc-rows tr');
+        problems.push(...(await scan(page, at('admin-services'))));
+        await page.goto(`${base}/settings/service-accounts`);
+        await page.click('#svc-rows button');
+        await page.waitForFunction(() => !document.getElementById('svc-detail')?.hidden);
+        problems.push(...(await scan(page, at('my-services'))));
         await page.goto(`${base}/settings/password`);
         problems.push(...(await scan(page, at('password'))));
         await page.fill('#pw-current', 'nope');

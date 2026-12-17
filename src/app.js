@@ -390,6 +390,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     [Boolean(tokens?.c.services), 'GET', '/v1/admin/service-accounts/{name}/tokens'],
     [Boolean(tokens?.c.services), 'POST', '/v1/admin/service-accounts/{name}/tokens'],
     [Boolean(tokens?.c.services), 'POST', '/v1/admin/service-accounts/{name}/tokens/{id}/rotate'],
+    [Boolean(tokens?.c.services), 'GET', '/v1/service-accounts'],
+    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}'],
+    [Boolean(tokens?.c.services), 'GET', '/v1/service-accounts/{name}/tokens'],
+    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}/tokens'],
+    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}/tokens/{id}/rotate'],
+    [Boolean(tokens?.c.services), 'POST', '/v1/service-accounts/{name}/tokens/{id}/revoke'],
     [Boolean(tokens?.c.adminPolicy), 'POST', '/v1/admin/token-policies'],
     [Boolean(auth?.c.admin.auditView && audit?.c.file), 'GET', '/v1/admin/audit/verify'],
   ];
@@ -1671,7 +1677,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     auditReady();
     const svc = await svcOf(req);
     const revoked = await tokens.revokeService(svc.name, admin.user);
-    await tokens.deleteService(svc.name);
+    await tokens.deleteService(svc);
     await ev(req, res, 'admin.service_deleted', { details: { service: svc.name, revoked: revoked.map(tokenRef) }, comment: commentOf(req, req.body) }, true);
     res.json({ deleted: svc.name, revoked: revoked.map(tokenRef) });
   });
@@ -1733,6 +1739,91 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     else await tokens.revoke(old.id, '', admin.user);
     await ev(req, res, 'admin.service_token_rotated', { details: { service: svc.name, old: tokenRef(old), new: tokenRef(r.record), grace_s: grace }, comment: commentOf(req, req.body) }, true);
     res.status(201).json({ token: r.token, ...Tokens.view(r.record), replaced: { id: old.id, until: grace ? new Date(Date.now() + grace * 1000).toISOString() : 'now' } });
+  });
+
+  // ------------------------------------------------------------ owners of technical users
+  // The people an admin named as owners manage their technical users here
+  // ("My technical users" in the user menu): only with a session, never with
+  // a token. Not the owners, the name or the token limit, no enable or delete,
+  // no "admin" scope. Others get the same 403 whether the name exists or not.
+  /**
+   * @param {import('express').Request} req @param {import('express').Response} res
+   * @returns {Promise<{ u: import('./auth.js').User, svc: import('./tokens.js').Service }>}
+   */
+  const ownedSvc = async (req, res) => {
+    if (!tokens?.c.services) throw disabled();
+    const u = sessionUser(res);
+    const svc = await tokens.service(String(req.params.name));
+    if (svc && (svc.owners.includes(u.user) || auth?.isAdmin(u))) return { u, svc };
+    await ev(req, res, 'owner.denied', { outcome: 'denied', reason: 'not_owner' });
+    throw new ApiError(403, 'not_owner', 'Only the owners of this technical user');
+  };
+  /** @param {import('express').Request} req @param {import('express').Response} res @param {import('./tokens.js').Service} svc @param {any} b */
+  const issueOwned = async (req, res, svc, b) => {
+    if (!svc.enabled) throw new ApiError(409, 'disabled', 'The technical user is disabled');
+    const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, false);
+    if ('error' in r) throw new ApiError(400, r.error, r.message, r.allowed ? { allowed: r.allowed } : {});
+    return r;
+  };
+
+  api.get('/v1/service-accounts', limit('read'), async (req, res) => {
+    if (!tokens?.c.services) throw disabled();
+    const u = sessionUser(res);
+    const list = await tokens.ownedServices(u.user);
+    const active = await Promise.all(list.map(async (s) => (await tokens.serviceTokens(s.name)).filter((t) => Tokens.active(t)).length));
+    res.json({ expiry: tokens.c.expiryOptions, defaultExpiry: tokens.c.defaultExpiry, services: list.map((s, i) => ({ ...svcView(s), activeTokens: active[i] })) });
+  });
+
+  api.post('/v1/service-accounts/:name', limit('create'), async (req, res) => {
+    const { u, svc } = await ownedSvc(req, res);
+    auditReady();
+    const b = req.body || {};
+    const r = await tokens.saveService({ name: svc.name, description: b.description, responsible: b.responsible, ips: b.ips }, u.user, false);
+    if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : 400, r.error, r.message);
+    await ev(req, res, 'owner.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, b) }, true);
+    res.json({ service: svcView(r.new) });
+  });
+
+  api.get('/v1/service-accounts/:name/tokens', limit('read'), async (req, res) => {
+    const { svc } = await ownedSvc(req, res);
+    res.json({ service: svc.name, tokens: (await tokens.serviceTokens(svc.name)).map((t) => Tokens.view(t)) });
+  });
+
+  api.post('/v1/service-accounts/:name/tokens', limit('create'), async (req, res) => {
+    const { svc } = await ownedSvc(req, res);
+    auditReady();
+    const r = await issueOwned(req, res, svc, req.body || {});
+    const t = r.record;
+    try {
+      await ev(req, res, 'owner.service_token_issued', { details: { service: svc.name, token: tokenRef(t), scopes: t.scopes, networks: t.ips, expires: t.expires ? new Date(t.expires).toISOString() : 'never' }, comment: commentOf(req, req.body) }, true);
+    } catch (err) {
+      await tokens.revoke(t.id, '', 'audit failure');
+      throw err;
+    }
+    res.status(201).json({ token: r.token, ...Tokens.view(t) });
+  });
+
+  api.post('/v1/service-accounts/:name/tokens/:id/rotate', limit('create'), async (req, res) => {
+    const { u, svc } = await ownedSvc(req, res);
+    auditReady();
+    const old = await tokens.get(String(req.params.id));
+    if (!old || old.svc !== svc.name || !Tokens.active(old)) throw new ApiError(404, 'not_found', 'No such active token of this technical user');
+    const grace = req.body?.graceSeconds ?? 0;
+    if (!Number.isInteger(grace) || grace < 0 || grace > 7 * 86400) throw new ApiError(400, 'invalid_grace', 'graceSeconds: 0 to 604800');
+    // A token with the "admin" scope is refused here (issueService without admin).
+    const r = await issueOwned(req, res, svc, { name: old.name, scopes: old.scopes, ips: old.ips, expires: req.body?.expires });
+    if (grace) await tokens.shorten(old.id, Date.now() + grace * 1000);
+    else await tokens.revoke(old.id, '', u.user);
+    await ev(req, res, 'owner.service_token_rotated', { details: { service: svc.name, old: tokenRef(old), new: tokenRef(r.record), grace_s: grace }, comment: commentOf(req, req.body) }, true);
+    res.status(201).json({ token: r.token, ...Tokens.view(r.record), replaced: { id: old.id, until: grace ? new Date(Date.now() + grace * 1000).toISOString() : 'now' } });
+  });
+
+  api.post('/v1/service-accounts/:name/tokens/:id/revoke', limit('create'), async (req, res) => {
+    const { u, svc } = await ownedSvc(req, res);
+    const t = await tokens.revoke(String(req.params.id), `svc:${svc.name}`, u.user);
+    if (!t) throw new ApiError(404, 'not_found', 'No such token of this technical user');
+    await ev(req, res, 'owner.token_revoked', { details: { service: svc.name, token: tokenRef(t), owner: t.owner }, comment: commentOf(req, req.body) });
+    res.json(Tokens.view(t));
   });
 
   api.get('/v1/admin/tokens', limit('read'), async (req, res) => {
@@ -1875,6 +1966,14 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (kind && !ipOk(req, kind)) return errorPage(req, res, 403, theme.strings[lang(res)]['error.ipDenied']);
     next();
   });
+  // "My technical users" in the user menu: only for people who own one (one SCARD per page).
+  if (tokens?.c.services) {
+    app.use(async (req, res, next) => {
+      const u = userOf(res);
+      if (req.method === 'GET' && u?.user && !u.token && !u.app) res.locals.ownsSvc = await tokens.owns(u.user).catch(() => false);
+      next();
+    });
+  }
 
   const spec = JSON.parse(readFileSync(join(ROOT, 'openapi', 'openapi.json'), 'utf8'));
   // MCP_ENABLE: the MCP server; its tools run the API endpoints above.
@@ -1986,6 +2085,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       (mySecretsOn ? `<a class="nav-menu-item" href="/secrets">${escapeHtml(t['nav.mySecrets'])}</a>` : '') +
       // API_TOKEN_ENABLE: the user's own tokens; admins: the audit log and all tokens.
       (tokens?.mayCreate(u) ? `<a class="nav-menu-item" href="/settings/tokens">${escapeHtml(t['nav.tokens'])}</a>` : '') +
+      (res.locals.ownsSvc ? `<a class="nav-menu-item" href="/settings/service-accounts">${escapeHtml(t['nav.services'])}</a>` : '') +
       (auth.c.admin.ui && auth.isAdmin(u) ? `<a class="nav-menu-item" href="/admin">${escapeHtml(t['nav.admin'])}</a>` : '') +
       (users && !u.token ? `<a class="nav-menu-item" href="/settings/password">${escapeHtml(t['nav.password'])}</a>` : '') +
       `<form class="nav-logout" method="post" action="/auth/logout"><button type="submit" class="nav-menu-item">${escapeHtml(t['nav.signOut'])}</button></form>` +
@@ -2593,6 +2693,14 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         origin: config.baseUrl || `${req.protocol}://${req.get('host')}`,
       }),
     );
+  });
+
+  // API_SERVICE_ACCOUNT_ENABLE: the technical users this person owns ("My technical users" in the user menu).
+  app.get('/settings/service-accounts', (req, res, next) => {
+    if (!tokens?.c.services) return next();
+    const t = theme.strings[lang(res)];
+    if (!userOf(res)) return void res.type('html').send(page('login', req, res, { page: 'login', title: t['svc.mineTitle'], heading: t['svc.mineTitle'], text: t['svc.mineLogin'], returnTo: '/settings/service-accounts' }));
+    res.type('html').send(page('services', req, res, { page: 'services', title: t['svc.mineTitle'] }));
   });
 
   // MY_SECRETS_ENABLE: the user's own secrets and those for their groups ("My secrets" in the user menu).

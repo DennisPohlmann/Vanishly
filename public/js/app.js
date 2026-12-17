@@ -1492,9 +1492,12 @@ function initSecrets(url) {
   load();
 }
 
-/** Admins: technical users (API only) and their tokens. */
-function initServices() {
-  const card = $('admin-card');
+/**
+ * Admins: technical users (API only) and their tokens. owner: "My technical
+ * users", the ones this person owns (no create, delete, enable, owners, limit).
+ */
+function initServices(owner = false) {
+  const base = owner ? '/api/v1/service-accounts' : '/api/v1/admin/service-accounts';
   const err = $('svc-error');
   const ok = $('svc-ok');
   forgetOnLeave('svc-token-new', ['svc-token-value']);
@@ -1518,6 +1521,7 @@ function initServices() {
   const resetForm = () => {
     editing = '';
     $('svc-form').reset();
+    $('svc-form').hidden = owner;
     $('svc-name').disabled = false;
     $('svc-form-title').textContent = t('svc.new');
     $('svc-cancel').hidden = true;
@@ -1525,13 +1529,17 @@ function initServices() {
   /** @param {any} s */
   const edit = (s) => {
     editing = s.name;
+    $('svc-form').hidden = false;
     $('svc-name').value = s.name;
     $('svc-name').disabled = true;
     $('svc-description').value = s.description;
     $('svc-responsible').value = s.responsible;
     $('svc-ips').value = s.ips.join('\n');
-    $('svc-max').value = s.max === null ? '' : String(s.max);
-    $('svc-enabled').checked = s.enabled;
+    if (!owner) {
+      $('svc-owners').value = s.owners.join('\n');
+      $('svc-max').value = s.max === null ? '' : String(s.max);
+      $('svc-enabled').checked = s.enabled;
+    }
     $('svc-form-title').textContent = t('svc.edit', { name: s.name });
     $('svc-cancel').hidden = false;
     $('svc-description').focus();
@@ -1542,12 +1550,12 @@ function initServices() {
     $('svc-detail').hidden = false;
     $('svc-detail-title').textContent = t('svc.tokensOf', { name });
     $('svc-token-new').hidden = true;
-    const { status, data } = await api(`/api/v1/admin/service-accounts/${encodeURIComponent(name)}/tokens`);
+    const { status, data } = await api(`${base}/${encodeURIComponent(name)}/tokens`);
     if (status !== 200) return showError(err, errorText(status));
     $('svc-token-rows').replaceChildren(
       ...data.tokens.map((/** @type {any} */ tok) => {
         // A technical user's token: revoked through the admin API (the personal one finds only your own).
-        const tr = tokenRow(tok, false, () => detail(name), `/api/v1/admin/tokens/${tok.id}/revoke`);
+        const tr = tokenRow(tok, false, () => detail(name), owner ? `${base}/${encodeURIComponent(name)}/tokens/${tok.id}/revoke` : `/api/v1/admin/tokens/${tok.id}/revoke`);
         if (tok.state === 'active') {
           const rot = document.createElement('button');
           rot.type = 'button';
@@ -1557,7 +1565,7 @@ function initServices() {
           rot.addEventListener('click', async () => {
             const grace = await ask(t('svc.rotateGrace'), { ok: t('svc.rotate'), value: '0' });
             if (grace === null) return;
-            const r = await post(`/api/v1/admin/service-accounts/${encodeURIComponent(name)}/tokens/${tok.id}/rotate`, { graceSeconds: Number(grace) || 0 });
+            const r = await post(`${base}/${encodeURIComponent(name)}/tokens/${tok.id}/rotate`, { graceSeconds: Number(grace) || 0 });
             if (r.status === 201) {
               await detail(name);
               showNew(r.data.token);
@@ -1583,10 +1591,10 @@ function initServices() {
   };
   /** @type {any[]} */ let list = [];
   const load = async () => {
-    const { status, data } = await api('/api/v1/admin/service-accounts');
+    const { status, data } = await api(base);
     if (status !== 200) return showError(err, errorText(status));
     list = data.services;
-    $('svc-scope-admin-wrap').hidden = !data.adminScope;
+    if (!owner) $('svc-scope-admin-wrap').hidden = !data.adminScope;
     $('svc-token-expires').replaceChildren(
       ...data.expiry.map((/** @type {string} */ o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === data.defaultExpiry })),
     );
@@ -1611,20 +1619,20 @@ function initServices() {
         };
         btn(t('svc.tokens'), '', () => detail(s.name));
         btn(t('policy.edit'), '', () => edit(s));
-        btn(t(s.enabled ? 'svc.disable' : 'svc.enable'), '', async () => {
+        if (!owner) btn(t(s.enabled ? 'svc.disable' : 'svc.enable'), '', async () => {
           if (s.enabled && !(await confirmed(t('svc.disableConfirm', { name: s.name }), { ok: t('svc.disable'), danger: true }))) return;
-          const r = await post(`/api/v1/admin/service-accounts/${encodeURIComponent(s.name)}`, { enabled: !s.enabled });
+          const r = await post(`${base}/${encodeURIComponent(s.name)}`, { enabled: !s.enabled });
           if (r.status === 200) done(t(s.enabled ? 'svc.disabled' : 'svc.enabledDone', { name: s.name, n: r.data.revoked.length }));
           await load();
         });
-        btn(t('policy.delete'), 'btn-danger', async () => {
+        if (!owner) btn(t('policy.delete'), 'btn-danger', async () => {
           if (!(await confirmed(t('svc.deleteConfirm', { name: s.name }), { ok: t('policy.delete'), danger: true }))) return;
-          const r = await post(`/api/v1/admin/service-accounts/${encodeURIComponent(s.name)}/delete`, {});
+          const r = await post(`${base}/${encodeURIComponent(s.name)}/delete`, {});
           if (r.status === 200) done(t('svc.deleted', { name: s.name, n: r.data.revoked.length }));
           if (current === s.name) $('svc-detail').hidden = true;
           await load();
         });
-        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.responsible), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.responsible), cell(s.owners), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
         return tr;
       }),
     );
@@ -1640,10 +1648,15 @@ function initServices() {
       description: $('svc-description').value.trim(),
       responsible: $('svc-responsible').value.trim(),
       ips: $('svc-ips').value.split(/[\s,;]+/).filter(Boolean),
-      max: $('svc-max').value.trim() === '' ? null : Number($('svc-max').value),
-      enabled: $('svc-enabled').checked,
+      ...(owner
+        ? {}
+        : {
+            owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean),
+            max: $('svc-max').value.trim() === '' ? null : Number($('svc-max').value),
+            enabled: $('svc-enabled').checked,
+          }),
     };
-    const r = await post(editing ? `/api/v1/admin/service-accounts/${encodeURIComponent(editing)}` : '/api/v1/admin/service-accounts', body);
+    const r = await post(editing ? `${base}/${encodeURIComponent(editing)}` : base, body);
     if (r.status < 300) {
       done(t(editing ? 'svc.saved' : 'svc.created', { name: r.data.service.name }));
       resetForm();
@@ -1653,8 +1666,8 @@ function initServices() {
   $('svc-token-form').addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
     const access = /** @type {HTMLInputElement | null} */ (document.querySelector('input[name="svc-access"]:checked'))?.value || 'create';
-    const scopes = [...(access === 'both' ? ['create', 'read'] : [access]), ...['status', 'burn'].filter((s) => $(`svc-scope-${s}`).checked), ...($('svc-scope-admin').checked ? ['admin'] : [])];
-    const r = await post(`/api/v1/admin/service-accounts/${encodeURIComponent(current)}/tokens`, {
+    const scopes = [...(access === 'both' ? ['create', 'read'] : [access]), ...['status', 'burn'].filter((s) => $(`svc-scope-${s}`).checked), ...($('svc-scope-admin')?.checked ? ['admin'] : [])];
+    const r = await post(`${base}/${encodeURIComponent(current)}/tokens`, {
       name: $('svc-token-name').value.trim() || current,
       expires: $('svc-token-expires').value,
       scopes,
@@ -1666,7 +1679,6 @@ function initServices() {
       showNew(r.data.token);
     }
   });
-  void card;
   load();
 }
 
@@ -1915,4 +1927,5 @@ else if (page === 'secret') initSecret();
 else if (page === 'receipt') initReceipt();
 else if (page === 'tokens') initTokens();
 else if (page === 'admin') initAdmin();
+else if (page === 'services') initServices(true);
 else if (page === 'mysecrets') initSecrets('/api/v1/me/secrets');

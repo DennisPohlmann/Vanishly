@@ -40,6 +40,7 @@ const scopesOf = (h) => {
 };
 // Admin functions over the API: only for technical users' tokens, given by an admin (API_ADMIN_TOKEN_ENABLE).
 export const ADMIN_SCOPE = 'admin';
+const EMAIL = /^[^\s@<>"',;]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const SVC_NAME = /^[a-z0-9][a-z0-9_.-]{1,63}$/;
 const TOKEN = /^vnly_([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
 const KEEP = 30 * 86400 * 1000;
@@ -69,8 +70,9 @@ export function ipAllowed(ipIn, nets) {
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
  *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string }} TokenRecord
  *   svc: the technical user it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
- * @typedef {{ name: string, description: string, responsible: string, ips: string[], enabled: boolean,
- *   max: number | null, created: number, by: string, updated: number }} Service a technical user
+ * @typedef {{ name: string, description: string, responsible: string, owners: string[], ips: string[], enabled: boolean,
+ *   max: number | null, created: number, by: string, updated: number }} Service a technical user;
+ *   owners: the people (sign-in addresses) who may manage it and its tokens without being admins
  * @typedef {{ scopes: string[], max: number, source: 'user' | 'group' | 'env-group' | 'default' }} Policy
  *   what a user's tokens may do and how many active ones they may have (0 = no limit)
  * @typedef {{ type: 'user' | 'group', subject: string, scopes: string[], max: number | null, by: string, at: number }} StoredPolicy
@@ -489,7 +491,8 @@ export class Tokens {
   }
 
   // ------------------------------------------------------------ technical users
-  // Keys: svc:<name> hash  name desc resp ips on max created by updated; svc:all set.
+  // Keys: svc:<name> hash  name desc resp own ips on max created by updated; svc:all set;
+  // svc:own:<hash of an owner> set  the names of the technical users that person owns.
   /** @param {string} name */
   async service(name) {
     if (!SVC_NAME.test(name)) return null;
@@ -503,6 +506,7 @@ export class Tokens {
       name: h.name,
       description: h.desc || '',
       responsible: h.resp || '',
+      owners: (h.own || '').split(' ').filter(Boolean),
       ips: (h.ips || '').split(' ').filter(Boolean),
       enabled: h.on === '1',
       max: h.max === undefined || h.max === '' ? null : Number(h.max),
@@ -527,7 +531,7 @@ export class Tokens {
   /**
    * Creates (create: true) or changes a technical user; returns the old and
    * the new state for the audit log.
-   * @param {{ name?: unknown, description?: unknown, responsible?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
+   * @param {{ name?: unknown, description?: unknown, responsible?: unknown, owners?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
    * @param {string} by @param {boolean} create
    * @returns {Promise<{ old: Service | null, new: Service } | { error: string, message: string }>}
    */
@@ -541,7 +545,14 @@ export class Tokens {
     const text = (v, max) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
     const description = b.description === undefined && old ? old.description : text(b.description, 200);
     const responsible = b.responsible === undefined && old ? old.responsible : text(b.responsible, 254).toLowerCase();
-    if (responsible && !/^[^\s@<>"',;]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(responsible)) return { error: 'invalid_responsible', message: 'responsible: an e-mail address' };
+    if (responsible && !EMAIL.test(responsible)) return { error: 'invalid_responsible', message: 'responsible: an e-mail address' };
+    let owners = old ? old.owners : [];
+    if (b.owners !== undefined) {
+      if (!Array.isArray(b.owners) || b.owners.length > 20 || !b.owners.every((o) => typeof o === 'string' && o.length <= 254 && EMAIL.test(o.trim().toLowerCase()))) {
+        return { error: 'invalid_owners', message: 'owners: at most 20 e-mail addresses (the sign-in names)' };
+      }
+      owners = [...new Set(b.owners.map((o) => o.trim().toLowerCase()))];
+    }
     let ips;
     try {
       ips = b.ips === undefined && old ? old.ips : parseNetworks(b.ips ?? []);
@@ -553,10 +564,12 @@ export class Tokens {
     if (max !== null && (!Number.isInteger(max) || max < 0 || max > 1000)) return { error: 'invalid_max', message: 'max: 0 to 1000 (0 = no limit), or empty for API_TOKEN_MAX_PER_USER' };
     const now = Date.now();
     /** @type {Service} */
-    const svc = { name, description, responsible, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
-    await this.redis
-      .multi()
-      .hSet(`${this.p}svc:${name}`, { name, desc: description, resp: responsible, ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
+    const svc = { name, description, responsible, owners, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
+    const m = this.redis.multi();
+    for (const o of old?.owners || []) if (!owners.includes(o)) m.sRem(this.ownedKey(o), name);
+    for (const o of owners) m.sAdd(this.ownedKey(o), name);
+    await m
+      .hSet(`${this.p}svc:${name}`, { name, desc: description, resp: responsible, own: owners.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
       .sAdd(`${this.p}svc:all`, name)
       .exec();
     return { old, new: svc };
@@ -583,9 +596,33 @@ export class Tokens {
     return done;
   }
 
-  /** @param {string} name */
-  async deleteService(name) {
-    await this.redis.multi().del(`${this.p}svc:${name}`).sRem(`${this.p}svc:all`, name).exec();
+  /** @param {Service} svc */
+  async deleteService(svc) {
+    const m = this.redis.multi().del(`${this.p}svc:${svc.name}`).sRem(`${this.p}svc:all`, svc.name);
+    for (const o of svc.owners) m.sRem(this.ownedKey(o), svc.name);
+    await m.exec();
+  }
+
+  /** @param {string} owner address */
+  ownedKey(owner) {
+    return `${this.p}svc:own:${this.hash('u', owner)}`;
+  }
+
+  /** Does this person own a technical user (the menu entry)? @param {string} owner */
+  async owns(owner) {
+    return (await this.redis.sCard(this.ownedKey(owner))) > 0;
+  }
+
+  /** The technical users this person owns. @param {string} owner */
+  async ownedServices(owner) {
+    /** @type {Service[]} */
+    const out = [];
+    for (const n of await this.redis.sMembers(this.ownedKey(owner))) {
+      const s = await this.service(n);
+      if (s?.owners.includes(owner)) out.push(s);
+      else await this.redis.sRem(this.ownedKey(owner), n);
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /**

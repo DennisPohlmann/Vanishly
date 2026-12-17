@@ -193,8 +193,9 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | `tok:<id>` | hash | an API token: `h` (HMAC-SHA256 of the token with a key derived from `AUTH_SECRET`, never the token), `own`/`nm` (owner address and name; `svc:<name>` for a technical user), `svc` (the technical user), `ids` (the owner's recipient hashes, renewed at each sign-in), `name`, `created`, `expires`, `ips`, `scopes`, `v` (`2`; without it `status` also means `burn`), `aud` (`mcp`: a token from `MCP_OAUTH_ENABLE`, valid only at `/mcp`; empty: everywhere), `used`, `revoked`, `by` | until 30 days after expiry or revocation; without expiry kept |
 | `tokpol:<hash>` | hash | token permissions of a user or group (`API_TOKEN_ADMIN_POLICY_ENABLE`): `type`, `subject` (address or group), `scopes`, `max`, `by`, `at`, `v` (as for `tok:<id>`); the hash is the recipient hash of the address or group | kept |
 | `tokpol:all` | set | the hashes of all token permissions | kept |
-| `svc:<name>` | hash | a technical user: `name`, `desc`, `resp` (responsible address), `ips` (default networks), `on`, `max`, `created`, `by`, `updated` | kept |
+| `svc:<name>` | hash | a technical user: `name`, `desc`, `resp` (responsible address), `own` (owners' sign-in addresses, space-separated), `ips` (default networks), `on`, `max`, `created`, `by`, `updated` | kept |
 | `svc:all` | set | the names of all technical users | kept |
+| `svc:own:<hash>` | set | the names of the technical users a person owns (`<hash>`: their recipient hash, as in `tok:u:`) | kept |
 | `luser:<address>` | hash | a local account (`AUTH_PROVIDER=local`): `user`, `name`, `pw` (`scrypt$N$r$p$salt$hash`, never the password), `role` (`admin`/`user`), `groups` (one per line), `off`, `created`, `updated`, `sv` (session version: a new password or disabling changes it and ends the sessions) | kept |
 | `luser:all` | set | the addresses of all local accounts | kept |
 | `rl:login:<hash>` | string | failed sign-ins of a local account in this window (HMAC of the address, `LOCAL_LOGIN_ATTEMPTS`) | the window |
@@ -239,6 +240,8 @@ UTC with milliseconds.
 | `api.denied`, `api.request_denied` | `API_TOKEN_REQUIRED` without a token; any other 401/403/429 of the API | denied |
 | `admin.audit_viewed`, `admin.audit_exported`, `admin.audit_verified`, `admin.secrets_viewed`, `admin.tokens_listed`, `admin.token_revoked`, `admin.denied` | the admin interface and API | success / denied |
 | `admin.service_created`, `admin.service_changed` (old, new), `admin.service_deleted`, `admin.service_token_issued`, `admin.service_token_rotated` | technical users | success |
+| `owner.service_changed` (old, new), `owner.service_token_issued`, `owner.service_token_rotated`, `owner.token_revoked` | an owner manages their technical user ("My technical users") | success |
+| `owner.denied` | not an owner of that technical user (or no such one) | denied (`not_owner`) |
 
 Not logged: a secret that expires unopened (Redis drops it; its receipt
 shows `expired`).
@@ -297,6 +300,10 @@ copy elsewhere (stdout shipping, syslog, OTLP, Redis, a checkpoint) and
 | `GET /api/v1/tokens` | session | own tokens, `active` (how many count against the limit), the choices (lifetimes, scopes, IP binding, `maxPerUser`), `yourIp` |
 | `POST /api/v1/tokens` | session | `{name, expires, ips, scopes}` → `201 {token, ...}` (token shown once) |
 | `POST /api/v1/tokens/{id}/revoke` | session | revoke an own token |
+| `GET /api/v1/service-accounts` | session | "My technical users": the technical users you own (`owners`, set by an admin) |
+| `POST /api/v1/service-accounts/{name}` | owner session | change `{description, responsible, ips}`; owners, limit, state and deletion stay with admins |
+| `GET/POST /api/v1/service-accounts/{name}/tokens` | owner session | its tokens; issue `{name, scopes, expires, ips}` (never the scope `admin`) |
+| `POST /api/v1/service-accounts/{name}/tokens/{id}/rotate`, `.../{id}/revoke` | owner session | rotate (`graceSeconds`) or revoke one of its tokens; others (also for a name that does not exist) get `403 not_owner`, admins may use any |
 | `GET /api/v1/admin/tokens`, `POST /api/v1/admin/tokens/{id}/revoke` | admin session | all tokens |
 | `GET/POST /api/v1/admin/token-policies` | admin session | token permissions per user and group (`API_TOKEN_ADMIN_POLICY_ENABLE`) |
 | `GET /api/v1/admin/audit?type=&outcome=&actor=&recipient=&runId=&q=&from=&to=&limit=&format=json\|csv\|jsonl` | admin session | the audit log, newest first; CSV cells that start with `= + - @` are prefixed with `'`; the last CSV column is `user_agent` |
@@ -327,7 +334,7 @@ technical user and token, the comment and the run id.
 | `GET /admin/tokens`, `POST /admin/tokens/{id}/revoke` | all tokens |
 | `GET /admin/users`, `POST /admin/users` | `AUTH_PROVIDER=local`: the accounts (no hashes), `me` (the caller's own address), `minPasswordLength`; create `{user, password, name, role, groups, disabled}` |
 | `POST /admin/users/{user}`, `POST /admin/users/{user}/password`, `POST /admin/users/{user}/delete` | change `{name, role, groups, disabled}` (disabling ends the sessions and revokes the tokens), reset the password `{password}`, delete; `409 last_admin` for the last active admin, `409 self` for your own account |
-| `GET /admin/service-accounts`, `POST /admin/service-accounts` | technical users; create `{name, description, responsible, ips, enabled, max}` |
+| `GET /admin/service-accounts`, `POST /admin/service-accounts` | technical users; create `{name, description, responsible, owners, ips, enabled, max}` (`owners`: up to 20 sign-in addresses) |
 | `POST /admin/service-accounts/{name}`, `POST /admin/service-accounts/{name}/delete` | change (also `enabled: false`: revokes its tokens), delete |
 | `GET/POST /admin/service-accounts/{name}/tokens` | its tokens; issue `{name, scopes, expires, ips}` (scopes `create`, `read`, `status`, `burn`, `admin`) |
 | `POST /admin/service-accounts/{name}/tokens/{id}/rotate` | new token with the same settings; `graceSeconds` (0 to 604800) keeps the old one that long |

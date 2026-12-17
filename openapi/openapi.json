@@ -46,6 +46,10 @@
     {
       "name": "admin",
       "description": "Audit log and all API tokens, for admins (ADMIN_USERS, ADMIN_GROUPS)"
+    },
+    {
+      "name": "service-accounts",
+      "description": "Technical users you own (API_SERVICE_ACCOUNT_ENABLE): their tokens, for owners an admin named"
     }
   ],
   "paths": {
@@ -3745,7 +3749,7 @@
         ],
         "operationId": "createServiceAccount",
         "summary": "Create a technical user",
-        "description": "API only, cannot sign in. Logged as `admin.service_created`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "API only, cannot sign in. `owners` may manage it under \"My technical users\" (`/v1/service-accounts`). Logged as `admin.service_created`. Admins only: a signed-in admin, or a technical user's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4548,6 +4552,746 @@
                   "expires": {
                     "type": "string"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/service-accounts": {
+      "get": {
+        "tags": [
+          "service-accounts"
+        ],
+        "operationId": "listOwnServiceAccounts",
+        "summary": "Your technical users",
+        "description": "The technical users you own, with the lifetimes to pick. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Traceparent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "expiry": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "defaultExpiry": {
+                      "type": "string"
+                    },
+                    "services": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ServiceAccount"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`login_required`: no session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`session_required`: with a token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: rate limit hit (RATE_LIMIT_READ per RATE_LIMIT_WINDOW and client IP, or API_TOKEN_RATE_LIMIT per token)",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/service-accounts/{name}": {
+      "post": {
+        "tags": [
+          "service-accounts"
+        ],
+        "operationId": "changeOwnServiceAccount",
+        "summary": "Change your technical user",
+        "description": "Only `description`, `responsible` and `ips`; other fields are ignored (owners, limit, state and deletion stay with admins). Logged as `owner.service_changed` with old and new. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The technical user's name",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Traceparent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "service": {
+                      "$ref": "#/components/schemas/ServiceAccount"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`login_required`: no session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: rate limit hit (RATE_LIMIT_CREATE per RATE_LIMIT_WINDOW and client IP, or API_TOKEN_RATE_LIMIT per token)",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_responsible`, `invalid_ips`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "responsible": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "ips": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "default networks of its tokens"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/service-accounts/{name}/tokens": {
+      "get": {
+        "tags": [
+          "service-accounts"
+        ],
+        "operationId": "listOwnServiceAccountTokens",
+        "summary": "Tokens of your technical user",
+        "description": "Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The technical user's name",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Traceparent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "service": {
+                      "type": "string"
+                    },
+                    "tokens": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Token"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`login_required`: no session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: rate limit hit (RATE_LIMIT_READ per RATE_LIMIT_WINDOW and client IP, or API_TOKEN_RATE_LIMIT per token)",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "service-accounts"
+        ],
+        "operationId": "issueOwnServiceAccountToken",
+        "summary": "Issue a token for your technical user",
+        "description": "Scopes `create`, `read`, `status`, `burn` (never `admin`). `ips` default to the technical user's networks. 409 `disabled` while it is disabled. Logged as `owner.service_token_issued`. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The technical user's name",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Traceparent"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Token"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "token"
+                      ],
+                      "properties": {
+                        "token": {
+                          "type": "string",
+                          "description": "Shown once"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`login_required`: no session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_name`, `invalid_expiry`, `invalid_ips`, `ips_required`, `invalid_scopes`, `scope_not_allowed`, `too_many_tokens`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`disabled`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: rate limit hit (RATE_LIMIT_CREATE per RATE_LIMIT_WINDOW and client IP, or API_TOKEN_RATE_LIMIT per token)",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "create",
+                        "read",
+                        "status",
+                        "burn",
+                        "admin"
+                      ]
+                    }
+                  },
+                  "expires": {
+                    "type": "string"
+                  },
+                  "ips": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/service-accounts/{name}/tokens/{id}/rotate": {
+      "post": {
+        "tags": [
+          "service-accounts"
+        ],
+        "operationId": "rotateOwnServiceAccountToken",
+        "summary": "Rotate a token of your technical user",
+        "description": "A new token with the same name, scopes and networks; the old one is revoked at once, or keeps working `graceSeconds` longer. A token with the scope `admin` is refused (`scope_not_allowed`). Logged as `owner.service_token_rotated`. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The technical user's name",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/TokenId"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Traceparent"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "New token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Token"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "token"
+                          ],
+                          "properties": {
+                            "token": {
+                              "type": "string",
+                              "description": "Shown once"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "replaced": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "until": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`login_required`: no session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_grace` and the errors of issuing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: rate limit hit (RATE_LIMIT_CREATE per RATE_LIMIT_WINDOW and client IP, or API_TOKEN_RATE_LIMIT per token)",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such active token of this technical user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "graceSeconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 604800
+                  },
+                  "expires": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/service-accounts/{name}/tokens/{id}/revoke": {
+      "post": {
+        "tags": [
+          "service-accounts"
+        ],
+        "operationId": "revokeOwnServiceAccountToken",
+        "summary": "Revoke a token of your technical user",
+        "description": "Works at once. Logged as `owner.token_revoked`. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The technical user's name",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/TokenId"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Traceparent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`login_required`: no session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_owner`: not an owner of this technical user, or no such technical user (the same answer); `session_required`: with a token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such token of this technical user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: rate limit hit (RATE_LIMIT_CREATE per RATE_LIMIT_WINDOW and client IP, or API_TOKEN_RATE_LIMIT per token)",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -6507,6 +7251,13 @@
           "responsible": {
             "type": "string"
           },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "sign-in addresses of the people who may manage it under \"My technical users\""
+          },
           "ips": {
             "type": "array",
             "items": {
@@ -6556,6 +7307,15 @@
           "responsible": {
             "type": "string",
             "format": "email"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "maxItems": 20,
+            "description": "admins only: sign-in addresses of the owners (e.g. owner and deputy); replaces the list"
           },
           "ips": {
             "type": "array",

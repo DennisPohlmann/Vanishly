@@ -155,6 +155,8 @@ libraries. `body` and `filters` are keyword arguments in Python and Ruby
 (`create_token(name="ci", scopes=["create"])`), a `Map` in Go and Java,
 an object in JavaScript. Go methods take a `context.Context` first; filters
 are `url.Values`.
+The endpoints of "My technical users" (`/v1/service-accounts/...`) take
+only a browser session, never a token, so they have no method of their own.
 
 ### Fields and filters
 
