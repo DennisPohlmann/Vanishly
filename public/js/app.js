@@ -1400,23 +1400,29 @@ function showRows(tbody, rows, first) {
 }
 
 /**
- * The owner and "Last used" filter of the lists the browser gets whole
- * (admin API tokens, service accounts): fits(texts, lastUsed) says whether an
- * entry stays; onChange runs on "Show". Without the form every entry stays.
+ * The filter of a list the browser gets whole (admin API tokens, service
+ * accounts, token permissions, users): fits(texts, fields) says whether an
+ * entry stays. The field "q" searches the texts; every select compares with
+ * fields[its name] (one value or a list), "used" with usedFits. onChange runs
+ * on "Show". Without the form every entry stays.
  * @param {HTMLFormElement | null} form @param {() => void} onChange
  */
-function ownerUsedFilter(form, onChange) {
+function listFilter(form, onChange) {
   form?.addEventListener('submit', (/** @type {Event} */ e) => {
     e.preventDefault();
     onChange();
   });
-  /** @param {string[]} texts @param {string | null} lastUsed */
-  return (texts, lastUsed) => {
+  /** @param {(string | null | undefined)[]} texts @param {Record<string, string | string[] | null | undefined>} [fields] */
+  return (texts, fields = {}) => {
     if (!form) return true;
-    const q = /** @type {HTMLInputElement} */ (form.elements.namedItem('owner')).value.trim().toLowerCase();
-    const used = /** @type {HTMLSelectElement} */ (form.elements.namedItem('used')).value;
+    const q = /** @type {HTMLInputElement} */ (form.elements.namedItem('q')).value.trim().toLowerCase();
     if (q && !texts.some((x) => x?.toLowerCase().includes(q))) return false;
-    return usedFits(lastUsed, used);
+    return [...form.querySelectorAll('select')].every(({ name, value }) => {
+      const have = fields[name];
+      if (!value) return true;
+      if (name === 'used') return usedFits(/** @type {string | null} */ (have ?? null), value);
+      return Array.isArray(have) ? have.includes(value) : have === value;
+    });
   };
 }
 
@@ -1636,11 +1642,11 @@ function initAdmin() {
   if (tab === 'tokens') {
     /** @type {any[]} */ let all = [];
     const show = (first = false) => {
-      const rows = all.filter((tok) => fits([tok.owner, tok.ownerName, tok.service], tok.lastUsed));
+      const rows = all.filter((tok) => fits([tok.owner, tok.ownerName, tok.service, tok.name, tok.prefix, ...tok.ips], { used: tok.lastUsed, state: tok.state, scope: tok.scopes, kind: tok.kind }));
       showRows($('admin-token-rows'), rows.map((tok) => tokenRow(tok, true, loadTokens)), first);
       $('admin-tokens-none').hidden = rows.length > 0;
     };
-    const fits = ownerUsedFilter(/** @type {HTMLFormElement | null} */ ($('admin-tokens-filter')), () => show(true));
+    const fits = listFilter(/** @type {HTMLFormElement | null} */ ($('admin-tokens-filter')), () => show(true));
     const loadTokens = async () => {
       const { status, data } = await api('/api/v1/admin/tokens');
       if (status !== 200) return showError($('admin-tokens-error'), errorText(status));
@@ -1895,8 +1901,8 @@ function initServices(owner = false) {
   let ownersOn = false;
   /** @type {string[]} */ let ownerTypes = [];
   const RIGHTS = ['issue', 'rotate', 'revoke', 'edit', 'secrets'];
-  // Admins only (no form on "My service accounts"): owner (people and groups) and last use of its tokens.
-  const fits = ownerUsedFilter(/** @type {HTMLFormElement | null} */ ($('svc-filter')), () => load(true));
+  // Admins only (no form on "My service accounts"): search, last use of its tokens and state.
+  const fits = listFilter(/** @type {HTMLFormElement | null} */ ($('svc-filter')), () => load(true));
   const load = async (first = false) => {
     const { status, data } = await api(base);
     if (status !== 200) return showError(err, errorText(status));
@@ -1919,7 +1925,7 @@ function initServices(owner = false) {
     expiry.all = data.expiry;
     expiry.def = data.defaultExpiry;
     fitToken();
-    const shown = list.filter((s) => fits([...s.owners, ...s.ownerNames, ...s.ownerGroups, ...s.ownerGroupNames], s.lastUsed ?? null));
+    const shown = list.filter((s) => fits([s.name, s.note, ...s.owners, ...s.ownerNames, ...s.ownerGroups, ...s.ownerGroupNames, s.by, s.byName, ...s.ips], { used: s.lastUsed ?? null, state: s.enabled ? 'on' : 'off' }));
     showRows($('svc-rows'), [
       ...shown.map((/** @type {any} */ s) => {
         const tr = document.createElement('tr');
@@ -2081,12 +2087,14 @@ function initUsers() {
     lockOwn(u.user === me);
     $('users-name').focus();
   };
-  const load = async () => {
+  const fits = listFilter(/** @type {HTMLFormElement | null} */ ($('users-filter')), () => load(true));
+  const load = async (first = false) => {
     const { status, data } = await api('/api/v1/admin/users');
     if (status !== 200) return showError(err, errorText(status));
     me = data.me;
+    const shown = data.users.filter((/** @type {any} */ u) => fits([u.user, u.name, ...u.groups], { role: u.role, state: u.disabled ? 'off' : 'on' }));
     showRows($('users-rows'), [
-      ...data.users.map((/** @type {any} */ u) => {
+      ...shown.map((/** @type {any} */ u) => {
         const tr = document.createElement('tr');
         const st = document.createElement('td');
         const b = document.createElement('span');
@@ -2122,8 +2130,8 @@ function initUsers() {
         tr.append(cell(u.user, 'mono'), cell(u.name), cell(t(`users.role.${u.role}`)), cell(u.groups), st, act);
         return tr;
       }),
-    ]);
-    $('users-none').hidden = data.users.length > 0;
+    ], first);
+    $('users-none').hidden = shown.length > 0;
   };
   $('users-cancel').addEventListener('click', resetForm);
   $('users-form').addEventListener('submit', async (/** @type {Event} */ e) => {
@@ -2206,7 +2214,8 @@ function initPolicies() {
     ok.textContent = body.remove ? t('policy.deleted', { subject: body.subject }) : t('policy.saved', { subject: body.subject }) + (data.revoked?.length ? ` ${t('policy.revokedN', { n: data.revoked.length })}` : '');
     await load();
   };
-  const load = async () => {
+  const fits = listFilter(/** @type {HTMLFormElement | null} */ ($('policy-filter')), () => load(true));
+  const load = async (first = false) => {
     const { status, data } = await api('/api/v1/admin/token-policies');
     if (status !== 200) return showError(err, errorText(status));
     info = data;
@@ -2215,8 +2224,9 @@ function initPolicies() {
     $('policy-defaults').textContent =
       t('policy.defaults', { scopes: scopeText(d.allowedScopes), max: d.maxPerUser || t('policy.unlimited') }) +
       (d.scopesByGroup.length ? ` ${t('policy.byGroup', { list: d.scopesByGroup.map((/** @type {any} */ g) => `${g.group}: ${scopeText(g.scopes)}`).join('; ') })}` : '');
+    const shown = data.policies.filter((/** @type {any} */ p) => fits([p.subject, p.by], { type: p.type, scope: p.scopes }));
     showRows($('policy-rows'), [
-      ...data.policies.map((/** @type {any} */ p) => {
+      ...shown.map((/** @type {any} */ p) => {
         const tr = document.createElement('tr');
         const actions = document.createElement('td');
         const edit = document.createElement('button');
@@ -2235,8 +2245,8 @@ function initPolicies() {
         tr.append(cell(`${t(`policy.type.${p.type}`)}: ${p.subject}`), cell(scopeText(p.scopes)), cell(maxText(p.max)), cell(p.at ? `${fmt(p.at)} · ${p.by}` : p.by), actions);
         return tr;
       }),
-    ]);
-    $('policy-none').hidden = data.policies.length > 0;
+    ], first);
+    $('policy-none').hidden = shown.length > 0;
     suggest();
   };
   // Suggestions: the configured groups, or the people / group search of the directory.

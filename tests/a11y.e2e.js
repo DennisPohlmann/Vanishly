@@ -504,6 +504,14 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.goto(`${base}/admin/users`);
         await page.waitForSelector('#users-rows tr');
         problems.push(...(await scan(page, at('admin-users'))));
+        // Search and role: the admin is found as admin, not as a user.
+        await page.fill('#uf-q', 'admin@example');
+        await page.selectOption('#uf-role', 'admin');
+        await page.click('#users-filter button[type="submit"]');
+        await page.waitForFunction(() => document.querySelectorAll('#users-rows tr').length === 1);
+        await page.selectOption('#uf-role', 'user');
+        await page.click('#users-filter button[type="submit"]');
+        await page.waitForSelector('#users-none:not([hidden])');
         // Every list pages: "Showing 1 to 10 of N", the page buttons, the jump box and entries per page.
         await page.goto(`${base}/admin/audit-log`);
         await page.waitForSelector('.pager .pager-status');
@@ -524,7 +532,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         problems.push(...(await scan(page, at('admin-services'))));
         // Filter by owner and last use: api_aap (owner bob, no token used) stays for "never", goes for "in the last day" and another owner.
         const svcNames = async () => (await page.locator('#svc-rows tr td:first-child').allTextContents()).join(',');
-        await page.fill('#sf-owner', 'bob@');
+        await page.fill('#sf-q', 'bob@');
         await page.selectOption('#sf-used', 'never');
         await page.click('#svc-filter button[type="submit"]');
         await page.waitForFunction(() => !document.querySelector('#svc-none:not([hidden])'));
@@ -533,10 +541,19 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('#svc-filter button[type="submit"]');
         await page.waitForSelector('#svc-none:not([hidden])');
         await page.selectOption('#sf-used', '');
-        await page.fill('#sf-owner', 'nobody@');
+        await page.fill('#sf-q', 'nobody@');
         await page.click('#svc-filter button[type="submit"]');
         await page.waitForSelector('#svc-none:not([hidden])');
-        await page.fill('#sf-owner', '');
+        // The search finds the name too; "Disabled" leaves none (api_aap is enabled).
+        await page.fill('#sf-q', 'aap');
+        await page.click('#svc-filter button[type="submit"]');
+        await page.waitForFunction(() => !document.querySelector('#svc-none:not([hidden])'));
+        assert.equal(await svcNames(), 'api_aap');
+        await page.selectOption('#sf-state', 'off');
+        await page.click('#svc-filter button[type="submit"]');
+        await page.waitForSelector('#svc-none:not([hidden])');
+        await page.selectOption('#sf-state', '');
+        await page.fill('#sf-q', '');
         await page.click('#svc-filter button[type="submit"]');
         await page.waitForSelector('#svc-rows tr');
         // New and Edit open the form in a window over the list; Cancel, Esc and Save close it.
@@ -573,6 +590,13 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         assert.equal(await page.inputValue('#policy-subject'), 'finance-lead@example.com');
         await page.click('#policy-dialog .dialog-x');
         await page.waitForSelector('#policy-dialog:not([open])', { state: 'attached' });
+        // Search and kind: the user permission is found, as a group it is not.
+        await page.fill('#pf-q', 'finance-lead');
+        await page.click('#policy-filter button[type="submit"]');
+        await page.waitForFunction(() => document.querySelectorAll('#policy-rows tr').length === 1);
+        await page.selectOption('#pf-type', 'group');
+        await page.click('#policy-filter button[type="submit"]');
+        await page.waitForSelector('#policy-none:not([hidden])');
         await page.goto(`${base}/settings/service-accounts`);
         await page.click('#svc-rows button');
         await page.waitForFunction(() => !document.getElementById('svc-detail')?.hidden);
@@ -607,6 +631,20 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('#token-submit');
         await page.waitForSelector('#token-dialog:not([open])', { state: 'attached' });
         await page.waitForSelector('#token-new:not([hidden])');
+        // All API tokens: kind and search narrow the list; a revoked state finds none of the new ones.
+        await page.goto(`${base}/admin/api-tokens`);
+        await page.waitForSelector('#admin-token-rows tr');
+        await page.selectOption('#at-kind', 'service');
+        await page.click('#admin-tokens-filter button[type="submit"]');
+        await page.waitForSelector('#admin-token-rows tr');
+        assert.equal(await page.locator('#admin-token-rows tr').count(), await page.locator('#admin-token-rows tr .badge:text-is("Service account")').count());
+        await page.selectOption('#at-kind', 'user');
+        await page.fill('#at-q', `e2e ${mode} ${device}`);
+        await page.click('#admin-tokens-filter button[type="submit"]');
+        await page.waitForFunction(() => document.querySelectorAll('#admin-token-rows tr').length === 1);
+        await page.selectOption('#at-state', 'revoked');
+        await page.click('#admin-tokens-filter button[type="submit"]');
+        await page.waitForSelector('#admin-tokens-none:not([hidden])');
         await page.goto(`${base}/settings/password`);
         problems.push(...(await scan(page, at('password'))));
         await page.fill('#pw-current', 'nope');

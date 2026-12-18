@@ -59,9 +59,15 @@
   <h2>{{ t:admin.tokens }}</h2>
   <p class="lead">{{ t:admin.tokensIntro }}</p>
   <form id="admin-tokens-filter" class="filter-grid" autocomplete="off">
-    <div class="field"><label for="at-owner">{{ t:admin.col.owner }}</label><input type="search" id="at-owner" name="owner" maxlength="200"></div>
+    <div class="field"><label for="at-q">{{ t:admin.f.q }}</label><input type="search" id="at-q" name="q" maxlength="200" aria-describedby="at-q-hint"><div class="hint" id="at-q-hint">{{ t:tokens.f.qHint }}</div></div>
     <div class="field"><label for="at-used">{{ t:tokens.col.lastUsed }}</label>
       <select id="at-used" name="used"><option value="">{{ t:admin.any }}</option><option value="1">{{ t:filter.used.1 }}</option><option value="7">{{ t:filter.used.7 }}</option><option value="30">{{ t:filter.used.30 }}</option><option value="older">{{ t:filter.used.older }}</option><option value="never">{{ t:filter.used.never }}</option></select></div>
+    <div class="field"><label for="at-state">{{ t:tokens.col.state }}</label>
+      <select id="at-state" name="state"><option value="">{{ t:admin.any }}</option><option value="active">{{ t:tokens.state.active }}</option><option value="expired">{{ t:tokens.state.expired }}</option><option value="revoked">{{ t:tokens.state.revoked }}</option></select></div>
+    <div class="field"><label for="at-scope">{{ t:tokens.col.scopes }}</label>
+      <select id="at-scope" name="scope"><option value="">{{ t:admin.any }}</option><option value="create">{{ t:tokens.scope.create }}</option><option value="read">{{ t:tokens.scope.read }}</option><option value="status">{{ t:tokens.scope.status }}</option><option value="burn">{{ t:tokens.scope.burn }}</option><option value="admin">{{ t:tokens.scope.admin }}</option><option value="services">{{ t:tokens.scope.services }}</option></select></div>
+    <div class="field"><label for="at-kind">{{ t:tokens.f.kind }}</label>
+      <select id="at-kind" name="kind"><option value="">{{ t:admin.any }}</option><option value="user">{{ t:tokens.kind.user }}</option><option value="service">{{ t:svc.badge }}</option></select></div>
     <div class="filter-actions"><button type="submit" class="btn btn-primary">{{ t:admin.apply }}</button></div>
   </form>
   <p class="notice notice-error" id="admin-tokens-error" role="alert" hidden></p>
@@ -81,6 +87,14 @@
   <p class="notice notice-error" id="policy-error" role="alert" hidden></p>
   <p class="notice notice-ok" id="policy-ok" role="status" hidden></p>
   <div class="filter-actions"><button type="button" class="btn btn-primary" id="policy-new">{{ t:policy.new }}</button></div>
+  <form id="policy-filter" class="filter-grid" autocomplete="off">
+    <div class="field"><label for="pf-q">{{ t:admin.f.q }}</label><input type="search" id="pf-q" name="q" maxlength="200" aria-describedby="pf-q-hint"><div class="hint" id="pf-q-hint">{{ t:policy.f.qHint }}</div></div>
+    <div class="field"><label for="pf-type">{{ t:tokens.f.kind }}</label>
+      <select id="pf-type" name="type"><option value="">{{ t:admin.any }}</option><option value="user">{{ t:policy.type.user }}</option><option value="group">{{ t:policy.type.group }}</option></select></div>
+    <div class="field"><label for="pf-scope">{{ t:policy.scopes }}</label>
+      <select id="pf-scope" name="scope"><option value="">{{ t:admin.any }}</option><option value="create">{{ t:tokens.scope.create }}</option><option value="read">{{ t:tokens.scope.read }}</option><option value="status">{{ t:tokens.scope.status }}</option><option value="burn">{{ t:tokens.scope.burn }}</option></select></div>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary">{{ t:admin.apply }}</button></div>
+  </form>
   <dialog id="policy-dialog" class="pwgen-dialog policy-dialog" aria-labelledby="policy-form-title">
   <form id="policy-form" autocomplete="off" novalidate>
     <h3 id="policy-form-title">{{ t:policy.new }}</h3>
@@ -154,9 +168,11 @@
   <p class="notice notice-ok" id="svc-ok" role="status" hidden></p>
   <div class="filter-actions"><button type="button" class="btn btn-primary svc-add">{{ t:svc.new }}</button></div>
   <form id="svc-filter" class="filter-grid" autocomplete="off">
-    <div class="field"><label for="sf-owner">{{ t:svc.col.owners }}</label><input type="search" id="sf-owner" name="owner" maxlength="200" aria-describedby="sf-owner-hint"><div class="hint" id="sf-owner-hint">{{ t:svc.filterOwnerHint }}</div></div>
+    <div class="field"><label for="sf-q">{{ t:admin.f.q }}</label><input type="search" id="sf-q" name="q" maxlength="200" aria-describedby="sf-q-hint"><div class="hint" id="sf-q-hint">{{ t:svc.f.qHint }}</div></div>
     <div class="field"><label for="sf-used">{{ t:tokens.col.lastUsed }}</label>
       <select id="sf-used" name="used"><option value="">{{ t:admin.any }}</option><option value="1">{{ t:filter.used.1 }}</option><option value="7">{{ t:filter.used.7 }}</option><option value="30">{{ t:filter.used.30 }}</option><option value="older">{{ t:filter.used.older }}</option><option value="never">{{ t:filter.used.never }}</option></select></div>
+    <div class="field"><label for="sf-state">{{ t:tokens.col.state }}</label>
+      <select id="sf-state" name="state"><option value="">{{ t:admin.any }}</option><option value="on">{{ t:svc.on }}</option><option value="off">{{ t:svc.off }}</option></select></div>
     <div class="filter-actions"><button type="submit" class="btn btn-primary">{{ t:admin.apply }}</button></div>
   </form>
   <div class="table-wrap">
@@ -242,6 +258,14 @@
   <p class="lead">{{ t:users.intro }}</p>
   <p class="notice notice-error" id="users-error" role="alert" hidden></p>
   <p class="notice notice-ok" id="users-ok" role="status" hidden></p>
+  <form id="users-filter" class="filter-grid" autocomplete="off">
+    <div class="field"><label for="uf-q">{{ t:admin.f.q }}</label><input type="search" id="uf-q" name="q" maxlength="200" aria-describedby="uf-q-hint"><div class="hint" id="uf-q-hint">{{ t:users.f.qHint }}</div></div>
+    <div class="field"><label for="uf-role">{{ t:users.col.role }}</label>
+      <select id="uf-role" name="role"><option value="">{{ t:admin.any }}</option><option value="admin">{{ t:users.role.admin }}</option><option value="user">{{ t:users.role.user }}</option></select></div>
+    <div class="field"><label for="uf-state">{{ t:tokens.col.state }}</label>
+      <select id="uf-state" name="state"><option value="">{{ t:admin.any }}</option><option value="on">{{ t:svc.on }}</option><option value="off">{{ t:svc.off }}</option></select></div>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary">{{ t:admin.apply }}</button></div>
+  </form>
   <div class="table-wrap">
     <table class="data">
       <thead><tr><th scope="col">{{ t:users.col.user }}</th><th scope="col">{{ t:users.col.name }}</th><th scope="col">{{ t:users.col.role }}</th><th scope="col">{{ t:users.col.groups }}</th><th scope="col">{{ t:tokens.col.state }}</th><th scope="col"><span class="sr-only">{{ t:policy.col.actions }}</span></th></tr></thead>
