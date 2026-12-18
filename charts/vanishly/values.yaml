@@ -439,7 +439,7 @@ config:
   API_SERVICE_ACCOUNT_ENABLE: ""
   # Owners of technical users manage them under "My technical users" (true).
   API_SERVICE_ACCOUNT_OWNERS_ENABLE: ""
-  # What owners may do at most: issue, rotate, revoke, edit, secrets, or none (issue,rotate,revoke,edit,secrets).
+  # What owners may do at most: issue, rotate, revoke, edit, secrets, or none (issue,rotate,revoke,edit,secrets); per technical user the admin ticks within it, a new one starts with nothing.
   API_SERVICE_ACCOUNT_OWNER_RIGHTS: ""
   # Who can be an owner: users, groups or users,groups (users,groups).
   API_SERVICE_ACCOUNT_OWNER_TYPES: ""

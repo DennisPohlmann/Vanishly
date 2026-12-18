@@ -991,7 +991,7 @@ test('technical users: create, tokens act as the technical user, disable/delete 
   /** @param {string} path @param {any} body */
   const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
   assert.equal((await admin('', { name: 'API AAP' })).data.error, 'invalid_name');
-  const c = await admin('', { name: 'api_aap', description: 'password resets', responsible: 'alice@example.com', ips: ['127.0.0.1/32'] });
+  const c = await admin('', { name: 'api_aap', description: 'password resets', responsible: 'alice@example.com', ips: ['127.0.0.1/32'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   assert.equal(c.status, 201);
   assert.equal(c.data.service.responsible, undefined, 'a responsible person is no longer kept');
   assert.equal((await admin('', { name: 'api_aap' })).status, 409);
@@ -1042,7 +1042,7 @@ test('owners of technical users: own menu, manage only their own, no admin scope
   /** @param {string} path @param {any} body */
   const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
   assert.equal((await admin('', { name: 'x1', owners: ['not an address'] })).data.error, 'invalid_owners');
-  const c = await admin('', { name: 'api_aap', description: 'resets', owners: ['Bob@Example.com', 'carol@example.com', 'bob@example.com'], ips: ['127.0.0.1/32'] });
+  const c = await admin('', { name: 'api_aap', description: 'resets', owners: ['Bob@Example.com', 'carol@example.com', 'bob@example.com'], ips: ['127.0.0.1/32'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   assert.deepEqual(c.data.service.owners, ['bob@example.com', 'carol@example.com'], 'lower case, no doubles');
   await admin('', { name: 'other' });
   // The menu entry only for owners.
@@ -1091,7 +1091,7 @@ test('owners of technical users: switched off, and only the rights of API_SERVIC
   const off = await adminApp({ API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false' });
   const alice = await off.login(ALICE);
   const bob = await off.login(BOB);
-  const c = await off.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com'] } });
+  const c = await off.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] } });
   assert.deepEqual(c.data.service.owners, [], 'owners ignored while off');
   assert.equal((await off.call('/api/v1/admin/service-accounts', { cookie: alice })).data.owners.enabled, false);
   assert.equal((await off.call('/api/v1/service-accounts', { cookie: bob })).data.error, 'endpoint_disabled');
@@ -1102,7 +1102,7 @@ test('owners of technical users: switched off, and only the rights of API_SERVIC
   const a = await adminApp({ API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue' });
   const al = await a.login(ALICE);
   const bo = await a.login(BOB);
-  await a.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_aap', owners: ['bob@example.com'] } });
+  await a.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_aap', owners: ['bob@example.com'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] } });
   assert.deepEqual((await a.call('/api/v1/service-accounts', { cookie: bo })).data.services[0].rights, ['issue']);
   const t = await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo, body: { name: 'p', scopes: ['create'] } });
   assert.equal(t.status, 201);
@@ -1138,8 +1138,10 @@ test('owners of technical users: right "secrets" shows the status of the secrets
   const dave = await a.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com' });
   /** @param {string} path @param {any} body */
   const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
-  assert.deepEqual((await admin('', { name: 'api_aap', owners: ['bob@example.com'] })).data.service.ownerRights, ['issue', 'rotate', 'revoke', 'edit', 'secrets'], 'on by default');
-  await admin('', { name: 'other', owners: ['dave@example.com'] });
+  assert.deepEqual((await admin('', { name: 'api_aap', owners: ['bob@example.com'] })).data.service.ownerRights, [], 'nothing by default');
+  assert.equal((await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob, body: { name: 'p', scopes: ['create'] } })).status, 403, 'owner may not issue by default');
+  await admin('/api_aap', { ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
+  await admin('', { name: 'other', owners: ['dave@example.com'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   const tok = (await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob, body: { name: 'p', scopes: ['create'] } })).data.token;
   const tok2 = (await a.call('/api/v1/service-accounts/other/tokens', { cookie: dave, body: { name: 'p', scopes: ['create'] } })).data.token;
   await a.call('/api/v1/share', { bearer: tok, body: { secret: PLAIN, ttl: 600, comment: 'by aap' } });
@@ -1172,7 +1174,7 @@ test('owners of technical users: right "secrets" shows the status of the secrets
   const b = await adminApp({ API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue,revoke' });
   const al = await b.login(ALICE);
   const bo = await b.login(BOB);
-  await b.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_aap', owners: ['bob@example.com'] } });
+  await b.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_aap', owners: ['bob@example.com'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] } });
   const t2 = (await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo, body: { name: 'p', scopes: ['create'] } })).data.token;
   await b.call('/api/v1/share', { bearer: t2, body: { secret: PLAIN, ttl: 600 } });
   assert.equal((await b.call('/api/v1/me/secrets', { cookie: bo })).data.count, 0);
@@ -1184,7 +1186,7 @@ test('owners of technical users: only addresses API_SERVICE_ACCOUNT_OWNER_USERS_
   const bob = await a.login(BOB);
   const r = await a.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com', 'mallory@example.org'] } });
   assert.deepEqual([r.status, r.data.error, r.data.refused], [400, 'owner_not_allowed', ['mallory@example.org']]);
-  assert.equal((await a.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com'] } })).status, 201);
+  assert.equal((await a.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] } })).status, 201);
   assert.equal((await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob })).status, 200);
   // Stored before the filter: does not count.
   const carol = await a.login({ oid: '00000000-0000-0000-0000-00000000000c', tid: TENANT, name: 'Carol', preferred_username: 'carol@example.com' });
@@ -1200,9 +1202,9 @@ test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER
   /** @param {string} path @param {any} body */
   const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
   assert.equal((await admin('', { name: 'x1', ownerGroups: ['it-team'] })).data.error, 'invalid_owner_groups', 'Entra: object ids');
-  const c = await admin('', { name: 'api_aap', ownerGroups: [IT.toUpperCase(), IT] });
+  const c = await admin('', { name: 'api_aap', ownerGroups: [IT.toUpperCase(), IT], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   assert.equal(c.status, 201);
-  await admin('', { name: 'other', ownerGroups: [HR] });
+  await admin('', { name: 'other', ownerGroups: [HR], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   // The form's people and group picker for the owners (API_SERVICE_ACCOUNT_OWNER_TYPES).
   const form = async (/** @type {any} */ app, /** @type {string} */ cookie) => (await (await fetch(`${app.base}/admin?tab=services`, { headers: { Cookie: cookie } })).text());
   const both = await form(a, alice);
@@ -1228,7 +1230,7 @@ test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER
   assert.doesNotMatch(await form(onlyUsers, al), /owner-group-search/);
   assert.equal((await onlyUsers.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'g', ownerGroups: [IT] } })).data.error, 'owner_type_not_allowed');
   // A stored group (saved while groups were allowed) does not count.
-  await onlyUsers.app.locals.tokens.saveService({ name: 'old', ownerGroups: [IT] }, 'alice@example.com', true);
+  await onlyUsers.app.locals.tokens.saveService({ name: 'old', ownerGroups: [IT], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] }, 'alice@example.com', true);
   assert.equal((await onlyUsers.call('/api/v1/service-accounts/old/tokens', { cookie: da })).data.error, 'not_owner');
   assert.deepEqual((await onlyUsers.call('/api/v1/service-accounts', { cookie: da })).data.services, []);
   // Only groups: addresses refused.
@@ -1238,7 +1240,7 @@ test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER
   assert.match(groupsOnly, /id="owner-group-search"/);
   assert.doesNotMatch(groupsOnly, /owner-email/);
   assert.equal((await onlyGroups.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'g', owners: ['bob@example.com'] } })).data.error, 'owner_type_not_allowed');
-  assert.equal((await onlyGroups.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'gg', ownerGroups: [IT] } })).status, 201);
+  assert.equal((await onlyGroups.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'gg', ownerGroups: [IT], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] } })).status, 201);
 });
 
 test('admin API with an admin token: IP binding, comment, max expiry, no admin from admin; non-admin tokens get 403 everywhere', opts, async () => {
