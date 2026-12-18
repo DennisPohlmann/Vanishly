@@ -22,7 +22,7 @@
 | `/oauth/<id>` | "Allow access" (`MCP_OAUTH_ENABLE`): an MCP client's sign-in sends the browser here; after the sign-in it names the client, the account, what the token may do and the local address the browser returns to, with "Allow" and "Deny" ([CONFIG.md](CONFIG.md#sign-in-of-mcp-clients-mcp_oauth_enable)) |
 | `/mcp` | The MCP server for AI clients (`MCP_ENABLE`), no page: JSON-RPC over HTTP POST ([CONFIG.md](CONFIG.md#mcp-server)) |
 | `/settings/service-accounts` | "My service accounts" (user menu, only for people an admin named as owners of a service account, by address or by group, `API_SERVICE_ACCOUNT_OWNERS_ENABLE`): the service accounts you own, their tokens (issue, rotate, revoke; never the scope `admin`), change description and default networks, see and burn the secrets it created (under "My secrets"), as far as the admin allowed it for that service account (within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`; a new one allows nothing); owners, token limit, disabling and deleting stay with admins |
-| `/admin` | "Administration" (user menu, admins only, `ADMIN_USERS` / `ADMIN_GROUPS`, with `AUTH_PROVIDER=local` also the role admin), tabs: audit log (filter, export, hash chain check), secrets (metadata of every secret: who for whom, comment, state, who opened it), API tokens (all, revoke), service accounts (API-only accounts with their owners and what those may do, and their tokens: issue, rotate, revoke; "New service account" above the list, and new, change and "Issue a token" open in a window over the page; the scope `services` for pipelines that only create service accounts), token permissions per user and group, users (`AUTH_PROVIDER=local`: create, change role and groups, disable, reset the password, delete; [local.md](providers/local.md#users)); warns when Redis has no persistence ([CONFIG.md](CONFIG.md#admin-interface)) |
+| `/admin` | "Administration" (user menu, admins only, `ADMIN_USERS` / `ADMIN_GROUPS`, with `AUTH_PROVIDER=local` also the role admin), tabs: audit log (filter, export, hash chain check), secrets (metadata of every secret: who for whom, comment, state, who opened it), API tokens (all, revoke), service accounts (API-only accounts with their owners and what those may do, and their tokens: issue, rotate, revoke; "New service account" above the list, and new, change and "Issue a token" open in a window over the page; "Rotate" asks in a window how long the old token keeps working: at once, 5 minutes, 1 hour, 1 day or 7 days; the scope `services` for pipelines that only create service accounts), token permissions per user and group (new and change in a window), users (`AUTH_PROVIDER=local`: create, change role and groups, disable, reset the password, delete; [local.md](providers/local.md#users)); each tab has its own address, named after its label (`/admin?tab=audit-log`, `secrets`, `api-tokens`, `service-accounts`, `token-permissions`, `users`; the old `audit`, `tokens`, `services` and `policies` still work); warns when Redis has no persistence ([CONFIG.md](CONFIG.md#admin-interface)) |
 
 The header has the language switch and the light/dark switch (remembered in
 the browser) and, with sign-in, "Sign in", or the full name with the
@@ -91,9 +91,14 @@ click) and repeat for more people. Then the recipient has to sign in, and only t
 can open the secret; for anybody else it stays closed and no view is used.
 The link with its key is still needed, as before.
 
+When recipients are optional, "Only for these people" is a folded section
+(required: always open); an error in a folded section opens it.
+
 With `RESPONSIBLE_MODE`, the folded section **"Responsible"** names the people
 or groups who look after the secret, with the same picker
-(`RESPONSIBLE_MODE=required`: at least one).
+(`RESPONSIBLE_MODE=required`: at least one). It starts with you, the
+signed-in creator (when the server would accept your address); remove
+yourself or add others.
 
 **Who sees the status page.** With `RECEIPT_ACCESS=link` (without sign-in
 the only choice) whoever has the receipt link: **keep it private**, it
