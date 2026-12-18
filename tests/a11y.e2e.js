@@ -314,6 +314,8 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         // PASSPHRASE_REQUIRED=unless-recipients: required until a recipient is chosen.
         assert.equal(await page.getAttribute('#passphrase', 'aria-required'), 'true');
         assert.match((await page.textContent('#passphrase-label')) || '', /required/);
+        // Optional recipients: folded away until opened.
+        await page.click('.picker-box:has(#recipients-wrap) > summary');
         await page.fill('#recipient-email', 'not-an-address');
         await page.click('#recipient-add');
         await page.waitForSelector('#create-error:not([hidden])');
@@ -340,7 +342,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         assert.equal(await page.locator('#recipient-list li').count(), 2);
         problems.push(...(await scan(page, at('home-recipients'))));
         // RESPONSIBLE_MODE: the folded section with its own picker.
-        await page.click('.responsible-box > summary');
+        await page.click('.picker-box:has(#responsible-wrap) > summary');
         await page.fill('#responsible-group-search', 'it');
         await page.click('#responsible-group-results [role="option"]');
         assert.equal(await page.locator('#responsible-list li').count(), 1);
@@ -403,6 +405,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         await page.click('#login-card [data-login]');
         await page.waitForSelector('#create-form');
         await page.fill('#secret', 'second');
+        await page.click('.picker-box:has(#recipients-wrap) > summary');
         await page.fill('#recipient-email', 'bob@example.com');
         await page.click('#create-submit');
         await page.waitForFunction(() => !document.getElementById('created-card')?.hidden);
@@ -526,6 +529,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
     await signIn(page, 'admin@example.com', 'change-me-admin-password');
     await page.waitForSelector('#create-form');
     await page.fill('#secret', 'only for finance');
+    await page.click('.picker-box:has(#recipients-wrap) > summary');
     await page.fill('#group-search', 'Fin');
     await page.waitForSelector('#group-results li');
     await page.click('#group-results li');

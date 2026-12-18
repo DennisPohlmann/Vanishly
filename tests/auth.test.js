@@ -860,15 +860,25 @@ test('the form: a folded "Responsible" section with the same picker, open when r
   const opt = await startApp({ RESPONSIBLE_MODE: 'optional', RECIPIENTS_GROUPS: `IT Admins=${IT}` });
   const a = (await opt.login(ALICE)).cookie;
   const html = String((await opt.call('/', { cookie: a })).data);
-  assert.match(html, /<details class="field responsible-box"><summary>Responsible \(optional\)<\/summary><fieldset class="field recipients responsible" id="responsible-wrap" data-kind="responsible"/);
+  assert.match(html, /<details class="field picker-box"><summary>Responsible \(optional\)<\/summary><fieldset class="field recipients responsible" id="responsible-wrap" data-kind="responsible"/);
   assert.match(html, /id="responsible-email"/);
   assert.match(html, /<input type="text" id="responsible-group-search"[^>]*role="combobox"/);
   assert.match(html, /id="recipient-email"/); // the recipients keep their ids
   const req = await startApp({ RESPONSIBLE_MODE: 'required' });
   const b = (await req.login(ALICE)).cookie;
-  assert.match(String((await req.call('/', { cookie: b })).data), /<details class="field responsible-box" open><summary>Responsible \(required\)<\/summary>/);
+  assert.match(String((await req.call('/', { cookie: b })).data), /<details class="field picker-box" open><summary>Responsible \(required\)<\/summary>/);
   const off = await startApp({});
   assert.doesNotMatch(String((await off.call('/', { cookie: (await off.login(ALICE)).cookie })).data), /responsible-wrap/);
+});
+
+test('the form: "Only for these people" folded when optional, shown unfolded when required', opts, async () => {
+  const opt = await startApp({});
+  const html = String((await opt.call('/', { cookie: (await opt.login(ALICE)).cookie })).data);
+  assert.match(html, /<details class="field picker-box"><summary>Only for these people \(optional\)<\/summary><fieldset class="field recipients" id="recipients-wrap"/);
+  const req = await startApp({ RECIPIENTS_MODE: 'required' });
+  const html2 = String((await req.call('/', { cookie: (await req.login(ALICE)).cookie })).data);
+  assert.match(html2, /<fieldset class="field recipients" id="recipients-wrap"[^>]*data-required="1"/);
+  assert.doesNotMatch(html2, /<summary>Only for these people/);
 });
 
 test('header: the full name and below it the address of the signed-in user, escaped', opts, async () => {

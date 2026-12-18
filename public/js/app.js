@@ -33,6 +33,7 @@ function showError(el, text, field = null) {
   } else if (field) {
     field.setAttribute('aria-invalid', 'true');
     field.setAttribute('aria-errormessage', el.id);
+    field.closest('details')?.setAttribute('open', '');
     field.focus();
   }
 }
@@ -880,7 +881,6 @@ function initHome() {
       const e = responsible.flush();
       if (e) return showError(err, e, $('responsible-email'));
       if ($('responsible-wrap').dataset.required === '1' && !responsible.users().length && !responsible.groups().length) {
-        /** @type {HTMLDetailsElement} */ ($('responsible-wrap').closest('details')).open = true;
         return showError(err, t('error.responsibleRequired'), $('responsible-email'));
       }
     }

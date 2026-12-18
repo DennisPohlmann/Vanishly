@@ -2554,9 +2554,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       `<ul class="chips" id="${ids.list}" aria-label="${escapeHtml(t['home.recipientList'])}"></ul>` +
       `<div class="hint" id="${ids.hint}">${escapeHtml(hint + domains)}</div>` +
       `</fieldset>`;
-    if (kind === 'recipients') return fieldset;
-    // Responsible: folded away unless required.
-    return `<details class="field responsible-box"${required ? ' open' : ''}><summary>${escapeHtml(legend)}</summary>${fieldset}</details>`;
+    // Optional: folded away. Required: recipients shown as they are, responsible unfolded.
+    if (kind === 'recipients' && required) return fieldset;
+    return `<details class="field picker-box"${required ? ' open' : ''}><summary>${escapeHtml(legend)}</summary>${fieldset}</details>`;
   };
   /** @param {import('express').Response} res */
   const recipientsBlock = (res) => pickerBlock(res, 'recipients') + pickerBlock(res, 'responsible');
