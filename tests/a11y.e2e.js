@@ -522,6 +522,23 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.goto(`${base}/admin?tab=services`);
         await page.waitForSelector('#svc-rows tr');
         problems.push(...(await scan(page, at('admin-services'))));
+        // Filter by owner and last use: api_aap (owner bob, no token used) stays for "never", goes for "in the last day" and another owner.
+        const svcNames = async () => (await page.locator('#svc-rows tr td:first-child').allTextContents()).join(',');
+        await page.fill('#sf-owner', 'bob@');
+        await page.selectOption('#sf-used', 'never');
+        await page.click('#svc-filter button[type="submit"]');
+        await page.waitForFunction(() => !document.querySelector('#svc-none:not([hidden])'));
+        assert.equal(await svcNames(), 'api_aap');
+        await page.selectOption('#sf-used', '1');
+        await page.click('#svc-filter button[type="submit"]');
+        await page.waitForSelector('#svc-none:not([hidden])');
+        await page.selectOption('#sf-used', '');
+        await page.fill('#sf-owner', 'nobody@');
+        await page.click('#svc-filter button[type="submit"]');
+        await page.waitForSelector('#svc-none:not([hidden])');
+        await page.fill('#sf-owner', '');
+        await page.click('#svc-filter button[type="submit"]');
+        await page.waitForSelector('#svc-rows tr');
         // New and Edit open the form in a window over the list; Cancel, Esc and Save close it.
         await page.click('.svc-add');
         await page.waitForSelector('#svc-dialog[open]');

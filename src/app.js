@@ -1723,7 +1723,14 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       maxPerUser: tokens.c.maxPerUser,
       // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the owners fields of the form, and what owners may do at most.
       owners: { enabled: ownersOn, rights: tokens.c.owners.rights, types: tokens.c.owners.types },
-      services: await withGroupNames(list.map((s) => ({ ...svcView(s), activeTokens: all.filter((t) => t.svc === s.name && Tokens.active(t)).length }))),
+      // lastUsed: the latest use of any of its tokens (revoked ones too), null if none was ever used.
+      services: await withGroupNames(
+        list.map((s) => {
+          const own = all.filter((t) => t.svc === s.name);
+          const used = Math.max(0, ...own.map((t) => t.used));
+          return { ...svcView(s), activeTokens: own.filter((t) => Tokens.active(t)).length, lastUsed: used ? new Date(used).toISOString() : null };
+        }),
+      ),
     });
   });
 

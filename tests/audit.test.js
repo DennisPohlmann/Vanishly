@@ -999,12 +999,16 @@ test('service accounts: create, tokens act as the service account, disable/delet
   assert.equal(c.status, 201);
   assert.equal(c.data.service.responsible, undefined, 'a responsible person is no longer kept');
   assert.equal((await admin('', { name: 'api_aap' })).status, 409);
+  const lastUsed = async () => (await a.call('/api/v1/admin/service-accounts', { cookie: alice })).data.services.find((/** @type {any} */ s) => s.name === 'api_aap').lastUsed;
+  assert.equal(await lastUsed(), null, 'no token used yet');
   const issued = await admin('/api_aap/tokens', { name: 'prod', scopes: ['create'], expires: '30d' });
+  assert.equal(await lastUsed(), null, 'issued, not used');
   assert.equal(issued.status, 201);
   assert.deepEqual([issued.data.kind, issued.data.service, issued.data.ips], ['service', 'api_aap', ['127.0.0.1/32']], 'the default networks');
   const tok = issued.data.token;
   const shared = await a.call('/api/v1/share', { bearer: tok, headers: { 'X-Audit-Comment': 'reset a user pw', 'X-Run-Id': 'svc-run' }, body: { secret: PLAIN, ttl: 600 } });
   assert.equal(shared.status, 201);
+  assert.ok(Date.now() - Date.parse(await lastUsed()) < 60_000, 'the last use of its tokens');
   const created = (await a.events()).find((e) => e.type === 'secret.created' && e.runId === 'svc-run');
   assert.deepEqual([created?.actor.type, created?.actor.user, created?.actor.name, created?.actor.token], ['service_account', 'svc:api_aap', 'api_aap', 'prod']);
   // With "status" and "burn" it sees and burns its own secrets (RECEIPT_ACCESS=signed-in).

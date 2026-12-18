@@ -1370,14 +1370,14 @@ function pager(tbody, go) {
   };
 }
 
-/** @type {WeakMap<HTMLElement, (rows: HTMLElement[]) => void>} */
+/** @type {WeakMap<HTMLElement, (rows: HTMLElement[], first?: boolean) => void>} */
 const pagedLists = new WeakMap();
 /**
  * Shows rows in tbody one page at a time (the lists the browser gets whole);
- * a reload keeps the page it was on.
- * @param {HTMLElement} tbody @param {HTMLElement[]} rows
+ * a reload keeps the page it was on, a new filter (first) starts at the first.
+ * @param {HTMLElement} tbody @param {HTMLElement[]} rows @param {boolean} [first]
  */
-function showRows(tbody, rows) {
+function showRows(tbody, rows, first) {
   let put = pagedLists.get(tbody);
   if (!put) {
     let all = /** @type {HTMLElement[]} */ ([]);
@@ -1390,13 +1390,46 @@ function showRows(tbody, rows) {
       draw(offset, all.length);
     };
     const draw = pager(tbody, show);
-    put = (r) => {
+    put = (r, first) => {
       all = r;
-      show(offset);
+      show(first ? 0 : offset);
     };
     pagedLists.set(tbody, put);
   }
-  put(rows);
+  put(rows, first);
+}
+
+/**
+ * The owner and "Last used" filter of the lists the browser gets whole
+ * (admin API tokens, service accounts): fits(texts, lastUsed) says whether an
+ * entry stays; onChange runs on "Show". Without the form every entry stays.
+ * @param {HTMLFormElement | null} form @param {() => void} onChange
+ */
+function ownerUsedFilter(form, onChange) {
+  form?.addEventListener('submit', (/** @type {Event} */ e) => {
+    e.preventDefault();
+    onChange();
+  });
+  /** @param {string[]} texts @param {string | null} lastUsed */
+  return (texts, lastUsed) => {
+    if (!form) return true;
+    const q = /** @type {HTMLInputElement} */ (form.elements.namedItem('owner')).value.trim().toLowerCase();
+    const used = /** @type {HTMLSelectElement} */ (form.elements.namedItem('used')).value;
+    if (q && !texts.some((x) => x?.toLowerCase().includes(q))) return false;
+    return usedFits(lastUsed, used);
+  };
+}
+
+/**
+ * Whether a last use fits the "Last used" choice: '' any, '1'/'7'/'30' within
+ * that many days, 'older' used but not in the last 30 days, 'never' never used.
+ * @param {string | null} lastUsed @param {string} used @param {number} [now]
+ */
+function usedFits(lastUsed, used, now = Date.now()) {
+  if (!used) return true;
+  if (used === 'never' || !lastUsed) return used === 'never' && !lastUsed;
+  const age = now - Date.parse(lastUsed);
+  return used === 'older' ? age > 30 * 864e5 : age <= Number(used) * 864e5;
 }
 
 /**
@@ -1826,7 +1859,9 @@ function initServices(owner = false) {
   let ownersOn = false;
   /** @type {string[]} */ let ownerTypes = [];
   const RIGHTS = ['issue', 'rotate', 'revoke', 'edit', 'secrets'];
-  const load = async () => {
+  // Admins only (no form on "My service accounts"): owner (people and groups) and last use of its tokens.
+  const fits = ownerUsedFilter(/** @type {HTMLFormElement | null} */ ($('svc-filter')), () => load(true));
+  const load = async (first = false) => {
     const { status, data } = await api(base);
     if (status !== 200) return showError(err, errorText(status));
     list = data.services;
@@ -1845,8 +1880,9 @@ function initServices(owner = false) {
     $('svc-token-expires').replaceChildren(
       ...data.expiry.map((/** @type {string} */ o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === data.defaultExpiry })),
     );
+    const shown = list.filter((s) => fits([...s.owners, ...s.ownerGroups, ...s.ownerGroupNames], s.lastUsed ?? null));
     showRows($('svc-rows'), [
-      ...list.map((/** @type {any} */ s) => {
+      ...shown.map((/** @type {any} */ s) => {
         const tr = document.createElement('tr');
         const st = document.createElement('td');
         const b = document.createElement('span');
@@ -1879,11 +1915,11 @@ function initServices(owner = false) {
           if (current === s.name) $('svc-detail').hidden = true;
           await load();
         });
-        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), chipCell(s.owners, 'user'), chipCell(s.ownerGroupNames, 'group'), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), chipCell(s.owners, 'user'), chipCell(s.ownerGroupNames, 'group'), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), ...(owner ? [] : [cell(s.lastUsed ? fmt(s.lastUsed) : t('tokens.unused'))]), st, act);
         return tr;
       }),
-    ]);
-    $('svc-none').hidden = list.length > 0;
+    ], first);
+    $('svc-none').hidden = shown.length > 0;
     if (current) await detail(current);
   };
   $('svc-cancel').addEventListener('click', () => dlg.close());

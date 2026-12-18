@@ -7499,6 +7499,14 @@
           },
           "activeTokens": {
             "type": "integer"
+          },
+          "lastUsed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "in the admin list: the latest use of any of its tokens (revoked ones too); null if none was ever used"
           }
         }
       },
