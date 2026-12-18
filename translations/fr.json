@@ -518,6 +518,7 @@
   "docs.clients.libHint": "Toute l'API est décrite sur la page API, accessible depuis le pied de page.",
   "dialog.ok": "OK",
   "dialog.cancel": "Annuler",
+  "dialog.close": "Fermer",
   "pager.label": "Pages",
   "pager.first": "Première page",
   "pager.prev": "Page précédente",

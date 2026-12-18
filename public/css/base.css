@@ -463,6 +463,11 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 /* "Generate specific password": the options over the large dialog (app.js pwgenDialog) */
 .pwgen-dialog { width: min(92vw, 30rem); padding: 1.25rem 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
 .pwgen-dialog::backdrop { background: rgb(0 0 0 / .45); }
+/* The × of a small window (app.js closeX): top right, the first line keeps clear of it */
+.dialog-x { position: absolute; top: .5rem; right: .5rem; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.dialog-x:hover { background: var(--surface-2); color: var(--text); }
+.dialog-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pwgen-dialog > form > :first-child { padding-right: 2rem; }
 .pwgen-dialog h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 .pwgen-dialog form { display: grid; gap: .6rem; }
 .pwgen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }

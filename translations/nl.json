@@ -518,6 +518,7 @@
   "docs.clients.libHint": "De hele API staat beschreven op de API-pagina die in de voettekst is gelinkt.",
   "dialog.ok": "OK",
   "dialog.cancel": "Annuleren",
+  "dialog.close": "Sluiten",
   "pager.label": "Pagina's",
   "pager.first": "Eerste pagina",
   "pager.prev": "Vorige pagina",

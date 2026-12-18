@@ -518,6 +518,7 @@
   "docs.clients.libHint": "Die ganze API beschreibt die API-Seite, die in der Fußzeile verlinkt ist.",
   "dialog.ok": "OK",
   "dialog.cancel": "Abbrechen",
+  "dialog.close": "Schließen",
   "pager.label": "Seiten",
   "pager.first": "Erste Seite",
   "pager.prev": "Vorherige Seite",

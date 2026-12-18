@@ -67,6 +67,7 @@ function ask(text, { ok = t('dialog.ok'), danger = false, value, choices } = {})
   dlg.className = 'pwgen-dialog app-dialog';
   dlg.setAttribute('role', 'alertdialog');
   dlg.setAttribute('aria-labelledby', 'app-dialog-text');
+  closeX(dlg);
   const form = document.createElement('form');
   form.method = 'dialog';
   const p = document.createElement('p');
@@ -111,6 +112,19 @@ function ask(text, { ok = t('dialog.ok'), danger = false, value, choices } = {})
       back?.focus();
     }),
   );
+}
+/**
+ * An × in the top right corner of a small window: closes it like Cancel.
+ * @param {HTMLElement} dlg a <dialog>
+ */
+function closeX(dlg) {
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'dialog-x';
+  x.textContent = '\u00D7';
+  x.setAttribute('aria-label', t('dialog.close'));
+  x.addEventListener('click', () => /** @type {HTMLDialogElement} */ (dlg).close());
+  dlg.prepend(x);
 }
 /** @param {string} text @param {{ ok?: string, danger?: boolean }} [o] */
 const confirmed = async (text, o) => (await ask(text, o)) !== null;
@@ -295,6 +309,7 @@ function pwgenDialog(start, done) {
   dlg.className = 'pwgen-dialog';
   dlg.id = 'pwgen-dialog';
   dlg.setAttribute('aria-labelledby', 'pwgen-title');
+  closeX(dlg);
   const form = document.createElement('form');
   form.noValidate = true;
   const h = document.createElement('h2');
@@ -2176,6 +2191,8 @@ function initPolicies() {
   load();
 }
 
+// The windows in the page itself (forms over the lists) get their × too.
+for (const d of document.querySelectorAll('dialog.pwgen-dialog')) closeX(/** @type {HTMLElement} */ (d));
 const page = leaving ? '' : document.body.dataset.page;
 if (page === 'home') initHome();
 else if (page === 'secret') initSecret();

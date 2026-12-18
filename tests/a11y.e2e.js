@@ -554,7 +554,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('#policy-rows button');
         await page.waitForSelector('#policy-dialog[open]');
         assert.equal(await page.inputValue('#policy-subject'), 'finance-lead@example.com');
-        await page.click('#policy-cancel');
+        await page.click('#policy-dialog .dialog-x');
         await page.waitForSelector('#policy-dialog:not([open])', { state: 'attached' });
         await page.goto(`${base}/settings/service-accounts`);
         await page.click('#svc-rows button');
@@ -573,6 +573,10 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         // Real words, no translation keys such as "unit.h.1".
         assert.deepEqual(await page.locator('.app-dialog option').allTextContents(), ['Not at all: revoke it now', '5 minutes', '1 hour', '1 day', '7 days']);
         problems.push(...(await scan(page, at('my-services-rotate'))));
+        // The × cancels like Cancel: no new token.
+        await page.click('.app-dialog .dialog-x');
+        await page.waitForSelector('.app-dialog', { state: 'detached' });
+        await page.click('#svc-token-rows button:text-is("Rotate")');
         await page.selectOption('.app-dialog select', '3600');
         await page.click('.app-dialog button[value="ok"]');
         await page.waitForSelector('.app-dialog', { state: 'detached' });

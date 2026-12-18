@@ -518,6 +518,7 @@
   "docs.clients.libHint": "Całe API jest opisane na stronie API, do której link jest w stopce.",
   "dialog.ok": "OK",
   "dialog.cancel": "Anuluj",
+  "dialog.close": "Zamknij",
   "pager.label": "Strony",
   "pager.first": "Pierwsza strona",
   "pager.prev": "Poprzednia strona",
