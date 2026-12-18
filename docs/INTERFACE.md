@@ -34,11 +34,11 @@ and `rule` give the rule of the form's checkbox in the language of the request:
 | `POST /api/v1/receipts/{id}/burn` | destroy the secret now (token scope `burn`; `RECEIPT_ACCESS=signed-in`: creator and responsible only) |
 | `GET /api/v1/downloads` | the command line clients of `/downloads`: `version`, per file `name`, `os`, `arch`, `platform`, `size`, `url` and `checksums` (`sha256`, `sha512`, `sha3_256`, `sha3_512`, `blake2b_512`), `checksumFiles` (their URLs), `signatures` (`repository`, `release`, `verify` command), `minVersion` and `recommendedVersion` (`DOWNLOADS_ENABLE`) |
 | `GET /api/v1/me` | who is signed in (sign-in on; `API_ME_ENABLE`) |
-| `GET /api/v1/me/secrets?status=&from=&to=&limit=&offset=` | the signed-in user's secrets (created by them, or for them or one of their groups, and with a session those of technical users they own with the owner right `secrets`) from the audit stream, metadata only, same shape as `/admin/secrets` without the `ip` and `userAgent` of the views (`MY_SECRETS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`; a session or an API token of the user with the scope `status`) |
-| `GET /api/v1/me/secrets/{ref}` | the status of a secret the signed-in user (or, owner right `secrets`, session only, their technical user; audit `details.service`) created, by its ref from `/me/secrets`: the answer of `GET /api/v1/receipts/{id}` for its creator, without `secretPath` (`MY_SECRETS_DETAILS_ENABLE`, `MY_SECRETS_ENABLE`, `RECEIPT_ENABLE`; a session or a token with the scope `status`) |
+| `GET /api/v1/me/secrets?status=&from=&to=&limit=&offset=` | the signed-in user's secrets (created by them, or for them or one of their groups, and with a session those of service accounts they own with the owner right `secrets`) from the audit stream, metadata only, same shape as `/admin/secrets` without the `ip` and `userAgent` of the views (`MY_SECRETS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`; a session or an API token of the user with the scope `status`) |
+| `GET /api/v1/me/secrets/{ref}` | the status of a secret the signed-in user (or, owner right `secrets`, session only, their service account; audit `details.service`) created, by its ref from `/me/secrets`: the answer of `GET /api/v1/receipts/{id}` for its creator, without `secretPath` (`MY_SECRETS_DETAILS_ENABLE`, `MY_SECRETS_ENABLE`, `RECEIPT_ENABLE`; a session or a token with the scope `status`) |
 | `POST /api/v1/me/secrets/{ref}/burn` | burns it (same rules, `BURN_ENABLE`; a token needs the scope `burn`); `409 gone` when already gone |
 | `GET /api/v1/admin/secrets/{ref}` | admins: the status of any secret by its ref from `/admin/secrets`, as its creator sees it, without `secretPath`; `mayBurn` with `ADMIN_BURN_ENABLE` (burn: `POST /api/v1/admin/secrets/{ref}/burn`) (`MY_SECRETS_DETAILS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`, `RECEIPT_ENABLE`) |
-| `GET /api/v1/groups?q=` | search groups for recipients (`RECIPIENTS_GROUPS`: the listed groups, with `*` the directory); `&for=responsible` for the responsible field (`RESPONSIBLE_GROUPS_FILTER`), `&for=owners` for the owners of a technical user (`API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER`) |
+| `GET /api/v1/groups?q=` | search groups for recipients (`RECIPIENTS_GROUPS`: the listed groups, with `*` the directory); `&for=responsible` for the responsible field (`RESPONSIBLE_GROUPS_FILTER`), `&for=owners` for the owners of a service account (`API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER`) |
 | `GET /api/v1/people?q=` | search people for recipients (`RECIPIENTS_USER_GROUP`, in the provider's directory): `{ people: [{ name, user, mail }] }`, put `user` into `recipients`; `&for=owners`: only addresses `API_SERVICE_ACCOUNT_OWNER_USERS_FILTER` matches |
 | `GET/POST /api/v1/tokens`, `POST /api/v1/tokens/{id}/revoke` | personal API tokens (`API_TOKEN_ENABLE`; session only), see [API tokens](#api-tokens-and-admin-api) |
 | `GET /api/v1/admin/audit`, `/admin/audit/verify`, `/admin/tokens` | audit log and all tokens for admins (`ADMIN_USERS`, `ADMIN_GROUPS`) |
@@ -190,12 +190,12 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | `oauth:code:<sha256>` | hash | an authorization code (only its SHA-256 as key): `u`, `n`, `ids` (the person), `c`, `r`, `ch`, `sc` (scopes granted) | 1 minute, used once |
 | `rl:<bucket>:<hash>` | string | request counter per client IP (buckets `create`, `read`, `mcp`, with sign-in `auth`, `all` and `oauth`); the IP is stored only as a truncated HMAC-SHA256 with `RATE_LIMIT_KEY` | `RATE_LIMIT_WINDOW` |
 | `rl:tok:<hash>` | string | calls of one API token (`API_TOKEN_RATE_LIMIT`) | `RATE_LIMIT_WINDOW` |
-| `tok:<id>` | hash | an API token: `h` (HMAC-SHA256 of the token with a key derived from `AUTH_SECRET`, never the token), `own`/`nm` (owner address and name; `svc:<name>` for a technical user), `svc` (the technical user), `ids` (the owner's recipient hashes, renewed at each sign-in), `name`, `created`, `expires`, `ips`, `scopes`, `v` (`2`; without it `status` also means `burn`), `aud` (`mcp`: a token from `MCP_OAUTH_ENABLE`, valid only at `/mcp`; empty: everywhere), `used`, `revoked`, `by` | until 30 days after expiry or revocation; without expiry kept |
+| `tok:<id>` | hash | an API token: `h` (HMAC-SHA256 of the token with a key derived from `AUTH_SECRET`, never the token), `own`/`nm` (owner address and name; `svc:<name>` for a service account), `svc` (the service account), `ids` (the owner's recipient hashes, renewed at each sign-in), `name`, `created`, `expires`, `ips`, `scopes`, `v` (`2`; without it `status` also means `burn`), `aud` (`mcp`: a token from `MCP_OAUTH_ENABLE`, valid only at `/mcp`; empty: everywhere), `used`, `revoked`, `by` | until 30 days after expiry or revocation; without expiry kept |
 | `tokpol:<hash>` | hash | token permissions of a user or group (`API_TOKEN_ADMIN_POLICY_ENABLE`): `type`, `subject` (address or group), `scopes`, `max`, `by`, `at`, `v` (as for `tok:<id>`); the hash is the recipient hash of the address or group | kept |
 | `tokpol:all` | set | the hashes of all token permissions | kept |
-| `svc:<name>` | hash | a technical user: `name`, `desc`, `own` (owners' sign-in addresses, space-separated), `owng` (owner groups, one per line), `orights` (what they may do: `issue`, `rotate`, `revoke`, `edit`; missing: all), `ips` (default networks), `on`, `max`, `created`, `by`, `updated` | kept |
-| `svc:all` | set | the names of all technical users | kept |
-| `svc:own:<hash>` | set | the names of the technical users a person or group owns (`<hash>`: the recipient hash of the address or group) | kept |
+| `svc:<name>` | hash | a service account: `name`, `desc`, `own` (owners' sign-in addresses, space-separated), `owng` (owner groups, one per line), `orights` (what they may do: `issue`, `rotate`, `revoke`, `edit`; missing: all), `ips` (default networks), `on`, `max`, `created`, `by`, `updated` | kept |
+| `svc:all` | set | the names of all service accounts | kept |
+| `svc:own:<hash>` | set | the names of the service accounts a person or group owns (`<hash>`: the recipient hash of the address or group) | kept |
 | `luser:<address>` | hash | a local account (`AUTH_PROVIDER=local`): `user`, `name`, `pw` (`scrypt$N$r$p$salt$hash`, never the password), `role` (`admin`/`user`), `groups` (one per line), `off`, `created`, `updated`, `sv` (session version: a new password or disabling changes it and ends the sessions) | kept |
 | `luser:all` | set | the addresses of all local accounts | kept |
 | `rl:login:<hash>` | string | failed sign-ins of a local account in this window (HMAC of the address, `LOCAL_LOGIN_ATTEMPTS`) | the window |
@@ -239,9 +239,9 @@ UTC with milliseconds.
 | `admin.token_policy_changed`, `admin.token_policy_deleted` | token permissions of a user or group (`details.subject_type`, `subject`, `old`, `new`) | success |
 | `api.denied`, `api.request_denied` | `API_TOKEN_REQUIRED` without a token; any other 401/403/429 of the API | denied |
 | `admin.audit_viewed`, `admin.audit_exported`, `admin.audit_verified`, `admin.secrets_viewed`, `admin.tokens_listed`, `admin.token_revoked`, `admin.denied` | the admin interface and API | success / denied |
-| `admin.service_created`, `admin.service_changed` (old, new), `admin.service_deleted`, `admin.service_token_issued`, `admin.service_token_rotated` | technical users | success |
-| `owner.service_changed` (old, new), `owner.service_token_issued`, `owner.service_token_rotated`, `owner.token_revoked` | an owner manages their technical user ("My technical users") | success |
-| `owner.denied` | not an owner of that technical user (or no such one), or owners may not do that | denied (`not_owner`, `right_not_granted`) |
+| `admin.service_created`, `admin.service_changed` (old, new), `admin.service_deleted`, `admin.service_token_issued`, `admin.service_token_rotated` | service accounts | success |
+| `owner.service_changed` (old, new), `owner.service_token_issued`, `owner.service_token_rotated`, `owner.token_revoked` | an owner manages their service account ("My service accounts") | success |
+| `owner.denied` | not an owner of that service account (or no such one), or owners may not do that | denied (`not_owner`, `right_not_granted`) |
 
 Not logged: a secret that expires unopened (Redis drops it; its receipt
 shows `expired`).
@@ -300,7 +300,7 @@ copy elsewhere (stdout shipping, syslog, OTLP, Redis, a checkpoint) and
 | `GET /api/v1/tokens` | session | own tokens, `active` (how many count against the limit), the choices (lifetimes, scopes, IP binding, `maxPerUser`), `yourIp` |
 | `POST /api/v1/tokens` | session | `{name, expires, ips, scopes}` → `201 {token, ...}` (token shown once) |
 | `POST /api/v1/tokens/{id}/revoke` | session | revoke an own token |
-| `GET /api/v1/service-accounts` | session | "My technical users" (`API_SERVICE_ACCOUNT_OWNERS_ENABLE`): the technical users you own (by address in `owners` or as a member of one of its `ownerGroups`, set by an admin), each with `rights` (what you may do: its `ownerRights` within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`) |
+| `GET /api/v1/service-accounts` | session | "My service accounts" (`API_SERVICE_ACCOUNT_OWNERS_ENABLE`): the service accounts you own (by address in `owners` or as a member of one of its `ownerGroups`, set by an admin), each with `rights` (what you may do: its `ownerRights` within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`) |
 | `POST /api/v1/service-accounts/{name}` | owner session | change `{description, ips}`; owners, limit, state and deletion stay with admins |
 | `GET/POST /api/v1/service-accounts/{name}/tokens` | owner session | its tokens; issue `{name, scopes, expires, ips}` (never the scope `admin`) |
 | `POST /api/v1/service-accounts/{name}/tokens/{id}/rotate`, `.../{id}/revoke` | owner session | rotate (`graceSeconds`) or revoke one of its tokens; others (also for a name that does not exist) get `403 not_owner`, admins may use any; without the right (`issue`, `rotate`, `revoke`, `edit`) `403 right_not_granted` |
@@ -318,20 +318,20 @@ A token never manages tokens. Calls with a token:
 
 Every admin function is also an API (`/api/v1/admin/...`, in
 [openapi.json](../openapi/openapi.json), tag `admin`). Callers: a signed-in
-admin (session), or a technical user's token with the scope `admin`
+admin (session), or a service account's token with the scope `admin`
 (`API_ADMIN_TOKEN_ENABLE=true`; from its networks, with `X-Audit-Comment` unless
-`API_ADMIN_COMMENT=optional`). Personal tokens, technical users without
+`API_ADMIN_COMMENT=optional`). Personal tokens, service accounts without
 `admin` and other sessions get `403` on every admin route (logged as
 `api.scope_denied`). Every call is in the audit log with the admin or the
-technical user and token, the comment and the run id.
+service account and token, the comment and the run id.
 
-**Scope `services`** (for pipelines that create technical users): a token
-with it reaches only the technical users part, `GET/POST /admin/service-accounts`,
+**Scope `services`** (for pipelines that create service accounts): a token
+with it reaches only the service accounts part, `GET/POST /admin/service-accounts`,
 `POST /admin/service-accounts/{name}`, `GET/POST .../{name}/tokens`,
 `.../tokens/{id}/rotate` and `POST /admin/tokens/{id}/revoke` for technical
 users' tokens. It issues only `create`, `read`, `status` and `burn`
 (`admin` or `services`: `403 admin_scope_not_allowed`), cannot delete, and
-never touches a technical user that holds an active `admin` or `services`
+never touches a service account that holds an active `admin` or `services`
 token, itself included (`403 privileged_service`, logged as
 `api.scope_denied`). Every other admin route: `403 insufficient_scope`. Only a
 signed-in admin gives it (also not an admin token); like `admin` it needs
@@ -348,7 +348,7 @@ cannot rotate itself.
 | `GET /admin/tokens`, `POST /admin/tokens/{id}/revoke` | all tokens |
 | `GET /admin/users`, `POST /admin/users` | `AUTH_PROVIDER=local`: the accounts (no hashes), `me` (the caller's own address), `minPasswordLength`; create `{user, password, name, role, groups, disabled}` |
 | `POST /admin/users/{user}`, `POST /admin/users/{user}/password`, `POST /admin/users/{user}/delete` | change `{name, role, groups, disabled}` (disabling ends the sessions and revokes the tokens), reset the password `{password}`, delete; `409 last_admin` for the last active admin, `409 self` for your own account |
-| `GET /admin/service-accounts`, `POST /admin/service-accounts` | technical users; create `{name, description, owners, ownerGroups, ownerRights, ips, enabled, max}` (`owners`: sign-in addresses; `ownerGroups`: groups whose members are owners; which of the two `API_SERVICE_ACCOUNT_OWNER_TYPES` allows, else `400 owner_type_not_allowed`; addresses or groups outside `API_SERVICE_ACCOUNT_OWNER_USERS_FILTER` / `API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER`: `400 owner_not_allowed`; `ownerRights`: what they may do, `issue`, `rotate`, `revoke`, `edit`, `secrets`, default none; with `API_SERVICE_ACCOUNT_OWNERS_ENABLE=false` ignored; `max`: how many of its tokens may be active, that is neither revoked nor expired, at the same time, checked when one is issued, `0` no limit, `null` the server default `API_TOKEN_MAX_PER_USER`, which the list returns as `maxPerUser`; `enabled: false` revokes its tokens, they do not come back when it is enabled again) |
+| `GET /admin/service-accounts`, `POST /admin/service-accounts` | service accounts; create `{name, description, owners, ownerGroups, ownerRights, ips, enabled, max}` (`owners`: sign-in addresses; `ownerGroups`: groups whose members are owners; which of the two `API_SERVICE_ACCOUNT_OWNER_TYPES` allows, else `400 owner_type_not_allowed`; addresses or groups outside `API_SERVICE_ACCOUNT_OWNER_USERS_FILTER` / `API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER`: `400 owner_not_allowed`; `ownerRights`: what they may do, `issue`, `rotate`, `revoke`, `edit`, `secrets`, default none; with `API_SERVICE_ACCOUNT_OWNERS_ENABLE=false` ignored; `max`: how many of its tokens may be active, that is neither revoked nor expired, at the same time, checked when one is issued, `0` no limit, `null` the server default `API_TOKEN_MAX_PER_USER`, which the list returns as `maxPerUser`; `enabled: false` revokes its tokens, they do not come back when it is enabled again) |
 | `POST /admin/service-accounts/{name}`, `POST /admin/service-accounts/{name}/delete` | change (also `enabled: false`: revokes its tokens), delete |
 | `GET/POST /admin/service-accounts/{name}/tokens` | its tokens; issue `{name, scopes, expires, ips}` (scopes `create`, `read`, `status`, `burn`, `admin`, `services`) |
 | `POST /admin/service-accounts/{name}/tokens/{id}/rotate` | new token with the same settings; `graceSeconds` (0 to 604800) keeps the old one that long |

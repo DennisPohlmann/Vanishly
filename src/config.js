@@ -215,7 +215,7 @@ export function parseScopes(v) {
   return SCOPES.filter((s) => list.includes(s));
 }
 
-/** What the owners of a technical user may do (API_SERVICE_ACCOUNT_OWNER_RIGHTS). */
+/** What the owners of a service account may do (API_SERVICE_ACCOUNT_OWNER_RIGHTS). */
 export const OWNER_RIGHTS = ['issue', 'rotate', 'revoke', 'edit', 'secrets'];
 
 /** "issue,revoke" (or none) to a checked list in OWNER_RIGHTS order. @param {unknown} v */
@@ -821,7 +821,7 @@ function authConfig(env, baseUrl) {
     if (env.API_TOKEN_ADMIN_POLICY_ENABLE) throw new Error('API_TOKEN_ADMIN_POLICY_ENABLE needs ADMIN_USERS or ADMIN_GROUPS (who sets the policies) and ADMIN_ENABLE=true');
     tokens.adminPolicy = false;
   }
-  // Technical users are managed by admins on /admin: without them, none.
+  // Service accounts are managed by admins on /admin: without them, none.
   if (tokens && (!anyAdmin || !admin.ui)) tokens.services = false;
   if (tokens?.owners.enabled && !tokens.services) {
     if (env.API_SERVICE_ACCOUNT_OWNERS_ENABLE) throw new Error('API_SERVICE_ACCOUNT_OWNERS_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true, ADMIN_USERS or ADMIN_GROUPS and ADMIN_ENABLE=true');
@@ -1003,10 +1003,10 @@ function tokenScopes(env, h) {
     defaultScopes,
     scopesByGroup,
     adminPolicy: h.sw('API_TOKEN_ADMIN_POLICY_ENABLE', true),
-    // API_SERVICE_ACCOUNT_ENABLE: technical users (API only, no sign-in), made by admins.
+    // API_SERVICE_ACCOUNT_ENABLE: service accounts (API only, no sign-in), made by admins.
     services: h.sw('API_SERVICE_ACCOUNT_ENABLE', true),
-    // API_SERVICE_ACCOUNT_OWNERS_ENABLE: people named by an admin manage a technical user
-    // ("My technical users"), with at most API_SERVICE_ACCOUNT_OWNER_RIGHTS.
+    // API_SERVICE_ACCOUNT_OWNERS_ENABLE: people named by an admin manage a service account
+    // ("My service accounts"), with at most API_SERVICE_ACCOUNT_OWNER_RIGHTS.
     owners: {
       enabled: h.sw('API_SERVICE_ACCOUNT_OWNERS_ENABLE', true),
       rights: named('API_SERVICE_ACCOUNT_OWNER_RIGHTS', () => parseOwnerRights(env.API_SERVICE_ACCOUNT_OWNER_RIGHTS || OWNER_RIGHTS.join(','))),
@@ -1020,7 +1020,7 @@ function tokenScopes(env, h) {
       usersFilter: regexSetting(env, 'API_SERVICE_ACCOUNT_OWNER_USERS_FILTER'),
       groupsFilter: regexSetting(env, 'API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER'),
     },
-    // API_ADMIN_TOKEN_ENABLE: the "admin" scope for technical users' tokens (the admin API).
+    // API_ADMIN_TOKEN_ENABLE: the "admin" scope for service accounts' tokens (the admin API).
     adminTokens: {
       enabled: h.sw('API_ADMIN_TOKEN_ENABLE', true),
       requireIp: h.sw('API_ADMIN_TOKEN_REQUIRE_IP', true),

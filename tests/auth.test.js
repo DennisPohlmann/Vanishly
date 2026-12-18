@@ -432,7 +432,7 @@ test('ENTRA_CLIENT_CERTIFICATE_FILE: sign-in and Graph with a client assertion i
   }
 });
 
-test('people search for the owners of a technical user: only API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', opts, async () => {
+test('people search for the owners of a service account: only API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', opts, async () => {
   const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '^bob@' });
   mock.members[IT] = [
     { displayName: 'Bob Example', mail: 'bob.example@example.com', userPrincipalName: 'bob@example.com' },

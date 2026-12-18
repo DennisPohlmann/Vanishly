@@ -27,7 +27,7 @@ import { Users } from './users.js';
  * email: Entra: the mail address when it differs from user (for the audit log);
  * ids: the recipient hashes this user matches (addresses and groups);
  * token: set when the request came with an API token (src/tokens.js); service: the
- * technical user it belongs to (then user is "svc:<name>"); admin: a local account
+ * service account it belongs to (then user is "svc:<name>"); admin: a local account
  * with the role admin; sv: the session version of a local account (src/users.js)
  */
 
@@ -337,7 +337,7 @@ export class Auth {
   /**
    * Groups whose name starts with q, at most 10: the directory with
    * RECIPIENTS_GROUPS=* (only names matching RECIPIENTS_GROUPS_FILTER, for the
-   * responsible field or the owners of a technical user their filter when set),
+   * responsible field or the owners of a service account their filter when set),
    * otherwise the listed groups (name or value contains q).
    * @param {string} q
    * @param {RegExp | null} [filter] the filter of the field that searches (RESPONSIBLE_GROUPS_FILTER, API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER)

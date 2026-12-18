@@ -75,7 +75,7 @@ below `/api`.
 | `groups(q)`, `people(q)` | search for recipients |
 | `tokens()`, `createToken(body)`, `revokeToken(id)` | `/v1/tokens` (`name`, `expires`, `ips`, `scopes`) |
 
-For admins (or technical users' tokens with the scope `admin`):
+For admins (or service accounts' tokens with the scope `admin`):
 
 | Method | Endpoint |
 |---|---|
@@ -85,7 +85,7 @@ For admins (or technical users' tokens with the scope `admin`):
 | `auditVerify()` | `GET /v1/admin/audit/verify` |
 | `tokenPolicies()`, `setTokenPolicy(body)` | `/v1/admin/token-policies` |
 | `adminSecrets(filters)`, `adminSecret(ref)`, `adminBurn(ref)` | `/v1/admin/secrets` |
-| `serviceAccounts()`, `createServiceAccount(body)`, `changeServiceAccount(name, body)`, `deleteServiceAccount(name)` | technical users |
+| `serviceAccounts()`, `createServiceAccount(body)`, `changeServiceAccount(name, body)`, `deleteServiceAccount(name)` | service accounts |
 | `serviceAccountTokens(name)`, `issueServiceAccountToken(name, body)`, `rotateServiceAccountToken(name, id, body)` | their tokens |
 | `users()`, `createUser(body)`, `changeUser(user, body)`, `resetUserPassword(user, body)`, `deleteUser(user)` | local users |
 

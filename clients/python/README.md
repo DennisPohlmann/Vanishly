@@ -86,7 +86,7 @@ All return the decoded JSON answer (a `dict`); paths are below `/api`.
 | `create_token(**body)` | `POST /v1/tokens` (`name`, `expires`, `ips`, `scopes`) |
 | `revoke_token(id)` | `POST /v1/tokens/{id}/revoke` |
 
-For admins (or technical users' tokens with the scope `admin`):
+For admins (or service accounts' tokens with the scope `admin`):
 
 | Method | Endpoint |
 |---|---|
@@ -98,7 +98,7 @@ For admins (or technical users' tokens with the scope `admin`):
 | `admin_secrets(**filters)` | `GET /v1/admin/secrets` (`creator`, `recipient`, `status`, `from`, `to`, `limit`) |
 | `admin_secret(ref)`, `admin_burn(ref)` | `GET /v1/admin/secrets/{ref}`, `POST .../burn` |
 | `service_accounts()` | `GET /v1/admin/service-accounts` |
-| `create_service_account(**body)`, `change_service_account(name, **body)`, `delete_service_account(name)` | technical users (`name`, `description`, `owners`, `ownerGroups`, `ownerRights`, `ips`, `enabled`, `max`) |
+| `create_service_account(**body)`, `change_service_account(name, **body)`, `delete_service_account(name)` | service accounts (`name`, `description`, `owners`, `ownerGroups`, `ownerRights`, `ips`, `enabled`, `max`) |
 | `service_account_tokens(name)`, `issue_service_account_token(name, **body)`, `rotate_service_account_token(name, id, **body)` | their tokens (`name`, `scopes`, `expires`, `ips`; rotate: `graceSeconds`, `expires`) |
 | `users()`, `create_user(**body)`, `change_user(user, **body)`, `reset_user_password(user, **body)`, `delete_user(user)` | local users (`user`, `password`, `name`, `role`, `groups`, `disabled`, `comment`) |
 

@@ -94,7 +94,7 @@ are `url.Values`. Paths are below `/api`.
 | `Groups(ctx, q)`, `People(ctx, q)` | search for recipients |
 | `Tokens(ctx)`, `CreateToken(ctx, body)`, `RevokeToken(ctx, id)` | `/v1/tokens` (`name`, `expires`, `ips`, `scopes`) |
 
-For admins (or technical users' tokens with the scope `admin`):
+For admins (or service accounts' tokens with the scope `admin`):
 
 | Method | Endpoint |
 |---|---|
@@ -104,7 +104,7 @@ For admins (or technical users' tokens with the scope `admin`):
 | `AuditVerify(ctx)` | `GET /v1/admin/audit/verify` |
 | `TokenPolicies(ctx)`, `SetTokenPolicy(ctx, body)` | `/v1/admin/token-policies` |
 | `AdminSecrets(ctx, q)`, `AdminSecret(ctx, ref)`, `AdminBurn(ctx, ref)` | `/v1/admin/secrets` |
-| `ServiceAccounts`, `CreateServiceAccount`, `ChangeServiceAccount`, `DeleteServiceAccount` | technical users |
+| `ServiceAccounts`, `CreateServiceAccount`, `ChangeServiceAccount`, `DeleteServiceAccount` | service accounts |
 | `ServiceAccountTokens`, `IssueServiceAccountToken`, `RotateServiceAccountToken` | their tokens |
 | `Users`, `CreateUser`, `ChangeUser`, `ResetUserPassword`, `DeleteUser` | local users |
 

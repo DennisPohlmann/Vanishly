@@ -1645,7 +1645,7 @@ function initSecrets(url) {
 }
 
 /**
- * Admins: technical users (API only) and their tokens. owner: "My technical
+ * Admins: service accounts (API only) and their tokens. owner: "My technical
  * users", the ones this person owns (no create, delete, enable, owners, limit).
  */
 function initServices(owner = false) {
@@ -1715,11 +1715,11 @@ function initServices(owner = false) {
     const { status, data } = await api(`${base}/${encodeURIComponent(name)}/tokens`);
     if (status !== 200) return showError(err, errorText(status));
     const svc = list.find((/** @type {any} */ x) => x.name === name);
-    // Owners: only what they may do with this technical user.
+    // Owners: only what they may do with this service account.
     const may = (/** @type {string} */ right) => !owner || Boolean(svc?.rights.includes(right));
     showRows($('svc-token-rows'), [
       ...data.tokens.map((/** @type {any} */ tok) => {
-        // A technical user's token: revoked through the admin API (the personal one finds only your own).
+        // A service account's token: revoked through the admin API (the personal one finds only your own).
         const revokeUrl = owner ? `${base}/${encodeURIComponent(name)}/tokens/${tok.id}/revoke` : `/api/v1/admin/tokens/${tok.id}/revoke`;
         const tr = tokenRow(tok, false, () => detail(name), may('revoke') ? revokeUrl : '');
         if (tok.state === 'active' && may('rotate')) {

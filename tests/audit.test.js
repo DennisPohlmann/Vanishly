@@ -803,7 +803,7 @@ test('secrets overview: concurrent and repeated calls share one read of the stre
   await a.close();
 });
 
-/** An app with the admin interface, technical users and admin tokens. @param {Record<string, string>} [env] */
+/** An app with the admin interface, service accounts and admin tokens. @param {Record<string, string>} [env] */
 const adminApp = (env = {}) => startApp({ API_TOKEN_ADMIN_POLICY_ENABLE: 'true', API_ADMIN_TOKEN_ENABLE: 'true', TRUST_PROXY: 'loopback', ...env });
 
 test('admin interface: tabs, Redis warnings, secrets overview from the audit stream (metadata only)', opts, async () => {
@@ -989,7 +989,7 @@ test('MY_SECRETS_DETAILS_ENABLE: admins open the status page of any secret from 
   assert.equal((await fetch(`${off.base}/admin/secrets/0123456789abcdefghijkl`, { headers: { Cookie: c2 } })).status, 404);
 });
 
-test('technical users: create, tokens act as the technical user, disable/delete revoke, rotate with grace', opts, async () => {
+test('service accounts: create, tokens act as the service account, disable/delete revoke, rotate with grace', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
   /** @param {string} path @param {any} body */
@@ -1013,7 +1013,7 @@ test('technical users: create, tokens act as the technical user, disable/delete 
   assert.equal((await a.call(`/api/v1/receipts/${own.data.receiptId}`, { bearer: st })).status, 200);
   assert.equal((await a.call(`/api/v1/receipts/${own.data.receiptId}/burn`, { bearer: st, body: {} })).status, 200);
   assert.equal((await a.call(`/api/v1/receipts/${shared.data.receiptId}`, { bearer: (await a.call('/api/v1/tokens', { cookie: alice, body: { name: 'other', scopes: ['status'] } })).data.token })).status, 403, 'not for others');
-  // A technical user cannot sign in, has no session and cannot manage tokens.
+  // A service account cannot sign in, has no session and cannot manage tokens.
   assert.equal((await a.call('/api/v1/tokens', { bearer: tok })).status, 403);
   // Rotate with grace: both work for now; the old one expires later.
   const rot = await admin(`/api_aap/tokens/${issued.data.id}/rotate`, { graceSeconds: 3600 });
@@ -1038,7 +1038,7 @@ test('technical users: create, tokens act as the technical user, disable/delete 
   for (const t of ['admin.service_created', 'admin.service_token_issued', 'admin.service_token_rotated', 'admin.service_changed', 'admin.service_deleted']) assert.ok(types.includes(t), t);
 });
 
-test('owners of technical users: own menu, manage only their own, no admin scope, others get 403', opts, async () => {
+test('owners of service accounts: own menu, manage only their own, no admin scope, others get 403', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
@@ -1078,7 +1078,7 @@ test('owners of technical users: own menu, manage only their own, no admin scope
     assert.deepEqual([r.status, r.data.error], [403, 'not_owner'], `${method} ${path}`);
   }
   assert.equal((await a.call('/api/v1/service-accounts', { bearer: tok.token })).status, 403, 'a token cannot manage tokens');
-  // An admin may use it for any technical user.
+  // An admin may use it for any service account.
   assert.equal((await own(alice, '/other/tokens')).status, 200);
   // No longer an owner: the menu entry and the access go.
   await admin('/api_aap', { owners: ['carol@example.com'] });
@@ -1091,7 +1091,7 @@ test('owners of technical users: own menu, manage only their own, no admin scope
   assert.equal(ev?.actor.user, 'bob@example.com');
 });
 
-test('owners of technical users: switched off, and only the rights of API_SERVICE_ACCOUNT_OWNER_RIGHTS', opts, async () => {
+test('owners of service accounts: switched off, and only the rights of API_SERVICE_ACCOUNT_OWNER_RIGHTS', opts, async () => {
   const off = await adminApp({ API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false' });
   const alice = await off.login(ALICE);
   const bob = await off.login(BOB);
@@ -1116,7 +1116,7 @@ test('owners of technical users: switched off, and only the rights of API_SERVIC
   }
   assert.ok((await a.events()).some((e) => e.type === 'owner.denied' && e.reason === 'right_not_granted'));
 
-  // Per technical user: its rights within the ceiling (here all), stored and changed by an admin.
+  // Per service account: its rights within the ceiling (here all), stored and changed by an admin.
   const b = await adminApp();
   const al2 = await b.login(ALICE);
   const bo2 = await b.login(BOB);
@@ -1135,7 +1135,7 @@ test('owners of technical users: switched off, and only the rights of API_SERVIC
   assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2 })).status, 200, 'still sees its tokens');
 });
 
-test('owners of technical users: right "secrets" shows the status of the secrets it created under "My secrets" and lets them burn them', opts, async () => {
+test('owners of service accounts: right "secrets" shows the status of the secrets it created under "My secrets" and lets them burn them', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
@@ -1153,7 +1153,7 @@ test('owners of technical users: right "secrets" shows the status of the secrets
   await a.call('/api/v1/share', { cookie: alice, body: { secret: PLAIN, ttl: 600, comment: 'by alice' } });
   /** @param {string} c */
   const mine = async (c) => (await a.call('/api/v1/me/secrets', { cookie: c })).data.secrets;
-  // Only the secrets of their own technical user, with status.
+  // Only the secrets of their own service account, with status.
   const list = await mine(bob);
   assert.deepEqual(list.map((/** @type {any} */ x) => [x.comment, x.status]), [['by aap', 'open']]);
   assert.deepEqual((await mine(dave)).map((/** @type {any} */ x) => x.comment), ['by other']);
@@ -1166,7 +1166,7 @@ test('owners of technical users: right "secrets" shows the status of the secrets
   const own = (await a.call('/api/v1/tokens', { cookie: bob, body: { name: 's', ips: ['127.0.0.1/32', '::1/128'], scopes: ['status', 'burn'] } })).data.token;
   assert.equal((await a.call('/api/v1/me/secrets', { bearer: own })).data.count, 0);
   assert.equal((await a.call(`/api/v1/me/secrets/${ref}/burn`, { bearer: own, body: {} })).status, 404);
-  // Burn: the audit log names the technical user.
+  // Burn: the audit log names the service account.
   assert.equal((await a.call(`/api/v1/me/secrets/${ref}/burn`, { cookie: bob, body: {} })).data.state, 'burned');
   assert.equal((await mine(bob))[0].status, 'burned');
   const ev = (await a.events()).find((e) => e.type === 'secret.burned');
@@ -1184,7 +1184,7 @@ test('owners of technical users: right "secrets" shows the status of the secrets
   assert.equal((await b.call('/api/v1/me/secrets', { cookie: bo })).data.count, 0);
 });
 
-test('owners of technical users: only addresses API_SERVICE_ACCOUNT_OWNER_USERS_FILTER matches', opts, async () => {
+test('owners of service accounts: only addresses API_SERVICE_ACCOUNT_OWNER_USERS_FILTER matches', opts, async () => {
   const a = await adminApp({ API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '^bob@' });
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
@@ -1198,7 +1198,7 @@ test('owners of technical users: only addresses API_SERVICE_ACCOUNT_OWNER_USERS_
   assert.equal((await a.call('/api/v1/service-accounts/old2/tokens', { cookie: carol })).data.error, 'not_owner');
 });
 
-test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER_TYPES', opts, async () => {
+test('owners of service accounts: groups as owners, and API_SERVICE_ACCOUNT_OWNER_TYPES', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
   const dave = await a.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com', groups: [IT] });
@@ -1273,13 +1273,13 @@ test('admin API with an admin token: IP binding, comment, max expiry, no admin f
   const h = { ...from, 'X-Audit-Comment': 'issue' };
   const deny = await a.call('/api/v1/admin/service-accounts/pusher/tokens', { bearer: adm, headers: h, body: { name: 'x', scopes: ['admin'], ips: ['203.0.113.0/24'] } });
   assert.equal(deny.data.error, 'admin_scope_not_allowed');
-  // ... but other tokens, and every admin function: technical users, policies, tokens.
+  // ... but other tokens, and every admin function: service accounts, policies, tokens.
   assert.equal((await a.call('/api/v1/admin/service-accounts/pusher/tokens', { bearer: adm, headers: h, body: { name: 'x', scopes: ['read'] } })).status, 201);
   assert.equal((await a.call('/api/v1/admin/token-policies', { bearer: adm, headers: h, body: { type: 'user', subject: 'bob@example.com', scopes: ['read'] } })).status, 200);
   assert.equal((await a.call('/api/v1/admin/tokens', { bearer: adm, headers: h })).status, 200);
   const logged = (await a.events()).find((e) => e.type === 'admin.token_policy_changed');
   assert.deepEqual([logged?.actor.type, logged?.actor.user, logged?.actor.token, logged?.comment], ['service_account', 'svc:ops', 'adm', 'issue']);
-  // Every admin route refuses personal tokens, technical users without "admin" and non-admin sessions.
+  // Every admin route refuses personal tokens, service accounts without "admin" and non-admin sessions.
   const routes = [
     ['GET', '/api/v1/admin/status'], ['GET', '/api/v1/admin/audit'], ['GET', '/api/v1/admin/audit/verify'], ['GET', '/api/v1/admin/secrets'],
     ['GET', '/api/v1/admin/tokens'], ['POST', '/api/v1/admin/tokens/0123456789abcdef/revoke'], ['GET', '/api/v1/admin/token-policies'], ['POST', '/api/v1/admin/token-policies'],
@@ -1288,7 +1288,7 @@ test('admin API with an admin token: IP binding, comment, max expiry, no admin f
     ['POST', '/api/v1/admin/secrets/0123456789abcdefghijkl/burn'], ['GET', '/api/v1/admin/secrets/0123456789abcdefghijkl'],
   ];
   for (const [method, path] of routes) {
-    for (const [who, auth] of /** @type {const} */ ([['personal token', { bearer: personal }], ['technical user without admin', { bearer: svcPlain }], ['non-admin session', { cookie: bob }]])) {
+    for (const [who, auth] of /** @type {const} */ ([['personal token', { bearer: personal }], ['service account without admin', { bearer: svcPlain }], ['non-admin session', { cookie: bob }]])) {
       const r = await a.call(path, { ...auth, method, headers: { 'X-Audit-Comment': 'probe' }, ...(method === 'POST' ? { body: { type: 'user', subject: 'x@example.com', name: 'zz' } } : {}) });
       assert.equal(r.status, 403, `${who}: ${method} ${path} -> ${r.status} ${r.text.slice(0, 80)}`);
     }
@@ -1301,7 +1301,7 @@ test('admin API with an admin token: IP binding, comment, max expiry, no admin f
   assert.equal((await noAdm.call('/api/v1/admin/status', { bearer: adm, headers: { ...from, 'X-Audit-Comment': 'x' } })).status, 403);
 });
 
-test('the scope "services": only technical users, never admin or services, never a technical user that holds them', opts, async () => {
+test('the scope "services": only service accounts, never admin or services, never a service account that holds them', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);
   /** @param {string} path @param {any} body */
@@ -1317,7 +1317,7 @@ test('the scope "services": only technical users, never admin or services, never
   const h = { 'X-Forwarded-For': '203.0.113.7', 'X-Audit-Comment': 'CHG-1 pipeline' };
   /** @param {string} path @param {any} [body] @param {string} [method] */
   const pipe = (path, body, method) => a.call(`/api/v1/admin${path}`, { bearer: svcTok, headers: h, body, method });
-  // Create and change technical users with owners; issue, rotate and revoke their tokens.
+  // Create and change service accounts with owners; issue, rotate and revoke their tokens.
   const made = await pipe('/service-accounts', { name: 'api_aap', owners: ['bob@example.com'], ownerRights: ['issue', 'revoke'] });
   assert.equal(made.status, 201, made.text);
   assert.equal((await pipe('/service-accounts/api_aap', { owners: ['bob@example.com', 'carol@example.com'] })).status, 200);
@@ -1336,7 +1336,7 @@ test('the scope "services": only technical users, never admin or services, never
   // An admin token may not give "services" either.
   const byAdm = await a.call('/api/v1/admin/service-accounts/api_aap/tokens', { bearer: adm, headers: h, body: { name: 'x', scopes: ['services'], ips: ['203.0.113.0/24'] } });
   assert.deepEqual([byAdm.status, byAdm.data.error], [403, 'admin_scope_not_allowed']);
-  // Not a technical user that holds "admin" or "services" (itself included): change, tokens, rotate, revoke.
+  // Not a service account that holds "admin" or "services" (itself included): change, tokens, rotate, revoke.
   const [own] = (await a.app.locals.tokens.serviceTokens('pipeline'));
   for (const [path, body] of /** @type {const} */ ([
     ['/service-accounts/ops', { enabled: false }],
@@ -1406,7 +1406,7 @@ test('ADMIN_BURN_ENABLE: an admin burns any secret by its ref; others may not; o
   }
 });
 
-test('admin and technical user settings are checked at start', () => {
+test('admin and service account settings are checked at start', () => {
   const base = { BASE_URL: 'https://ots.example.com', AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40) };
   assert.throws(() => loadConfig({ ...base, API_ADMIN_TOKEN_ENABLE: 'true' }), /needs API_TOKEN_ENABLE=true/);
   assert.throws(() => loadConfig({ ...base, API_TOKEN_ENABLE: 'true', API_ADMIN_TOKEN_ENABLE: 'true' }), /API_ADMIN_TOKEN_ENABLE needs/);

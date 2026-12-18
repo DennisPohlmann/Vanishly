@@ -435,11 +435,11 @@ config:
   MY_SECRETS_ENABLE: ""
   # The refs on "My secrets" (own secrets) and in the admins' Secrets tab (all) open the status page, with burn, without the link (needs receipts) (true).
   MY_SECRETS_DETAILS_ENABLE: ""
-  # Technical users (API only, made by admins) (true).
+  # Service accounts (API only, made by admins) (true).
   API_SERVICE_ACCOUNT_ENABLE: ""
-  # Owners of technical users manage them under "My technical users" (true).
+  # Owners of service accounts manage them under "My service accounts" (true).
   API_SERVICE_ACCOUNT_OWNERS_ENABLE: ""
-  # What owners may do at most: issue, rotate, revoke, edit, secrets, or none (issue,rotate,revoke,edit,secrets); per technical user the admin ticks within it, a new one starts with nothing.
+  # What owners may do at most: issue, rotate, revoke, edit, secrets, or none (issue,rotate,revoke,edit,secrets); per service account the admin ticks within it, a new one starts with nothing.
   API_SERVICE_ACCOUNT_OWNER_RIGHTS: ""
   # Who can be an owner: users, groups or users,groups (users,groups).
   API_SERVICE_ACCOUNT_OWNER_TYPES: ""
@@ -447,7 +447,7 @@ config:
   API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: ""
   # Only owner groups (name or path; not Entra ID) matching this regular expression (any).
   API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: ""
-  # The "admin" scope for technical users' tokens: the admin API by token; and "services": only technical users, for pipelines (true, with admins).
+  # The "admin" scope for service accounts' tokens: the admin API by token; and "services": only service accounts, for pipelines (true, with admins).
   API_ADMIN_TOKEN_ENABLE: ""
   # Admin tokens must be bound to IP networks (true).
   API_ADMIN_TOKEN_REQUIRE_IP: ""
@@ -832,7 +832,7 @@ redis:
   dataSizeLimit: 64Mi
   persistence:
     # -- Keep the data over restarts: append-only file on a PersistentVolumeClaim. Off: memory only.
-    # Needed for the admin interface (audit log in Redis, API tokens, technical users, token permissions)
+    # Needed for the admin interface (audit log in Redis, API tokens, service accounts, token permissions)
     # and required with config.AUTH_PROVIDER=local (the user accounts; the chart refuses it off).
     # Note: the (encrypted) secrets are then written to disk too.
     enabled: false

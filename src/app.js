@@ -347,7 +347,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const adminDetailsOn = Boolean(auth?.c.admin.ui && auth.c.secretDetails && audit?.c.redis && config.features.receipts);
   // AUTH_PROVIDER=local: the "Users" tab and its admin API.
   const usersOn = Boolean(users && auth?.c.admin.ui);
-  // API_SERVICE_ACCOUNT_OWNERS_ENABLE: "My technical users" (page, menu entry, API).
+  // API_SERVICE_ACCOUNT_OWNERS_ENABLE: "My service accounts" (page, menu entry, API).
   const ownersOn = Boolean(tokens?.c.services && tokens.c.owners.enabled);
   /**
    * Is this person an owner: by address or (API_SERVICE_ACCOUNT_OWNER_TYPES)
@@ -816,7 +816,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (config.statusAccess !== 'signed-in' || (!r.creator && !r.responsible.length)) return { view: true, burn: true };
     const user = userOf(res);
     if (!user) throw new ApiError(401, 'login_required', 'Sign in to see the status of this secret');
-    // The creator: by the hashes of the user, or (technical users have none) by their name.
+    // The creator: by the hashes of the user, or (service accounts have none) by their name.
     const self = user.user && !user.app ? auth?.hash('u', user.user) : '';
     const burn = user.ids.includes(r.creator) || Boolean(self && self === r.creator) || Auth.allowed(user, r.responsible);
     const view = burn || (Boolean(user.user) && r.openers.includes(auth?.hash('u', user.user)));
@@ -1252,10 +1252,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
   /**
    * Who may use the admin API: a signed-in admin (ADMIN_USERS, ADMIN_GROUPS),
-   * or a technical user's token with the scope "admin" (API_ADMIN_TOKEN_ENABLE),
+   * or a service account's token with the scope "admin" (API_ADMIN_TOKEN_ENABLE),
    * which must carry a comment (API_ADMIN_COMMENT=required). With
    * servicesOk, a token with the scope "services" is enough too (services:
-   * true: the technical users part only). Refusals of tokens are logged as
+   * true: the service accounts part only). Refusals of tokens are logged as
    * "api.scope_denied".
    * @param {import('express').Request} req @param {import('express').Response} res @param {boolean} [servicesOk]
    * @returns {Promise<{ user: string, name: string, token: boolean, services: boolean }>}
@@ -1269,7 +1269,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       if (!full && !services) {
         const scope = servicesOk ? `${ADMIN_SCOPE} ${SERVICES_SCOPE}` : ADMIN_SCOPE;
         await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: u.service ? 'not_granted' : 'personal_token', details: { scope } });
-        throw new ApiError(403, 'insufficient_scope', `The admin API takes only tokens of technical users with the scope "${servicesOk ? `${ADMIN_SCOPE}" or "${SERVICES_SCOPE}` : ADMIN_SCOPE}"`, { scope });
+        throw new ApiError(403, 'insufficient_scope', `The admin API takes only tokens of service accounts with the scope "${servicesOk ? `${ADMIN_SCOPE}" or "${SERVICES_SCOPE}` : ADMIN_SCOPE}"`, { scope });
       }
       if (tokens?.c.adminTokens.comment === 'required' && !commentOf(req, req.body)) {
         throw new ApiError(400, 'comment_required', 'Admin API calls need a comment (X-Audit-Comment)');
@@ -1281,7 +1281,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return { user: s.user, name: s.name, token: false, services: false };
   };
   /**
-   * A "services" token may not touch a technical user that holds an active
+   * A "services" token may not touch a service account that holds an active
    * "admin" or "services" token (no taking over or disabling another pipeline).
    * @param {import('express').Request} req @param {import('express').Response} res @param {{ services: boolean }} admin @param {string} name
    */
@@ -1290,7 +1290,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const held = (await /** @type {Tokens} */ (tokens).serviceTokens(name)).some((t) => Tokens.active(t) && t.scopes.some((s) => PRIVILEGED.includes(s)));
     if (!held) return;
     await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: 'privileged_service', details: { scope: SERVICES_SCOPE, service: name } });
-    throw new ApiError(403, 'privileged_service', `A "${SERVICES_SCOPE}" token may not manage a technical user that holds an "${ADMIN_SCOPE}" or "${SERVICES_SCOPE}" token`);
+    throw new ApiError(403, 'privileged_service', `A "${SERVICES_SCOPE}" token may not manage a service account that holds an "${ADMIN_SCOPE}" or "${SERVICES_SCOPE}" token`);
   };
   /** @param {import('express').Request} req */
   /** @param {import('express').Request} req @param {import('./tokens.js').Policy} policy */
@@ -1463,7 +1463,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return u;
   };
   /**
-   * Owner right "secrets": the creators ("svc:<name>") of the technical users
+   * Owner right "secrets": the creators ("svc:<name>") of the service accounts
    * this person owns with that right. Only with a session, like the owner API.
    * @param {import('./auth.js').User} u @returns {Promise<Set<string>>}
    */
@@ -1472,7 +1472,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const list = await tokens.ownedServices(u.ids, (s) => isOwnerOf(s, u) && ownerRights(s).includes('secrets'));
     return new Set(list.map((s) => `svc:${s.name}`.toLowerCase()));
   };
-  /** Made by this user or by one of these technical users. @param {any} s @param {string} me @param {Set<string>} svcs */
+  /** Made by this user or by one of these service accounts. @param {any} s @param {string} me @param {Set<string>} svcs */
   const madeBy = (s, me, svcs) => {
     const c = String(s.creator.user || '').toLowerCase();
     return c === me || svcs.has(c);
@@ -1507,7 +1507,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const me = u.user.toLowerCase();
     const svcs = await ownedCreators(u);
     const r = await receiptByRef(String(req.params.ref), (x) => madeBy(x, me, svcs));
-    // An owner, not the creator: the audit log says for which technical user.
+    // An owner, not the creator: the audit log says for which service account.
     const svc = r.creator.toLowerCase() === me ? undefined : r.creator.slice(4);
     return { ...r, details: { via: 'my_secrets', ...(svc ? { service: svc } : {}) } };
   };
@@ -1689,11 +1689,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.json({ deleted: target.user, revoked: revoked.map(tokenRef) });
   });
 
-  // ------------------------------------------------------------ technical users
+  // ------------------------------------------------------------ service accounts
   /** @param {import('express').Request} req */
   const svcOf = async (req) => {
     const svc = tokens ? await tokens.service(String(req.params.name)) : null;
-    if (!svc) throw new ApiError(404, 'not_found', 'No such technical user');
+    if (!svc) throw new ApiError(404, 'not_found', 'No such service account');
     return svc;
   };
   /** @param {import('./tokens.js').Service} s */
@@ -1776,14 +1776,14 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   });
 
   /**
-   * Issues a token for a technical user ("admin" only from a person, or with
+   * Issues a token for a service account ("admin" only from a person, or with
    * API_ADMIN_TOKEN_CAN_ISSUE_ADMIN from an admin token; "services" only from
    * a person; a "services" token gives neither).
    * @param {import('express').Request} req @param {import('express').Response} res @param {import('./tokens.js').Service} svc
    * @param {any} b @param {{ user: string, token: boolean, services: boolean }} admin
    */
   const issueSvc = async (req, res, svc, b, admin) => {
-    if (!svc.enabled) throw new ApiError(409, 'disabled', 'The technical user is disabled');
+    if (!svc.enabled) throw new ApiError(409, 'disabled', 'The service account is disabled');
     await notPrivileged(req, res, admin, svc.name);
     const wanted = Array.isArray(b.scopes) ? PRIVILEGED.filter((s) => b.scopes.includes(s)) : [];
     const privileged = !admin.token ? PRIVILEGED : admin.services ? [] : tokens?.c.adminTokens.canIssueAdmin ? [ADMIN_SCOPE] : [];
@@ -1821,7 +1821,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     auditReady();
     const svc = await svcOf(req);
     const old = await tokens.get(String(req.params.id));
-    if (!old || old.svc !== svc.name || !Tokens.active(old)) throw new ApiError(404, 'not_found', 'No such active token of this technical user');
+    if (!old || old.svc !== svc.name || !Tokens.active(old)) throw new ApiError(404, 'not_found', 'No such active token of this service account');
     const grace = req.body?.graceSeconds ?? 0;
     if (!Number.isInteger(grace) || grace < 0 || grace > 7 * 86400) throw new ApiError(400, 'invalid_grace', 'graceSeconds: 0 to 604800');
     const r = await issueSvc(req, res, svc, { name: old.name, scopes: old.scopes, ips: old.ips, expires: req.body?.expires }, admin);
@@ -1831,15 +1831,15 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.status(201).json({ token: r.token, ...Tokens.view(r.record), replaced: { id: old.id, until: grace ? new Date(Date.now() + grace * 1000).toISOString() : 'now' } });
   });
 
-  // ------------------------------------------------------------ owners of technical users
-  // The people an admin named as owners manage their technical users here
-  // ("My technical users" in the user menu): only with a session, never with
+  // ------------------------------------------------------------ owners of service accounts
+  // The people an admin named as owners manage their service accounts here
+  // ("My service accounts" in the user menu): only with a session, never with
   // a token. Not the owners, the name or the token limit, no enable or delete,
   // no "admin" scope. Others get the same 403 whether the name exists or not.
-  /** What owners may do with this technical user: its rights within API_SERVICE_ACCOUNT_OWNER_RIGHTS. @param {import('./tokens.js').Service} svc */
+  /** What owners may do with this service account: its rights within API_SERVICE_ACCOUNT_OWNER_RIGHTS. @param {import('./tokens.js').Service} svc */
   const ownerRights = (svc) => svc.ownerRights.filter((x) => /** @type {Tokens} */ (tokens).c.owners.rights.includes(x));
   /**
-   * The technical user of the path, when the caller owns it (or is an admin)
+   * The service account of the path, when the caller owns it (or is an admin)
    * and, with right, owners may do that.
    * @param {import('express').Request} req @param {import('express').Response} res @param {string} [right]
    * @returns {Promise<{ u: import('./auth.js').User, svc: import('./tokens.js').Service }>}
@@ -1851,7 +1851,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const admin = Boolean(auth?.isAdmin(u));
     if (!svc || (!admin && !isOwnerOf(svc, u))) {
       await ev(req, res, 'owner.denied', { outcome: 'denied', reason: 'not_owner' });
-      throw new ApiError(403, 'not_owner', 'Only the owners of this technical user');
+      throw new ApiError(403, 'not_owner', 'Only the owners of this service account');
     }
     if (right && !admin && !ownerRights(svc).includes(right)) {
       await ev(req, res, 'owner.denied', { outcome: 'denied', reason: 'right_not_granted', details: { service: svc.name, right } });
@@ -1861,7 +1861,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
   /** @param {import('express').Request} req @param {import('express').Response} res @param {import('./tokens.js').Service} svc @param {any} b */
   const issueOwned = async (req, res, svc, b) => {
-    if (!svc.enabled) throw new ApiError(409, 'disabled', 'The technical user is disabled');
+    if (!svc.enabled) throw new ApiError(409, 'disabled', 'The service account is disabled');
     const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, []);
     if ('error' in r) throw new ApiError(400, r.error, r.message, r.allowed ? { allowed: r.allowed } : {});
     return r;
@@ -1908,7 +1908,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const { u, svc } = await ownedSvc(req, res, 'rotate');
     auditReady();
     const old = await tokens.get(String(req.params.id));
-    if (!old || old.svc !== svc.name || !Tokens.active(old)) throw new ApiError(404, 'not_found', 'No such active token of this technical user');
+    if (!old || old.svc !== svc.name || !Tokens.active(old)) throw new ApiError(404, 'not_found', 'No such active token of this service account');
     const grace = req.body?.graceSeconds ?? 0;
     if (!Number.isInteger(grace) || grace < 0 || grace > 7 * 86400) throw new ApiError(400, 'invalid_grace', 'graceSeconds: 0 to 604800');
     // A token with the "admin" scope is refused here (issueService without admin).
@@ -1922,7 +1922,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   api.post('/v1/service-accounts/:name/tokens/:id/revoke', limit('create'), async (req, res) => {
     const { u, svc } = await ownedSvc(req, res, 'revoke');
     const t = await tokens.revoke(String(req.params.id), `svc:${svc.name}`, u.user);
-    if (!t) throw new ApiError(404, 'not_found', 'No such token of this technical user');
+    if (!t) throw new ApiError(404, 'not_found', 'No such token of this service account');
     await ev(req, res, 'owner.token_revoked', { details: { service: svc.name, token: tokenRef(t), owner: t.owner }, comment: commentOf(req, req.body) });
     res.json(Tokens.view(t));
   });
@@ -1938,9 +1938,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (!tokens || !auth?.c.admin.any) throw disabled();
     const u = await adminActor(req, res, true);
     if (u.services) {
-      // "services": only the tokens of technical users it may manage.
+      // "services": only the tokens of service accounts it may manage.
       const old = await tokens.get(String(req.params.id));
-      if (!old?.svc) throw new ApiError(403, 'insufficient_scope', `A "${SERVICES_SCOPE}" token may revoke only tokens of technical users`, { scope: ADMIN_SCOPE });
+      if (!old?.svc) throw new ApiError(403, 'insufficient_scope', `A "${SERVICES_SCOPE}" token may revoke only tokens of service accounts`, { scope: ADMIN_SCOPE });
       await notPrivileged(req, res, u, old.svc);
     }
     const t = await tokens.revoke(String(req.params.id), '', u.user);
@@ -2076,7 +2076,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (kind && !ipOk(req, kind)) return errorPage(req, res, 403, theme.strings[lang(res)]['error.ipDenied']);
     next();
   });
-  // "My technical users" in the user menu: only for people who own one (one SCARD per page).
+  // "My service accounts" in the user menu: only for people who own one (one SCARD per page).
   if (ownersOn && tokens) {
     app.use(async (req, res, next) => {
       const u = userOf(res);
@@ -2521,7 +2521,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
   /**
    * The picker for people and groups: "Only for these people" (recipients)
-   * or "Responsible" (RESPONSIBLE_MODE), or the owners of a technical user
+   * or "Responsible" (RESPONSIBLE_MODE), or the owners of a service account
    * (admin, API_SERVICE_ACCOUNT_OWNERS_ENABLE), with the same people and group search.
    * @param {import('express').Response} res @param {'recipients' | 'responsible' | 'owners'} kind
    */
@@ -2828,7 +2828,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     );
   });
 
-  // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the technical users this person owns ("My technical users" in the user menu).
+  // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the service accounts this person owns ("My service accounts" in the user menu).
   app.get('/settings/service-accounts', (req, res, next) => {
     if (!ownersOn) return next();
     const t = theme.strings[lang(res)];

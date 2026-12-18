@@ -325,13 +325,13 @@ Need sign-in. See [API tokens](#api-tokens) below.
 | `MY_SECRETS_ENABLE` | `true` (with `AUDIT_LOG_REDIS_ENABLE=true`) | "My secrets" in the user menu (`/secrets`, `GET /api/v1/me/secrets`): every signed-in user sees the secrets they created and those for them or one of their groups, as the audit log knows them (metadata only, like the admins' Secrets tab). Only with sign-in; `false`: no entry, page and endpoint answer 404. `true` without `AUDIT_LOG_REDIS_ENABLE=true` is an error |
 | `MY_SECRETS_DETAILS_ENABLE` | `true` | The refs on "My secrets" open the status page of the user's own secrets (`/secrets/<ref>`, `GET /api/v1/me/secrets/{ref}`, `POST .../burn`): state, views and who opened them (`RECEIPT_SHOW_VIEWER`) as with the receipt link, but without the link, and the burn button (`BURN_ENABLE`). Only for the creator, not for recipients; with the `CREATE_ALLOWED_IPS` like the receipt page. Admins get the same for every secret from the Secrets tab (`/admin/secrets/<ref>`, `GET /api/v1/admin/secrets/{ref}`; burn with `ADMIN_BURN_ENABLE`). Needs `RECEIPT_ENABLE` (a receipt kept for `RECEIPT_KEEP`) and `AUDIT_LOG_REDIS_ENABLE=true`, "My secrets" also `MY_SECRETS_ENABLE`; `false`: plain refs, pages and endpoints answer 404 |
 | `ADMIN_BURN_ENABLE` | `true` | Admins may burn any secret that is not yet opened, expired or burned ("Burn" in the Secrets tab, `POST /api/v1/admin/secrets/{ref}/burn`); needs `ADMIN_ENABLE`, admins, `BURN_ENABLE` and `AUDIT_LOG_REDIS_ENABLE=true`: left empty it switches itself off without them, set to `true` without them the start stops |
-| `API_SERVICE_ACCOUNT_ENABLE` | `true` | Technical users: API-only accounts (e.g. `api_aap`) that admins make on `/admin` and issue tokens for; they cannot sign in. Their owners, named by an admin, manage them under "My technical users" (`/settings/service-accounts`) |
-| `API_SERVICE_ACCOUNT_OWNERS_ENABLE` | `true` | Owners of technical users: people an admin names in the technical user's form manage it under "My technical users" in the user menu (`/settings/service-accounts`, `/api/v1/service-accounts`). Off: no menu entry, page or API, the owners fields are hidden and stored owners stay. Needs `API_SERVICE_ACCOUNT_ENABLE`: unset it is off without it, an explicit `true` is an error |
-| `API_SERVICE_ACCOUNT_OWNER_RIGHTS` | `issue,rotate,revoke,edit,secrets` | What owners may do at most; within this, the admin ticks per technical user what its owners may do: `issue`, `rotate`, `revoke` (the technical user's tokens), `edit` (description, default networks), `secrets` (under "My secrets": the status of the secrets the technical user created, and burning them), or `none`. A new technical user starts with nothing ticked: its owners may do nothing until an admin allows it. Disabling, deleting, owners, the token limit and the scope `admin` always stay with admins |
+| `API_SERVICE_ACCOUNT_ENABLE` | `true` | Service accounts: API-only accounts (e.g. `api_aap`) that admins make on `/admin` and issue tokens for; they cannot sign in. Their owners, named by an admin, manage them under "My service accounts" (`/settings/service-accounts`) |
+| `API_SERVICE_ACCOUNT_OWNERS_ENABLE` | `true` | Owners of service accounts: people an admin names in the service account's form manage it under "My service accounts" in the user menu (`/settings/service-accounts`, `/api/v1/service-accounts`). Off: no menu entry, page or API, the owners fields are hidden and stored owners stay. Needs `API_SERVICE_ACCOUNT_ENABLE`: unset it is off without it, an explicit `true` is an error |
+| `API_SERVICE_ACCOUNT_OWNER_RIGHTS` | `issue,rotate,revoke,edit,secrets` | What owners may do at most; within this, the admin ticks per service account what its owners may do: `issue`, `rotate`, `revoke` (the service account's tokens), `edit` (description, default networks), `secrets` (under "My secrets": the status of the secrets the service account created, and burning them), or `none`. A new service account starts with nothing ticked: its owners may do nothing until an admin allows it. Disabling, deleting, owners, the token limit and the scope `admin` always stay with admins |
 | `API_SERVICE_ACCOUNT_OWNER_TYPES` | `users,groups` | Who can be an owner: `users` (sign-in addresses), `groups` (every member of the group, as the groups claim, the directory or local groups give it; with Entra ID the object id), or `users,groups`. Entries of a type switched off are refused when saving and do not count; stored ones stay. Without groups from the sign-in `groups` is left out (an explicit setting with `groups` is an error) |
 | `API_SERVICE_ACCOUNT_OWNER_USERS_FILTER` | (any) | Only addresses that match this regular expression (case-insensitive, not anchored) can be owners, e.g. `@example\.com$`. Others are refused when saving (`400 owner_not_allowed`), left out of the form's people search and stored ones that no longer match do not count. Checked at startup |
 | `API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER` | (any) | The same for owner groups, on the group as entered (name, Keycloak: the path; the form's group search, `RECIPIENTS_GROUPS`, shows only matching names), e.g. `^(team\|dept)-`. Not available with Entra ID (owner groups are object ids there; the start stops) |
-| `API_ADMIN_TOKEN_ENABLE` | `true` (with admins) | The scope `admin` for technical users' tokens: every admin function over the API; and `services`: only technical users (for pipelines, never `admin`). Only a signed-in admin can give them. Needs `API_SERVICE_ACCOUNT_ENABLE`, admins and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
+| `API_ADMIN_TOKEN_ENABLE` | `true` (with admins) | The scope `admin` for service accounts' tokens: every admin function over the API; and `services`: only service accounts (for pipelines, never `admin`). Only a signed-in admin can give them. Needs `API_SERVICE_ACCOUNT_ENABLE`, admins and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
 | `API_ADMIN_TOKEN_REQUIRE_IP` | `true` | Admin tokens (`admin`, `services`) must name the IP networks they work from |
 | `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`admin`, `services`) (`d`, `w`, `mo`, `y`; [durations](#durations)) |
 | `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens and, with `AUTH_PROVIDER=local`, create or promote admin accounts and set their passwords (`false`: only a signed-in admin) |
@@ -890,8 +890,8 @@ in the user menu (`/admin`), with tabs:
 |---|---|---|
 | Audit log | filter, export (CSV, JSON lines), hash chain check | `AUDIT_LOG_ENABLE` with a file or `AUDIT_LOG_REDIS_ENABLE` |
 | Secrets | every secret with creator, recipients, comment, expiry, state (not opened, opened, expired, burned) and who opened it when and how (web page, API, token, IP address and browser as far as `AUDIT_LOG_IP` and `AUDIT_LOG_USER_AGENT` record them); never content or keys; burn a secret that is not opened yet (`ADMIN_BURN_ENABLE`) | `AUDIT_LOG_REDIS_ENABLE=true` |
-| API tokens | all tokens of all users and technical users: owner, scopes, created, last used, expiry, networks, state; revoke | `API_TOKEN_ENABLE` |
-| Technical users | API-only accounts: create, change, disable, delete (revokes their tokens), name their owners (who then manage them and their tokens under "My technical users"); issue, rotate (with a grace period) and revoke their tokens | `API_SERVICE_ACCOUNT_ENABLE` |
+| API tokens | all tokens of all users and service accounts: owner, scopes, created, last used, expiry, networks, state; revoke | `API_TOKEN_ENABLE` |
+| Service accounts | API-only accounts: create, change, disable, delete (revokes their tokens), name their owners (who then manage them and their tokens under "My service accounts"); issue, rotate (with a grace period) and revoke their tokens | `API_SERVICE_ACCOUNT_ENABLE` |
 | Token permissions | scopes and token limit per user and group | `API_TOKEN_ADMIN_POLICY_ENABLE` |
 
 Everything there is in the audit log with the admin's name, and also
@@ -903,7 +903,7 @@ available over the API (`/api/v1/admin/...`, [INTERFACE.md](INTERFACE.md#admin-a
 `ADMIN_GROUPS=/vanishly-admins` (a name without path counts with `/` in
 front). Members are admins from their next sign-in.
 
-**Redis must keep its data.** The secrets tab, the tokens, technical users
+**Redis must keep its data.** The secrets tab, the tokens, service accounts
 and token permissions live in Redis. Without persistence they are gone
 after a Redis restart; `/admin` then shows a warning. Use Redis with an
 append-only file (`--appendonly yes`) or snapshots: an external Redis, the
@@ -911,16 +911,16 @@ Compose file with a volume, or the Helm chart's `redis.persistence.enabled`.
 Note that the (encrypted) secrets are then on disk too.
 
 **Admin tokens** (`API_ADMIN_TOKEN_ENABLE`, on by default with admins): a
-signed-in admin issues a technical user a token with the scope `admin`
+signed-in admin issues a service account a token with the scope `admin`
 (bound to networks, at most 90 days by default). It can do every admin
 function over the API, each call with `X-Audit-Comment`, and by default
 issue further admin tokens (`API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`: it
 cannot, and with local accounts it can neither create or promote an admin
 nor set an admin's password, which would be a way to sign in as one).
 Personal tokens never get `admin`. For a pipeline that only creates
-technical users and their tokens, an admin gives the scope `services`
+service accounts and their tokens, an admin gives the scope `services`
 instead (same switch, networks, comment and lifetime): it never issues
-`admin` or `services` and never touches a technical user that holds them
+`admin` or `services` and never touches a service account that holds them
 ([INTERFACE.md](INTERFACE.md#admin-api)).
 
 **Burning as admin** (`ADMIN_BURN_ENABLE`): the Secrets tab shows "Burn" for every

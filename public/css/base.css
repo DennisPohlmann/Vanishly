@@ -467,7 +467,7 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 /* app.js ask(): the in-app confirm / prompt */
 .app-dialog p { margin: 0 0 1rem; }
 .app-dialog input { width: 100%; margin-bottom: .5rem; }
-/* New / change a technical user (app.js initServices): the form in a window over the list */
+/* New / change a service account (app.js initServices): the form in a window over the list */
 .svc-dialog { width: min(92vw, 48rem); max-height: 90vh; overflow: auto; }
 .pwgen-number { display: flex; align-items: stretch; gap: .35rem; }
 .pwgen-number input { flex: 1 1 auto; min-width: 0; }

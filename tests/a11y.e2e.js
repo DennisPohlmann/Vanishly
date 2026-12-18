@@ -470,7 +470,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
   await app.locals.users.create({ user: 'bob@example.com', name: 'Bob Example', password: 'bobs-password-123', groups: ['finance'] });
   // More audit events than fit on one page: the pager under the list.
   for (let i = 0; i < 250; i++) await app.locals.audit.log({ type: 'audit.test', actor: { type: 'system' } });
-  // A technical user the admin owns: "My technical users" in the menu.
+  // A service account the admin owns: "My service accounts" in the menu.
   await app.locals.tokens.saveService({ name: 'api_aap', description: 'password resets', owners: ['admin@example.com', 'bob@example.com'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] }, 'admin@example.com', true);
   handler = app;
   /** @type {string[]} */

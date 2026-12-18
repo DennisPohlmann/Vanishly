@@ -524,7 +524,7 @@ secretConfig:
 
 Vanishly's Redis keeps everything in memory by default: a restart loses the
 secrets, which is often wanted. The admin interface keeps more there: the
-audit log stream (`AUDIT_LOG_REDIS_ENABLE`), API tokens, technical users and token
+audit log stream (`AUDIT_LOG_REDIS_ENABLE`), API tokens, service accounts and token
 permissions. For them Redis needs persistence; `/admin` warns without it.
 The (encrypted) secrets are then on disk as well; their keys still never
 reach the server.
@@ -543,7 +543,7 @@ volumes:
   redis-data:
 ```
 
-Keep `maxmemory-policy volatile-ttl`: tokens, technical users and the audit
+Keep `maxmemory-policy volatile-ttl`: tokens, service accounts and the audit
 stream have no expiry and are never evicted; size `maxmemory` for the
 stream or bound it with `AUDIT_LOG_REDIS_MAXLEN`.
 

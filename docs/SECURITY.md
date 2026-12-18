@@ -324,20 +324,20 @@ Optional (`AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, see [CONFIG.md](CONFIG.md#audi
   token is an ordinary API token of the person (HMAC in Redis, revocable,
   `api.token_created` with `details.via: oauth`). A local program the
   person runs could start this flow, but only the person can allow it.
-- **Technical users and admin tokens:** technical users have no sign-in, only
+- **Service accounts and admin tokens:** service accounts have no sign-in, only
   the tokens an admin or one of its owners issues; disabling or deleting one
   revokes them all. Owners (named by an admin, `API_SERVICE_ACCOUNT_OWNERS_ENABLE`)
-  manage only their own technical users and only as far as the admin allowed
-  it for that technical user, within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`
+  manage only their own service accounts and only as far as the admin allowed
+  it for that service account, within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`
   (`403 right_not_granted`), with a
   session, never with a token; they cannot give the
   scope `admin`, change owners or the token limit, disable or delete, and
-  get the same `403 not_owner` for another technical user as for a name that
+  get the same `403 not_owner` for another service account as for a name that
   does not exist (logged as `owner.denied`). With the right `secrets` they see
-  on "My secrets" the status of the secrets that technical user created and can
+  on "My secrets" the status of the secrets that service account created and can
   burn them, never content or keys; a personal token does not reach them.
   The scope `admin` (the admin API) exists only with `API_ADMIN_TOKEN_ENABLE`
-  (on by default when admins are set), only for technical users, given by a
+  (on by default when admins are set), only for service accounts, given by a
   signed-in admin or, unless `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`, by
   another admin token, bound to IP networks and for at most 90 days by
   default, and every call needs a comment. Set
@@ -345,10 +345,10 @@ Optional (`AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, see [CONFIG.md](CONFIG.md#audi
   keep admin tokens in the hands of signed-in admins; then an admin token
   also cannot create or promote a local admin account or set an admin's
   password (`admin_scope_not_allowed`, logged as `api.scope_denied`). For a
-  pipeline that only creates technical users, give its token the scope
+  pipeline that only creates service accounts, give its token the scope
   `services` instead: only a signed-in admin gives it; it reaches only the
-  technical users part of the admin API, issues only `create`, `read`,
-  `status` and `burn`, cannot delete, and never touches a technical user that
+  service accounts part of the admin API, issues only `create`, `read`,
+  `status` and `burn`, cannot delete, and never touches a service account that
   holds an active `admin` or `services` token, itself included
   (`403 privileged_service`); a stolen one cannot make an admin. The admin interface
   shows secrets' metadata only, never content or keys; with `ADMIN_BURN_ENABLE`
@@ -412,10 +412,10 @@ a SIEM, `API_TOKEN_MAX_EXPIRY` set, TLS with `HSTS_ENABLE=true`, and
 | Anyone | create secrets (`/v1/secrets`, `/v1/share`); `GET /v1/config`, the index, the OpenAPI document | `AUTH_CREATE=anyone` or no sign-in |
 | Signed-in user | create; open secrets addressed to them or their groups; `/v1/me`, people and group search; with `RECEIPT_ACCESS=signed-in` the status of secrets they created, are responsible for or opened, and burn the ones they created or are responsible for | a session or a provider token (`AUTH_API_AUDIENCE`) |
 | Signed-in user, session only | own API tokens (`/v1/tokens`) | the session cookie; a token cannot manage tokens |
-| Owner of a technical user, session only | "My technical users" (`/v1/service-accounts/*`): that technical user's tokens (issue without `admin`, rotate, revoke), its description and default networks, and on "My secrets" the status of the secrets it created and burning them (`secrets`), as far as its rights allow (per technical user, within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`) | named in its `owners` by an admin, or a member of one of its `ownerGroups` (`API_SERVICE_ACCOUNT_OWNER_TYPES`), and the session cookie |
+| Owner of a service account, session only | "My service accounts" (`/v1/service-accounts/*`): that service account's tokens (issue without `admin`, rotate, revoke), its description and default networks, and on "My secrets" the status of the secrets it created and burning them (`secrets`), as far as its rights allow (per service account, within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`) | named in its `owners` by an admin, or a member of one of its `ownerGroups` (`API_SERVICE_ACCOUNT_OWNER_TYPES`), and the session cookie |
 | API token | what its owner may, limited to its scopes: `create` (create), `read` (meta, reveal, open), `status` (status; "My secrets" of its owner, `/v1/me/secrets` and `/v1/me/secrets/{ref}`), `burn` (burn, also by ref, `MY_SECRETS_DETAILS_ENABLE`; learns only whether the secret was still there) | `vnly_` token, from its networks, re-checked against the owner's current policy on every call |
-| Admin | the admin interface and `/v1/admin/*`: audit log, all tokens, token policies, secrets' metadata (never content) and their status page (`/v1/admin/secrets/{ref}`, `MY_SECRETS_DETAILS_ENABLE`), burn, local accounts, technical users | `ADMIN_USERS` / `ADMIN_GROUPS` and a session |
-| Technical user | what its tokens' scopes allow; scope `admin` (the admin API) or `services` (only technical users without `admin`/`services` tokens, issuing only `create`, `read`, `status`, `burn`) only with `API_ADMIN_TOKEN_ENABLE`, given by a signed-in admin, IP-bound, with a comment on every call | tokens issued by an admin or an owner; no sign-in |
+| Admin | the admin interface and `/v1/admin/*`: audit log, all tokens, token policies, secrets' metadata (never content) and their status page (`/v1/admin/secrets/{ref}`, `MY_SECRETS_DETAILS_ENABLE`), burn, local accounts, service accounts | `ADMIN_USERS` / `ADMIN_GROUPS` and a session |
+| Service account | what its tokens' scopes allow; scope `admin` (the admin API) or `services` (only service accounts without `admin`/`services` tokens, issuing only `create`, `read`, `status`, `burn`) only with `API_ADMIN_TOKEN_ENABLE`, given by a signed-in admin, IP-bound, with a comment on every call | tokens issued by an admin or an owner; no sign-in |
 | MCP client | the MCP tools of its person (`create`, `status`, `burn`) at `/mcp` only | an OAuth token with audience `mcp` |
 
 ### Mapping

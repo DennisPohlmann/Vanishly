@@ -136,11 +136,11 @@ server, which then sees the secret.
 | Secrets overview (metadata) | `GET /v1/admin/secrets` | `admin_secrets(filters)` | `AdminSecrets` | `adminSecrets(filters)` |
 | Status of any secret | `GET /v1/admin/secrets/{ref}` | `admin_secret(ref)` | `AdminSecret` | `adminSecret(ref)` |
 | Burn any secret | `POST /v1/admin/secrets/{ref}/burn` | `admin_burn(ref)` | `AdminBurn` | `adminBurn(ref)` |
-| Technical users | `GET /v1/admin/service-accounts` | `service_accounts()` | `ServiceAccounts` | `serviceAccounts()` |
-| Create a technical user | `POST /v1/admin/service-accounts` | `create_service_account(body)` | `CreateServiceAccount` | `createServiceAccount(body)` |
-| Change a technical user | `POST /v1/admin/service-accounts/{name}` | `change_service_account(name, body)` | `ChangeServiceAccount` | `changeServiceAccount(name, body)` |
-| Delete a technical user | `POST /v1/admin/service-accounts/{name}/delete` | `delete_service_account(name)` | `DeleteServiceAccount` | `deleteServiceAccount(name)` |
-| Tokens of a technical user | `GET /v1/admin/service-accounts/{name}/tokens` | `service_account_tokens(name)` | `ServiceAccountTokens` | `serviceAccountTokens(name)` |
+| Service accounts | `GET /v1/admin/service-accounts` | `service_accounts()` | `ServiceAccounts` | `serviceAccounts()` |
+| Create a service account | `POST /v1/admin/service-accounts` | `create_service_account(body)` | `CreateServiceAccount` | `createServiceAccount(body)` |
+| Change a service account | `POST /v1/admin/service-accounts/{name}` | `change_service_account(name, body)` | `ChangeServiceAccount` | `changeServiceAccount(name, body)` |
+| Delete a service account | `POST /v1/admin/service-accounts/{name}/delete` | `delete_service_account(name)` | `DeleteServiceAccount` | `deleteServiceAccount(name)` |
+| Tokens of a service account | `GET /v1/admin/service-accounts/{name}/tokens` | `service_account_tokens(name)` | `ServiceAccountTokens` | `serviceAccountTokens(name)` |
 | Issue a token for it | `POST /v1/admin/service-accounts/{name}/tokens` | `issue_service_account_token(name, body)` | `IssueServiceAccountToken` | `issueServiceAccountToken(name, body)` |
 | Rotate such a token | `POST /v1/admin/service-accounts/{name}/tokens/{id}/rotate` | `rotate_service_account_token(name, id, body)` | `RotateServiceAccountToken` | `rotateServiceAccountToken(name, id, body)` |
 | Local users | `GET /v1/admin/users` | `users()` | `Users` | `users()` |
@@ -155,12 +155,12 @@ libraries. `body` and `filters` are keyword arguments in Python and Ruby
 (`create_token(name="ci", scopes=["create"])`), a `Map` in Go and Java,
 an object in JavaScript. Go methods take a `context.Context` first; filters
 are `url.Values`.
-The endpoints of "My technical users" (`/v1/service-accounts/...`) take
+The endpoints of "My service accounts" (`/v1/service-accounts/...`) take
 only a browser session, never a token, so they have no method of their own.
-A pipeline that only creates technical users uses a token with the scope
-`services`: then the technical users methods work (not delete, and not for a
-technical user that holds an `admin` or `services` token), `admin_revoke_token`
-only for technical users' tokens, everything else answers `403`
+A pipeline that only creates service accounts uses a token with the scope
+`services`: then the service accounts methods work (not delete, and not for a
+service account that holds an `admin` or `services` token), `admin_revoke_token`
+only for service accounts' tokens, everything else answers `403`
 ([INTERFACE.md](INTERFACE.md#admin-api)).
 
 ### Fields and filters

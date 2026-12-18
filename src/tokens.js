@@ -38,9 +38,9 @@ const scopesOf = (h) => {
   const s = (h.scopes || '').split(' ').filter(Boolean);
   return h.v || s.includes('burn') ? s : s.flatMap((x) => (x === 'status' ? ['status', 'burn'] : [x]));
 };
-// Admin functions over the API: only for technical users' tokens, given by an admin (API_ADMIN_TOKEN_ENABLE).
+// Admin functions over the API: only for service accounts' tokens, given by an admin (API_ADMIN_TOKEN_ENABLE).
 export const ADMIN_SCOPE = 'admin';
-// Only the technical users part of the admin API, for pipelines: never "admin" or "services" itself.
+// Only the service accounts part of the admin API, for pipelines: never "admin" or "services" itself.
 export const SERVICES_SCOPE = 'services';
 /** The scopes that reach the admin API. */
 export const PRIVILEGED = [ADMIN_SCOPE, SERVICES_SCOPE];
@@ -73,9 +73,9 @@ export function ipAllowed(ipIn, nets) {
 /**
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
  *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string }} TokenRecord
- *   svc: the technical user it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
+ *   svc: the service account it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
  * @typedef {{ name: string, description: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
- *   max: number | null, created: number, by: string, updated: number }} Service a technical user;
+ *   max: number | null, created: number, by: string, updated: number }} Service a service account;
  *   owners: the people (sign-in addresses) who may manage it and its tokens without being admins;
  *   ownerGroups: the groups (as in the groups claim) whose members may do so too;
  *   ownerRights: what they may do (OWNER_RIGHTS; within API_SERVICE_ACCOUNT_OWNER_RIGHTS)
@@ -198,7 +198,7 @@ export class Tokens {
   }
 
   /**
-   * Makes a token for a user or a technical user under the given rules.
+   * Makes a token for a user or a service account under the given rules.
    * @param {{ owner: string, ownerName: string, ids: string[], svc: string }} who
    * @param {{ name?: unknown, expires?: unknown, ips?: unknown, scopes?: unknown }} b
    * @param {{ allowed: string[], defaults: string[], max: number, maxExpiry: string, ipsRequired: boolean, aud?: string, expiry?: string }} rules
@@ -351,7 +351,7 @@ export class Tokens {
     // API_TOKEN_IP_BINDING=required makes every token bound.
     if ((record.ips.length || this.c.ipBinding === 'required') && !ipAllowed(ip, record.ips)) return { ok: false, reason: 'ip_denied', record };
     if (record.svc) {
-      // A technical user's token: only while the technical user is enabled.
+      // A service account's token: only while the service account is enabled.
       const svc = await this.service(record.svc);
       if (!svc?.enabled) return { ok: false, reason: 'disabled', record };
     }
@@ -496,10 +496,10 @@ export class Tokens {
     }
   }
 
-  // ------------------------------------------------------------ technical users
+  // ------------------------------------------------------------ service accounts
   // Keys: svc:<name> hash  name desc own owng orights ips on max created by updated; svc:all set;
   // orights missing (made before): owners may do all.
-  // svc:own:<recipient hash of an owner or owner group> set  the names of the technical users it owns.
+  // svc:own:<recipient hash of an owner or owner group> set  the names of the service accounts it owns.
   /** @param {string} name */
   async service(name) {
     if (!SVC_NAME.test(name)) return null;
@@ -537,7 +537,7 @@ export class Tokens {
   }
 
   /**
-   * Creates (create: true) or changes a technical user; returns the old and
+   * Creates (create: true) or changes a service account; returns the old and
    * the new state for the audit log.
    * @param {{ name?: unknown, description?: unknown, owners?: unknown, ownerGroups?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
    * @param {string} by @param {boolean} create
@@ -547,8 +547,8 @@ export class Tokens {
     const name = typeof b.name === 'string' ? b.name.trim().toLowerCase() : '';
     if (!SVC_NAME.test(name)) return { error: 'invalid_name', message: 'name: 2 to 64 of a-z 0-9 _ . - (e.g. api_aap)' };
     const old = await this.service(name);
-    if (create && old) return { error: 'exists', message: 'A technical user with this name exists' };
-    if (!create && !old) return { error: 'not_found', message: 'No such technical user' };
+    if (create && old) return { error: 'exists', message: 'A service account with this name exists' };
+    if (!create && !old) return { error: 'not_found', message: 'No such service account' };
     /** @param {unknown} v @param {number} max */
     const text = (v, max) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
     const description = b.description === undefined && old ? old.description : text(b.description, 200);
@@ -566,7 +566,7 @@ export class Tokens {
       }
       ownerGroups = [...new Set(b.ownerGroups.map((g) => g.trim()))];
     }
-    // A new technical user: its owners may do nothing until an admin ticks it.
+    // A new service account: its owners may do nothing until an admin ticks it.
     let ownerRights = old ? old.ownerRights : [];
     if (b.ownerRights !== undefined) {
       if (!Array.isArray(b.ownerRights) || !b.ownerRights.every((x) => OWNER_RIGHTS.includes(x))) return { error: 'invalid_owner_rights', message: `ownerRights: a list of ${OWNER_RIGHTS.join(', ')}` };
@@ -597,13 +597,13 @@ export class Tokens {
     return { old, new: svc };
   }
 
-  /** The tokens of a technical user. @param {string} name */
+  /** The tokens of a service account. @param {string} name */
   serviceTokens(name) {
     return this.list(`svc:${name}`);
   }
 
   /**
-   * Revokes all active tokens of a technical user (disable, delete).
+   * Revokes all active tokens of a service account (disable, delete).
    * @param {string} name @param {string} by
    */
   async revokeService(name, by) {
@@ -632,7 +632,7 @@ export class Tokens {
   }
 
   /**
-   * The technical users a person may own: those indexed under one of their
+   * The service accounts a person may own: those indexed under one of their
    * recipient hashes (address, groups), checked again by isOwner.
    * @param {string[]} ids the person's recipient hashes (User.ids) @param {(s: Service) => boolean} isOwner
    * @param {number} [first] stop after this many (the menu needs one)
@@ -650,7 +650,7 @@ export class Tokens {
   }
 
   /**
-   * Issues a token for a technical user. privileged: which of "admin" and
+   * Issues a token for a service account. privileged: which of "admin" and
    * "services" the caller may give ("admin": a person who is admin, an admin
    * token only with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN; "services": only a person
    * who is admin).
