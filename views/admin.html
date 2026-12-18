@@ -168,9 +168,13 @@
     </div>
     <div class="row">
       <div class="field"><label for="svc-ips">{{ t:svc.ips }}</label><textarea id="svc-ips" rows="2" spellcheck="false" aria-describedby="svc-ips-hint"></textarea><div class="hint" id="svc-ips-hint">{{ t:svc.ipsHint }}</div></div>
-      <div class="field"><label for="svc-max">{{ t:policy.max }}</label><input type="text" inputmode="numeric" id="svc-max" maxlength="4" aria-describedby="policy-max-hint2"><div class="hint" id="policy-max-hint2">{{ t:policy.maxHint }}</div>
-        <div class="check"><input type="checkbox" id="svc-enabled" checked aria-describedby="svc-enabled-hint"><label for="svc-enabled">{{ t:svc.enabled }}</label></div><div class="hint" id="svc-enabled-hint">{{ t:svc.enabledHint }}</div></div>
+      <div class="field"><label for="svc-max">{{ t:policy.max }}</label><input type="text" inputmode="numeric" id="svc-max" maxlength="4" aria-describedby="policy-max-hint2"><div class="hint" id="policy-max-hint2">{{ t:policy.maxHint }}</div></div>
     </div>
+    <fieldset class="field scopes svc-state">
+      <legend>{{ t:tokens.col.state }}</legend>
+      <div class="check"><input type="checkbox" id="svc-enabled" checked aria-describedby="svc-enabled-hint"><label for="svc-enabled">{{ t:svc.enabled }}</label></div>
+      <div class="hint" id="svc-enabled-hint">{{ t:svc.enabledHint }}</div>
+    </fieldset>
     <div class="filter-actions"><button type="submit" class="btn btn-primary" id="svc-save">{{ t:svc.save }}</button><button type="button" class="btn btn-ghost" id="svc-cancel">{{ t:svc.cancel }}</button></div>
   </form>
   </dialog>
