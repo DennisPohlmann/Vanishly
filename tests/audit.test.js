@@ -1278,7 +1278,14 @@ test('admin API with an admin token: IP binding, comment, max expiry, no admin f
   await admin('', { name: 'ops', description: 'automation' });
   await admin('', { name: 'pusher' });
   assert.equal((await admin('/ops/tokens', { name: 'adm', scopes: ['admin'] })).data.error, 'ips_required', 'admin tokens need networks');
-  assert.equal((await admin('/ops/tokens', { name: 'adm', scopes: ['admin'], ips: ['127.0.0.1'], expires: 'never' })).data.error, 'invalid_expiry', 'API_ADMIN_TOKEN_MAX_EXPIRY (90d)');
+  const tooLong = (await admin('/ops/tokens', { name: 'adm', scopes: ['admin'], ips: ['127.0.0.1'], expires: 'never' })).data;
+  assert.deepEqual([tooLong.error, tooLong.maxExpiry], ['invalid_expiry', '90d'], 'API_ADMIN_TOKEN_MAX_EXPIRY (90d), named for the form');
+  // The form offers only the lifetimes within it, and knows that networks are required.
+  const listed = (await a.call('/api/v1/admin/service-accounts', { cookie: alice })).data;
+  assert.deepEqual([listed.adminExpiry, listed.adminRequireIp], [{ max: '90d', options: ['30d', '60d', '90d'] }, true]);
+  // A token needs at least one scope; "services" alone is fine (the form's "No secrets").
+  assert.equal((await admin('/ops/tokens', { name: 'none', scopes: [] })).data.error, 'invalid_scopes');
+  assert.equal((await admin('/ops/tokens', { name: 'svc', scopes: ['services'], ips: ['203.0.113.0/24'], expires: '30d' })).status, 201);
   const adm = (await admin('/ops/tokens', { name: 'adm', scopes: ['admin'], ips: ['203.0.113.0/24'], expires: '30d' })).data.token;
   const svcPlain = (await admin('/pusher/tokens', { name: 'p', scopes: ['create', 'read', 'status'] })).data.token;
   const personal = (await a.call('/api/v1/tokens', { cookie: bob, body: { name: 'mine', scopes: ['create', 'read', 'status'] } })).data.token;

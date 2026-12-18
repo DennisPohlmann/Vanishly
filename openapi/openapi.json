@@ -3765,6 +3765,25 @@
                     "adminScope": {
                       "type": "boolean"
                     },
+                    "adminExpiry": {
+                      "type": "object",
+                      "description": "For tokens with `admin` or `services`: the longest lifetime (API_ADMIN_TOKEN_MAX_EXPIRY, never longer than API_TOKEN_MAX_EXPIRY) and the options of API_TOKEN_EXPIRY_OPTIONS within it",
+                      "properties": {
+                        "max": {
+                          "type": "string"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "adminRequireIp": {
+                      "type": "boolean",
+                      "description": "API_ADMIN_TOKEN_REQUIRE_IP: tokens with `admin` or `services` need networks"
+                    },
                     "expiry": {
                       "type": "array",
                       "items": {
@@ -4343,7 +4362,7 @@
         ],
         "operationId": "issueServiceAccountToken",
         "summary": "Issue a token for a service account",
-        "description": "Scopes `create`, `read`, `status`, `burn` and (API_ADMIN_TOKEN_ENABLE, given by a signed-in admin or with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN) `admin`. `ips` default to the service account's networks; admin tokens need networks (API_ADMIN_TOKEN_REQUIRE_IP) and live at most API_ADMIN_TOKEN_MAX_EXPIRY. Logged as `admin.service_token_issued`. Admins only: a signed-in admin, or a service account's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a service account's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a service account that holds an active `admin` or `services` token (`403 privileged_service`).",
+        "description": "Scopes `create`, `read`, `status`, `burn` and (API_ADMIN_TOKEN_ENABLE, given by a signed-in admin or with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN) `admin`, or (only from a signed-in admin) `services`; at least one, and `admin` or `services` alone is fine (`admin` already holds what `services` may do). `ips` default to the service account's networks; admin tokens need networks (API_ADMIN_TOKEN_REQUIRE_IP) and live at most API_ADMIN_TOKEN_MAX_EXPIRY. Logged as `admin.service_token_issued`. Admins only: a signed-in admin, or a service account's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller. Also a service account's token with the scope `services` (for pipelines): it never issues `admin` or `services` (`403 admin_scope_not_allowed`) and never touches a service account that holds an active `admin` or `services` token (`403 privileged_service`).",
         "security": [
           {
             "sessionCookie": []
@@ -4421,7 +4440,7 @@
             }
           },
           "400": {
-            "description": "`invalid_name`, `invalid_expiry`, `invalid_ips`, `ips_required`, `invalid_scopes`, `scope_not_allowed`, `too_many_tokens`",
+            "description": "`invalid_name`, `invalid_expiry` (too long: `maxExpiry` gives the longest lifetime), `invalid_ips`, `ips_required`, `invalid_scopes`, `scope_not_allowed`, `too_many_tokens`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5135,7 +5154,7 @@
             }
           },
           "400": {
-            "description": "`invalid_name`, `invalid_expiry`, `invalid_ips`, `ips_required`, `invalid_scopes`, `scope_not_allowed`, `too_many_tokens`",
+            "description": "`invalid_name`, `invalid_expiry` (too long: `maxExpiry` gives the longest lifetime), `invalid_ips`, `ips_required`, `invalid_scopes`, `scope_not_allowed`, `too_many_tokens`",
             "content": {
               "application/json": {
                 "schema": {

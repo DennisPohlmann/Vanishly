@@ -190,7 +190,7 @@ export class Tokens {
    * @param {{ name?: unknown, expires?: unknown, ips?: unknown, scopes?: unknown }} b
    * @param {{ aud?: string, expiry?: string }} [o] aud: the only resource it is valid for;
    *   expiry: a lifetime outside API_TOKEN_EXPIRY_OPTIONS (MCP_OAUTH_TOKEN_EXPIRY), still within API_TOKEN_MAX_EXPIRY
-   * @returns {Promise<{ token: string, record: TokenRecord } | { error: string, message: string, active?: number, max?: number, allowed?: string[] }>}
+   * @returns {Promise<{ token: string, record: TokenRecord } | { error: string, message: string, active?: number, max?: number, allowed?: string[], maxExpiry?: string }>}
    */
   async create(user, b, o = {}) {
     // What this user may give a token (API_TOKEN_ALLOWED_SCOPES, by group, admin policy).
@@ -210,7 +210,7 @@ export class Tokens {
    * @param {{ owner: string, ownerName: string, ids: string[], svc: string }} who
    * @param {{ name?: unknown, expires?: unknown, ips?: unknown, scopes?: unknown }} b
    * @param {{ allowed: string[], defaults: string[], max: number, maxExpiry: string, ipsRequired: boolean, aud?: string, expiry?: string }} rules
-   * @returns {Promise<{ token: string, record: TokenRecord } | { error: string, message: string, active?: number, max?: number, allowed?: string[] }>}
+   * @returns {Promise<{ token: string, record: TokenRecord } | { error: string, message: string, active?: number, max?: number, allowed?: string[], maxExpiry?: string }>}
    */
   async issue(who, b, rules) {
     const name = typeof b.name === 'string' ? b.name.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '';
@@ -224,7 +224,7 @@ export class Tokens {
     const expires = expiryAt(choice, now);
     // API_TOKEN_MAX_EXPIRY (API_ADMIN_TOKEN_MAX_EXPIRY for admin tokens), checked on the exact date.
     if (rules.maxExpiry !== 'never' && (!expires || expires > expiryAt(rules.maxExpiry, now))) {
-      return { error: 'invalid_expiry', message: `at most ${rules.maxExpiry}` };
+      return { error: 'invalid_expiry', message: `This token may last at most ${rules.maxExpiry}`, maxExpiry: rules.maxExpiry };
     }
     let ips;
     try {
@@ -659,6 +659,12 @@ export class Tokens {
       if (out.length >= first) break;
     }
     return out;
+  }
+
+  /** The longest lifetime of a token with "admin" or "services" (API_ADMIN_TOKEN_MAX_EXPIRY) and the options within it. */
+  adminExpiry() {
+    const max = shorter(this.c.maxExpiry, this.c.adminTokens.maxExpiry);
+    return { max, options: this.c.expiryOptions.filter((o) => shorter(o, max) === o) };
   }
 
   /**

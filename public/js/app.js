@@ -1778,7 +1778,8 @@ function initServices(owner = false) {
     if (r.status >= 300) {
       ok.hidden = true;
       // While a form's window is open, the message shows in it.
-      showError(dlg.open ? $('svc-form-error') : tokDlg.open ? $('svc-token-error') : err, r.data.message || errorText(r.status));
+      const text = r.data.error === 'invalid_expiry' && r.data.maxExpiry ? t('tokens.errorExpiry', { max: r.data.maxExpiry }) : r.data.message || errorText(r.status);
+      showError(dlg.open ? $('svc-form-error') : tokDlg.open ? $('svc-token-error') : err, text);
     }
     return r;
   };
@@ -1868,6 +1869,29 @@ function initServices(owner = false) {
     announce(t('tokens.created'));
   };
   /** @type {any[]} */ let list = [];
+  // The lifetimes to offer; a token with "admin" or "services" only up to API_ADMIN_TOKEN_MAX_EXPIRY, and with networks (API_ADMIN_TOKEN_REQUIRE_IP).
+  const expiry = { all: /** @type {string[]} */ ([]), def: '', admin: { max: '', options: /** @type {string[]} */ ([]) }, ips: false };
+  const privileged = () => ['admin', 'services'].some((s) => /** @type {HTMLInputElement | null} */ ($(`svc-scope-${s}`))?.checked);
+  const fitToken = () => {
+    const p = privileged();
+    const opts = p ? expiry.admin.options : expiry.all;
+    const sel = /** @type {HTMLSelectElement} */ ($('svc-token-expires'));
+    const keep = opts.includes(sel.value) ? sel.value : p ? opts[opts.length - 1] : expiry.def;
+    sel.replaceChildren(...opts.map((o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === keep })));
+    const hint = $('svc-token-expires-hint');
+    if (hint) {
+      hint.hidden = !p;
+      hint.textContent = p ? t('svc.adminExpiryHint', { max: expiry.admin.max === 'never' ? t('tokens.never') : expiry.admin.max }) : '';
+    }
+    const label = $('svc-token-ips-label');
+    if (label) label.textContent = t(p && expiry.ips ? 'tokens.ipsRequired' : 'tokens.ips');
+  };
+  // "admin" holds everything "services" may do: one or the other.
+  for (const [a, b] of [['admin', 'services'], ['services', 'admin']])
+    $(`svc-scope-${a}`)?.addEventListener('change', () => {
+      if ($(`svc-scope-${a}`).checked) $(`svc-scope-${b}`).checked = false;
+      fitToken();
+    });
   let ownersOn = false;
   /** @type {string[]} */ let ownerTypes = [];
   const RIGHTS = ['issue', 'rotate', 'revoke', 'edit', 'secrets'];
@@ -1880,6 +1904,9 @@ function initServices(owner = false) {
     if (!owner) {
       $('svc-scope-admin-wrap').hidden = !data.adminScope;
       $('svc-scope-services-wrap').hidden = !data.adminScope;
+      $('svc-access-none-wrap').hidden = !data.adminScope;
+      expiry.admin = data.adminExpiry;
+      expiry.ips = data.adminRequireIp;
       ownersOn = data.owners.enabled;
       // An empty field means the server default: show it.
       $('svc-max').placeholder = t('policy.maxPlaceholder', { n: data.maxPerUser || t('policy.unlimited') });
@@ -1889,9 +1916,9 @@ function initServices(owner = false) {
       // Only the rights API_SERVICE_ACCOUNT_OWNER_RIGHTS allows can be given.
       for (const x of RIGHTS) /** @type {HTMLElement} */ ($(`svc-right-${x}`).parentElement).hidden = !data.owners.rights.includes(x);
     }
-    $('svc-token-expires').replaceChildren(
-      ...data.expiry.map((/** @type {string} */ o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === data.defaultExpiry })),
-    );
+    expiry.all = data.expiry;
+    expiry.def = data.defaultExpiry;
+    fitToken();
     const shown = list.filter((s) => fits([...s.owners, ...s.ownerNames, ...s.ownerGroups, ...s.ownerGroupNames], s.lastUsed ?? null));
     showRows($('svc-rows'), [
       ...shown.map((/** @type {any} */ s) => {
@@ -1971,6 +1998,7 @@ function initServices(owner = false) {
     }
   });
   $('svc-token-open').addEventListener('click', () => {
+    fitToken();
     tokDlg.showModal();
     $('svc-token-name').focus();
   });
@@ -1979,12 +2007,16 @@ function initServices(owner = false) {
   $('svc-token-form').addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
     const access = /** @type {HTMLInputElement | null} */ (document.querySelector('input[name="svc-access"]:checked'))?.value || 'create';
-    const scopes = [...(access === 'both' ? ['create', 'read'] : [access]), ...['status', 'burn'].filter((s) => $(`svc-scope-${s}`).checked), ...['admin', 'services'].filter((s) => $(`svc-scope-${s}`)?.checked)];
+    // "none": no secrets, only the boxes below (e.g. just "services" for a pipeline).
+    const scopes = [...(access === 'both' ? ['create', 'read'] : access === 'none' ? [] : [access]), ...['status', 'burn'].filter((s) => $(`svc-scope-${s}`).checked), ...['admin', 'services'].filter((s) => $(`svc-scope-${s}`)?.checked)];
+    if (!scopes.length) return showError($('svc-token-error'), t('tokens.errorScopes'), $('svc-access-create'));
+    const ips = $('svc-token-ips').value.split(/[\s,;]+/).filter(Boolean);
+    if (privileged() && expiry.ips && !ips.length) return showError($('svc-token-error'), t('tokens.errorIps'), $('svc-token-ips'));
     const r = await post(`${base}/${encodeURIComponent(current)}/tokens`, {
       name: $('svc-token-name').value.trim() || current,
       expires: $('svc-token-expires').value,
       scopes,
-      ips: $('svc-token-ips').value.split(/[\s,;]+/).filter(Boolean),
+      ips,
     });
     if (r.status === 201) {
       done('');

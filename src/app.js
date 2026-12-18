@@ -1721,6 +1721,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const all = await tokens.list('');
     res.json({
       adminScope: tokens.c.adminTokens.enabled,
+      // For tokens with "admin" or "services": API_ADMIN_TOKEN_MAX_EXPIRY and API_ADMIN_TOKEN_REQUIRE_IP.
+      adminExpiry: tokens.adminExpiry(),
+      adminRequireIp: tokens.c.adminTokens.requireIp,
       expiry: tokens.c.expiryOptions,
       defaultExpiry: tokens.c.defaultExpiry,
       // API_TOKEN_MAX_PER_USER: what an empty "max" means (0 = no limit).
@@ -1815,7 +1818,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       throw new ApiError(403, 'admin_scope_not_allowed', `This token may not issue tokens with the scope "${refused}" (only a signed-in admin${refused === ADMIN_SCOPE ? ', or an admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN' : ''})`, { scope: refused });
     }
     const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, privileged);
-    if ('error' in r) throw new ApiError(400, r.error, r.message, r.allowed ? { allowed: r.allowed } : {});
+    if ('error' in r) throw new ApiError(400, r.error, r.message, { ...(r.allowed ? { allowed: r.allowed } : {}), ...(r.maxExpiry ? { maxExpiry: r.maxExpiry } : {}) });
     return r;
   };
 
@@ -1885,7 +1888,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const issueOwned = async (req, res, svc, b) => {
     if (!svc.enabled) throw new ApiError(409, 'disabled', 'The service account is disabled');
     const r = await /** @type {Tokens} */ (tokens).issueService(svc, b, []);
-    if ('error' in r) throw new ApiError(400, r.error, r.message, r.allowed ? { allowed: r.allowed } : {});
+    if ('error' in r) throw new ApiError(400, r.error, r.message, { ...(r.allowed ? { allowed: r.allowed } : {}), ...(r.maxExpiry ? { maxExpiry: r.maxExpiry } : {}) });
     return r;
   };
 
