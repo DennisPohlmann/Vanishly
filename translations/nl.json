@@ -259,6 +259,7 @@
   "filter.used.older": "Niet in de afgelopen 30 dagen",
   "filter.used.never": "Nooit",
   "svc.filterOwnerHint": "Eigenaar of eigenaarsgroep (deel van het adres of de naam)",
+  "svc.badge": "Serviceaccount",
   "admin.exportCsv": "CSV exporteren",
   "admin.exportJson": "JSON-regels exporteren",
   "admin.verify": "De hashketen controleren",

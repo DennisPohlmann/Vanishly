@@ -1438,7 +1438,12 @@ function usedFits(lastUsed, used, now = Date.now()) {
  */
 function tokenRow(tok, admin, reload, revokeUrl = `/api/v1/${admin ? 'admin/' : ''}tokens/${tok.id}/revoke`) {
   const tr = document.createElement('tr');
-  if (admin) tr.append(cell(tok.ownerName && tok.ownerName !== tok.owner ? [tok.ownerName, tok.owner] : tok.owner));
+  if (admin) {
+    // A service account's token: its name and a badge, not the internal "svc:" owner.
+    const td = cell(tok.service || (tok.ownerName && tok.ownerName !== tok.owner ? [tok.ownerName, tok.owner] : tok.owner));
+    if (tok.service) td.append(' ', Object.assign(document.createElement('span'), { className: 'badge', textContent: t('svc.badge') }));
+    tr.append(td);
+  }
   tr.append(cell(tok.name), cell(`${tok.prefix}…`, 'mono'), cell(tok.expires ? fmt(tok.expires) : t('tokens.never')), cell(tok.lastUsed ? fmt(tok.lastUsed) : t('tokens.unused')), cell(tok.ips.length ? tok.ips : t('tokens.anyIp'), 'mono'));
   // What it may do; a scope the owner's policy took away since is marked.
   tr.append(

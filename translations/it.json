@@ -259,6 +259,7 @@
   "filter.used.older": "Non negli ultimi 30 giorni",
   "filter.used.never": "Mai",
   "svc.filterOwnerHint": "Proprietario o gruppo proprietario (parte dell’indirizzo o del nome)",
+  "svc.badge": "Account di servizio",
   "admin.exportCsv": "Esporta CSV",
   "admin.exportJson": "Esporta righe JSON",
   "admin.verify": "Verifica la catena di hash",
