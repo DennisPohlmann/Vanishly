@@ -21,9 +21,10 @@ import { Users } from './users.js';
 
 /** @typedef {NonNullable<import('./config.js').Config['auth']>} AuthConfig */
 /**
- * @typedef {{ name: string, user: string, mail?: string, ids: string[], app?: boolean,
+ * @typedef {{ name: string, user: string, mail?: string, email?: string, ids: string[], app?: boolean,
  *   token?: { id: string, name: string, scopes: string[] }, service?: string, admin?: boolean, sv?: string }} User
  * user: the sign-in address (the key); mail: the address shown instead (ENTRA_SHOW_ADDRESS=mail);
+ * email: Entra: the mail address when it differs from user (for the audit log);
  * ids: the recipient hashes this user matches (addresses and groups);
  * token: set when the request came with an API token (src/tokens.js); service: the
  * technical user it belongs to (then user is "svc:<name>"); admin: a local account
@@ -239,7 +240,8 @@ export class Auth {
     const groups = await this.groupsOf(claims);
     for (const g of groups) ids.push(this.hash('g', g));
     const name = typeof claims.name === 'string' && claims.name.trim() ? claims.name.trim() : user[0] || '';
-    return { name: name.slice(0, 100), user: user[0] || '', ...(this.c.showMail && mail && mail !== user[0] ? { mail } : {}), ids };
+    const other = mail && mail !== user[0] ? mail : '';
+    return { name: name.slice(0, 100), user: user[0] || '', ...(this.c.showMail && other ? { mail: other } : {}), ...(other ? { email: other } : {}), ids };
   }
 
   /**
@@ -534,7 +536,7 @@ export class Auth {
     const key = `${this.p}sess:${sha256(sid)}`;
     await this.redis
       .multi()
-      .hSet(key, { name: who.name, user: who.user, ...(who.mail ? { mail: who.mail } : {}), ids: who.ids.join(' '), created: String(Date.now()), ...(idToken ? { it: idToken } : {}), ...(who.sv ? { sv: who.sv } : {}) })
+      .hSet(key, { name: who.name, user: who.user, ...(who.mail ? { mail: who.mail } : {}), ...(who.email ? { email: who.email } : {}), ids: who.ids.join(' '), created: String(Date.now()), ...(idToken ? { it: idToken } : {}), ...(who.sv ? { sv: who.sv } : {}) })
       .expire(key, this.c.sessionTtl)
       .exec();
     return sid;
@@ -629,7 +631,7 @@ export class Auth {
       const u = await this.users.get(h.user);
       return u && !u.disabled && u.sv === h.sv ? this.users.identity(u) : null;
     }
-    return { name: h.name, user: h.user, ...(h.mail ? { mail: h.mail } : {}), ids: h.ids.split(' ').filter(Boolean) };
+    return { name: h.name, user: h.user, ...(h.mail ? { mail: h.mail } : {}), ...(h.email ? { email: h.email } : {}), ids: h.ids.split(' ').filter(Boolean) };
   }
 
   /**

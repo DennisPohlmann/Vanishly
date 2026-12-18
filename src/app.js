@@ -440,7 +440,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (u.token && u.service) return /** @type {import('./audit.js').Actor} */ ({ type: 'service_account', user: u.user, name: u.name, token: { id: u.token.id, name: u.token.name }, onBehalfOf: headerText(req, 'x-on-behalf-of', 200) });
     if (u.token) return /** @type {import('./audit.js').Actor} */ ({ type: 'api_token', user: u.user, name: u.name, token: { id: u.token.id, name: u.token.name }, onBehalfOf: headerText(req, 'x-on-behalf-of', 200) });
     if (u.app) return /** @type {import('./audit.js').Actor} */ ({ type: 'app', name: u.name, onBehalfOf: headerText(req, 'x-on-behalf-of', 200) });
-    return /** @type {import('./audit.js').Actor} */ ({ type: 'user', user: u.user, name: u.name });
+    return /** @type {import('./audit.js').Actor} */ ({ type: 'user', user: u.user, name: u.name, ...(u.email ? { email: u.email } : {}) });
   };
   /**
    * Writes an audit event for this request. critical: with AUDIT_LOG_FAIL=closed

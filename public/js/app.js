@@ -1456,7 +1456,9 @@ function initSecrets(url) {
         const opened = cell(s.views.length ? '' : s.denied ? t('secrets.denied', { n: s.denied }) : '', 'wide');
         for (const v of s.views) {
           const line = document.createElement('div');
-          line.textContent = `${fmt(v.at)} · ${v.token ? `${v.by} (${v.token})` : person(v.name, v.by) || t('secrets.anonymous')} · ${t(`secrets.via.${v.via}`)}`;
+          // The mail address too, where it differs from the sign-in address (Entra).
+          const by = [person(v.name, v.by), v.email].filter(Boolean).join(' · ');
+          line.textContent = `${fmt(v.at)} · ${v.token ? `${v.by} (${v.token})` : by || t('secrets.anonymous')} · ${t(`secrets.via.${v.via}`)}`;
           const from = [v.ip, v.userAgent].filter(Boolean).join(' · ');
           if (from) line.append(Object.assign(document.createElement('small'), { className: 'cell-note', textContent: from }));
           opened.append(line);

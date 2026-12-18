@@ -35,7 +35,8 @@ const ECS_VERSION = '8.11.0';
 
 /**
  * @typedef {{ type: 'user' | 'api_token' | 'service_account' | 'app' | 'anonymous' | 'system', user?: string, name?: string,
- *   token?: { id: string, name: string }, onBehalfOf?: string }} Actor
+ *   token?: { id: string, name: string }, onBehalfOf?: string, email?: string }} Actor
+ * email: the mail address where it differs from user (Entra)
  * @typedef {{ users?: string[], groups?: string[], names?: string[] }} People names: the full name of each of users ("" unknown)
  * @typedef {{
  *   id?: string, ts?: Date, type: string, outcome?: 'success' | 'denied' | 'error', reason?: string,
@@ -182,7 +183,7 @@ export function formatEvent(e, format, service, chain) {
       type: e.type,
       outcome: e.outcome || 'success',
       reason: e.reason,
-      actor: { type: a.type, user: a.user, name: a.name, token: a.token, on_behalf_of: a.onBehalfOf },
+      actor: { type: a.type, user: a.user, name: a.name, email: a.email, token: a.token, on_behalf_of: a.onBehalfOf },
       secret: vanishly.secret,
       recipients: e.recipients,
       responsible: e.responsible,
@@ -215,7 +216,7 @@ export function formatEvent(e, format, service, chain) {
         outcome: e.outcome === 'success' || !e.outcome ? 'success' : 'failure',
         reason: e.reason,
       },
-      user: a.user || a.name ? { id: a.user, name: a.user || a.name, full_name: a.name, email: a.user } : undefined,
+      user: a.user || a.name ? { id: a.user, name: a.user || a.name, full_name: a.name, email: a.email || a.user } : undefined,
       related: { user: related },
       source: { ip: e.source?.ip },
       user_agent: { original: e.source?.userAgent },
@@ -247,7 +248,7 @@ export function formatEvent(e, format, service, chain) {
       'user.id': a.user,
       'user.name': a.user || a.name,
       'user.full_name': a.name,
-      'user.email': a.user,
+      'user.email': a.email || a.user,
       'vanishly.actor.type': a.type,
       'vanishly.actor.token.id': a.token?.id,
       'vanishly.actor.token.name': a.token?.name,
@@ -326,7 +327,7 @@ export function normalize(r) {
       type: String(at['event.name'] || '').replace(/^vanishly\./, ''),
       outcome: at['vanishly.event.outcome'],
       reason: at['vanishly.event.reason'] || '',
-      actor: { type: at['vanishly.actor.type'], user: at['user.id'] || '', name: at['user.full_name'] || '', token: at['vanishly.actor.token.name'] || '', onBehalfOf: at['vanishly.actor.on_behalf_of'] || '' },
+      actor: { type: at['vanishly.actor.type'], user: at['user.id'] || '', name: at['user.full_name'] || '', email: at['user.email'] || '', token: at['vanishly.actor.token.name'] || '', onBehalfOf: at['vanishly.actor.on_behalf_of'] || '' },
       recipients: [...(at['vanishly.recipients.users'] || []), ...(at['vanishly.recipients.groups'] || [])],
       recipientNames: at['vanishly.recipients.names'] || [],
       comment: at['vanishly.comment'] || '',
@@ -345,13 +346,13 @@ export function normalize(r) {
   }
   const v = c.format === 'ecs' ? r.vanishly || {} : r;
   const ev = c.format === 'ecs' ? v.event || {} : r;
-  const actor = c.format === 'ecs' ? { ...(v.actor || {}), user: r.user?.id, name: r.user?.full_name } : r.actor || {};
+  const actor = c.format === 'ecs' ? { ...(v.actor || {}), user: r.user?.id, name: r.user?.full_name, email: r.user?.email } : r.actor || {};
   return {
     ts: c.format === 'ecs' ? r['@timestamp'] : r.ts,
     type: ev.type,
     outcome: ev.outcome,
     reason: ev.reason || '',
-    actor: { type: actor.type, user: actor.user || '', name: actor.name || '', token: actor.token?.name || '', onBehalfOf: actor.on_behalf_of || '' },
+    actor: { type: actor.type, user: actor.user || '', name: actor.name || '', email: actor.email || '', token: actor.token?.name || '', onBehalfOf: actor.on_behalf_of || '' },
     recipients: [...(v.recipients?.users || []), ...(v.recipients?.groups || [])],
     // The full names of the users among them, in the same order ("" unknown; older entries: none).
     recipientNames: v.recipients?.names || [],
@@ -409,7 +410,7 @@ export function secretsOverview(events, f = {}, now = Date.now()) {
     }
     if (!s) continue; // created before the log began
     if (e.type === 'secret.revealed') {
-      s.views.push({ at: e.ts, by: e.actor.user || '', name: e.actor.name || '', type: e.actor.type, token: e.actor.token, via: e.actor.token ? 'token' : e.details.via === 'server' ? 'api' : 'browser', ip: e.ip || '', userAgent: e.userAgent || '' });
+      s.views.push({ at: e.ts, by: e.actor.user || '', name: e.actor.name || '', email: e.actor.email && e.actor.email !== e.actor.user ? e.actor.email : '', type: e.actor.type, token: e.actor.token, via: e.actor.token ? 'token' : e.details.via === 'server' ? 'api' : 'browser', ip: e.ip || '', userAgent: e.userAgent || '' });
     } else if (e.type === 'secret.reveal_denied') s.denied++;
     else if (e.type === 'secret.burned') s.burned = { at: e.ts, reason: e.reason, by: e.actor.user || '' };
   }

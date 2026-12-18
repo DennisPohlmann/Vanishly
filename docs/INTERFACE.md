@@ -254,7 +254,7 @@ shows `expired`).
 | event | `event.action`, `event.id`, `event.category`, `event.type`, `event.outcome` (success/failure), `event.reason`, `vanishly.event.outcome` (success/denied/error) | `Attributes["event.name"]` = `vanishly.<type>`, `vanishly.event.*` | `type`, `id`, `outcome`, `reason` |
 | level | `log.level` (info, warn, error) | `SeverityText`, `SeverityNumber` (9, 13, 17) | from `outcome` |
 | text | `message` | `Body` | `message` |
-| actor | `user.id`/`user.name`/`user.email` (address), `user.full_name`, `vanishly.actor.type`, `.token`, `.on_behalf_of`, `labels.token_name` | `user.*`, `vanishly.actor.*` | `actor` |
+| actor | `user.id`/`user.name` (sign-in address), `user.email` (Entra: the mail address where it differs, else the sign-in address), `user.full_name`, `vanishly.actor.type`, `.token`, `.on_behalf_of`, `labels.token_name` | `user.*`, `vanishly.actor.*` | `actor` |
 | for whom | `vanishly.recipients`, `vanishly.responsible` (`users`, `groups`, `names`: the full name of each of `users`, "" unknown, only when one is known), `related.user` | `vanishly.recipients.*`, `vanishly.responsible.*` | `recipients`, `responsible` |
 | secret | `vanishly.secret.ref`, `.receipt_ref` (HMACs) | `vanishly.secret.*` | `secret` |
 | request | `source.ip`, `user_agent.original`, `http.request.method`, `http.request.id` (run id), `url.path` (route, no ids), `http.response.status_code`, `trace.id`, `labels.run_id` | `client.address`, `user_agent.original`, `http.request.method`, `http.route`, `http.response.status_code`, `TraceId`, `SpanId`, `vanishly.run_id` | `source`, `http`, `run_id`, `trace_id` |

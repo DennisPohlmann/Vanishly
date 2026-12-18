@@ -7594,6 +7594,10 @@
                 "name": {
                   "type": "string"
                 },
+                "email": {
+                  "type": "string",
+                  "description": "Entra: the mail address of who opened it, where it differs from the sign-in address in by; else empty"
+                },
                 "type": {
                   "type": "string"
                 },

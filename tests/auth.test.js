@@ -513,6 +513,21 @@ test('ENTRA_SHOW_ADDRESS=mail: the mail address is shown, searched and matches a
   assert.equal((await noGraph.call('/api/v1/me', { cookie: unverified })).data.mail, undefined);
 });
 
+test('admin Secrets tab: who opened it with the mail address next to the UPN', opts, async () => {
+  const { call, login } = await startApp({ ENTRA_GRAPH_ENABLE: 'true', ADMIN_USERS: 'alice@example.com', AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_REDIS_ENABLE: 'true', AUDIT_LOG_STDOUT_ENABLE: 'false' });
+  mock.mail[BOB.oid] = 'Bob.Example@example.com';
+  const alice = (await login(ALICE)).cookie;
+  const c = await create(call, alice, {});
+  const bob = (await login(BOB)).cookie;
+  assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).status, 200);
+  const list = await call('/api/v1/admin/secrets', { cookie: alice });
+  const v = list.data.secrets[0].views[0];
+  assert.deepEqual([v.by, v.email], ['bob@example.com', 'bob.example@example.com']);
+  // Alice has no other mail address: none twice.
+  assert.equal((await call(`/api/v1/secrets/${(await create(call, alice, {})).data.id}/reveal`, { cookie: alice, body: {} })).status, 200);
+  assert.equal((await call('/api/v1/admin/secrets', { cookie: alice })).data.secrets[0].views[0].email, '');
+});
+
 test('UPN and mail both work as recipient; RECIPIENTS_DIRECTORY_ONLY refuses unknown addresses', opts, async () => {
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost', RECIPIENTS_DIRECTORY_ONLY: 'true' }), /ENTRA_GRAPH_ENABLE=true/);
   mock.mail[BOB.oid] = 'bob.example@example.com';
