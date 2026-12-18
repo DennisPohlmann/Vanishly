@@ -518,5 +518,15 @@
   "docs.clients.libText": "Ogni libreria ha create (cifra qui e restituisce il link di condivisione e il link di stato), open (consuma una visualizzazione e decifra qui) e un metodo per ogni endpoint dell'API. Un token API è il secondo argomento se il server usa l'accesso.",
   "docs.clients.libHint": "L'intera API è descritta nella pagina API collegata nel piè di pagina.",
   "dialog.ok": "OK",
-  "dialog.cancel": "Annulla"
+  "dialog.cancel": "Annulla",
+  "pager.label": "Pagine",
+  "pager.first": "Prima pagina",
+  "pager.prev": "Pagina precedente",
+  "pager.next": "Pagina successiva",
+  "pager.last": "Ultima pagina",
+  "pager.page": "Pagina {n}",
+  "pager.pageInput": "Pagina",
+  "pager.of": "di {n}",
+  "pager.go": "Vai",
+  "pager.showing": "Voci da {from} a {to} di {total}"
 }

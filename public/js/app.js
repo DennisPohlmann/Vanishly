@@ -1218,6 +1218,108 @@ function labelCells(tbody) {
   for (const tr of tbody.querySelectorAll('tr')) [...tr.children].forEach((td, i) => heads[i] && /** @type {HTMLElement} */ (td).setAttribute('data-label', heads[i]));
 }
 
+/** Rows per page of every list. */
+const PAGE = 100;
+
+/**
+ * Page controls under the table of tbody: "Showing 1 to 100 of N entries",
+ * « ‹ 1 2 3 4 5 … N › » and "Page [n] of N Go"; hidden while one page holds all.
+ * go(offset) shows that page and calls the returned function with (offset, total).
+ * @param {HTMLElement} tbody @param {(offset: number) => void} go
+ */
+function pager(tbody, go) {
+  const wrap = /** @type {HTMLElement} */ (tbody.closest('.table-wrap') || tbody.closest('table'));
+  const nav = document.createElement('nav');
+  nav.className = 'pager';
+  nav.setAttribute('aria-label', t('pager.label'));
+  wrap.after(nav);
+  const num = (/** @type {number} */ n) => n.toLocaleString(document.documentElement.lang || undefined);
+  let focusKey = '';
+  /** @param {number} offset @param {number} total */
+  return (offset, total) => {
+    const pages = Math.max(1, Math.ceil(total / PAGE));
+    const page = Math.min(Math.floor(offset / PAGE) + 1, pages);
+    nav.hidden = pages < 2;
+    if (nav.hidden) return void nav.replaceChildren();
+    /** @param {string} key @param {string} text @param {number} to @param {string} label */
+    const btn = (key, text, to, label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-small';
+      b.textContent = text;
+      b.dataset.key = key;
+      b.setAttribute('aria-label', label);
+      if (to === page) {
+        if (/^\d+$/.test(key)) b.setAttribute('aria-current', 'page');
+        else b.disabled = true;
+      }
+      b.addEventListener('click', () => {
+        focusKey = key;
+        go((to - 1) * PAGE);
+      });
+      return b;
+    };
+    const list = document.createElement('div');
+    list.className = 'pager-pages';
+    list.append(btn('first', '«', 1, t('pager.first')), btn('prev', '‹', Math.max(1, page - 1), t('pager.prev')));
+    const from = Math.max(1, Math.min(page - 2, pages - 4));
+    const to = Math.min(pages, from + 4);
+    const gap = () => Object.assign(document.createElement('span'), { className: 'pager-gap', textContent: '…' });
+    if (from > 1) list.append(btn('1', num(1), 1, t('pager.page', { n: num(1) })), ...(from > 2 ? [gap()] : []));
+    for (let n = from; n <= to; n++) list.append(btn(String(n), num(n), n, t('pager.page', { n: num(n) })));
+    if (to < pages) list.append(...(to < pages - 1 ? [gap()] : []), btn(String(pages), num(pages), pages, t('pager.page', { n: num(pages) })));
+    list.append(btn('next', '›', Math.min(pages, page + 1), t('pager.next')), btn('last', '»', pages, t('pager.last')));
+    const form = document.createElement('form');
+    form.className = 'pager-jump';
+    const id = `${tbody.id}-page`;
+    const input = Object.assign(document.createElement('input'), { type: 'text', id, value: String(page), inputMode: 'numeric', size: 6, autocomplete: 'off' });
+    form.append(Object.assign(document.createElement('label'), { htmlFor: id, textContent: t('pager.pageInput') }), input, ` ${t('pager.of', { n: num(pages) })} `, Object.assign(document.createElement('button'), { type: 'submit', className: 'btn btn-small', textContent: t('pager.go') }));
+    form.addEventListener('submit', (/** @type {Event} */ e) => {
+      e.preventDefault();
+      const n = Math.min(Math.max(Number.parseInt(input.value, 10) || 1, 1), pages);
+      focusKey = 'input';
+      go((n - 1) * PAGE);
+    });
+    const status = Object.assign(document.createElement('p'), { className: 'hint pager-status', textContent: t('pager.showing', { from: num(offset + 1), to: num(Math.min(offset + PAGE, total)), total: num(total) }) });
+    status.setAttribute('role', 'status');
+    nav.replaceChildren(status, list, form);
+    // The clicked control was redrawn: focus its new copy (the current page where it is now disabled).
+    if (focusKey) {
+      const el = /** @type {HTMLButtonElement | HTMLInputElement | null} */ (focusKey === 'input' ? input : list.querySelector(`[data-key="${focusKey}"]`));
+      /** @type {HTMLElement | null} */ (el && !el.disabled ? el : list.querySelector('[aria-current]'))?.focus();
+      focusKey = '';
+    }
+  };
+}
+
+/** @type {WeakMap<HTMLElement, (rows: HTMLElement[]) => void>} */
+const pagedLists = new WeakMap();
+/**
+ * Shows rows in tbody one page at a time (the lists the browser gets whole);
+ * a reload keeps the page it was on.
+ * @param {HTMLElement} tbody @param {HTMLElement[]} rows
+ */
+function showRows(tbody, rows) {
+  let put = pagedLists.get(tbody);
+  if (!put) {
+    let all = /** @type {HTMLElement[]} */ ([]);
+    let offset = 0;
+    const show = (/** @type {number} */ off) => {
+      offset = Math.max(0, Math.min(off, Math.floor(Math.max(all.length - 1, 0) / PAGE) * PAGE));
+      tbody.replaceChildren(...all.slice(offset, offset + PAGE));
+      labelCells(tbody);
+      draw(offset, all.length);
+    };
+    const draw = pager(tbody, show);
+    put = (r) => {
+      all = r;
+      show(offset);
+    };
+    pagedLists.set(tbody, put);
+  }
+  put(rows);
+}
+
 /**
  * A row of the token tables, with a "Revoke" button while it is active.
  * @param {any} tok @param {boolean} admin @param {() => void} reload @param {string} [revokeUrl] '' for none
@@ -1270,8 +1372,7 @@ function initTokens() {
   const load = async () => {
     const { status, data } = await api('/api/v1/tokens');
     if (status !== 200) return showError($('token-list-error'), errorText(status));
-    $('token-rows').replaceChildren(...data.tokens.map((/** @type {any} */ tok) => tokenRow(tok, false, load)));
-    labelCells($('token-rows'));
+    showRows($('token-rows'), data.tokens.map((/** @type {any} */ tok) => tokenRow(tok, false, load)));
     $('token-none').hidden = data.tokens.length > 0;
     $('token-table').hidden = !data.tokens.length;
     // API_TOKEN_MAX_PER_USER: "2 of 3 active tokens"; at the limit no form, a notice instead.
@@ -1345,11 +1446,15 @@ function initAdmin() {
       }
       return p;
     };
-    const load = async () => {
+    // One page at a time from the server (offset, limit); the filter starts at the first.
+    const load = async (offset = 0) => {
       showError($('audit-error'), '');
-      const { status, data } = await api(`/api/v1/admin/audit?${query()}`);
+      const p = query();
+      p.set('offset', String(offset));
+      p.set('limit', String(PAGE));
+      const { status, data } = await api(`/api/v1/admin/audit?${p}`);
       if (status !== 200) return showError($('audit-error'), data.message || errorText(status));
-      $('audit-count').textContent = data.count ? t('admin.count', { n: data.count, source: data.source }) : t('admin.none');
+      $('audit-count').textContent = data.total ? t('admin.count', { n: data.total, source: data.source }) : t('admin.none');
       $('audit-rows').replaceChildren(
         ...data.events.map((/** @type {any} */ e) => {
           const tr = document.createElement('tr');
@@ -1370,7 +1475,9 @@ function initAdmin() {
         }),
       );
       labelCells($('audit-rows'));
+      pages(data.offset, data.total);
     };
+    const pages = pager($('audit-rows'), load);
     form.addEventListener('submit', (/** @type {Event} */ e) => {
       e.preventDefault();
       load();
@@ -1402,8 +1509,7 @@ function initAdmin() {
     const loadTokens = async () => {
       const { status, data } = await api('/api/v1/admin/tokens');
       if (status !== 200) return showError($('admin-tokens-error'), errorText(status));
-      $('admin-token-rows').replaceChildren(...data.tokens.map((/** @type {any} */ tok) => tokenRow(tok, true, loadTokens)));
-      labelCells($('admin-token-rows'));
+      showRows($('admin-token-rows'), data.tokens.map((/** @type {any} */ tok) => tokenRow(tok, true, loadTokens)));
       $('admin-tokens-none').hidden = data.tokens.length > 0;
     };
     loadTokens();
@@ -1443,16 +1549,21 @@ function initSecrets(url) {
   const canBurn = admin?.dataset.burn === '1';
   /** @param {any} s */
   const who = (s) => (s.creator.token ? `${s.creator.user} (${s.creator.token})` : person(s.creator.name, s.creator.user) || t(`secrets.anonymous`));
-  const load = async () => {
+  let shown = 0;
+  // One page at a time from the server; the filter starts at the first, a burn reloads this one.
+  const load = async (offset = 0) => {
     const p = new URLSearchParams();
     for (const el of form.querySelectorAll('input, select')) {
       const v = /** @type {HTMLInputElement} */ (el).value.trim();
       if (v) p.set(el.name, el.type === 'datetime-local' ? new Date(v).toISOString() : v);
     }
+    p.set('offset', String(offset));
+    p.set('limit', String(PAGE));
     const { status, data } = await api(`${url}?${p}`);
     if (status !== 200) return showError($('secrets-error'), data.message || errorText(status));
     showError($('secrets-error'), '');
-    $('secrets-count').textContent = data.count ? t('secrets.count', { n: data.count }) : t('admin.none');
+    shown = data.offset;
+    $('secrets-count').textContent = data.total ? t('secrets.count', { n: data.total }) : t('admin.none');
     $('secrets-rows').replaceChildren(
       ...data.secrets.map((/** @type {any} */ s) => {
         const tr = document.createElement('tr');
@@ -1488,7 +1599,7 @@ function initSecrets(url) {
               btn.disabled = false;
               return showError($('secrets-error'), r.data.message || errorText(r.status));
             }
-            load();
+            load(shown);
           });
           act.append(btn);
         }
@@ -1497,7 +1608,9 @@ function initSecrets(url) {
       }),
     );
     labelCells($('secrets-rows'));
+    pages(data.offset, data.total);
   };
+  const pages = pager($('secrets-rows'), load);
   form.addEventListener('submit', (/** @type {Event} */ e) => {
     e.preventDefault();
     load();
@@ -1572,7 +1685,7 @@ function initServices(owner = false) {
     const svc = list.find((/** @type {any} */ x) => x.name === name);
     // Owners: only what they may do with this technical user.
     const may = (/** @type {string} */ right) => !owner || Boolean(svc?.rights.includes(right));
-    $('svc-token-rows').replaceChildren(
+    showRows($('svc-token-rows'), [
       ...data.tokens.map((/** @type {any} */ tok) => {
         // A technical user's token: revoked through the admin API (the personal one finds only your own).
         const revokeUrl = owner ? `${base}/${encodeURIComponent(name)}/tokens/${tok.id}/revoke` : `/api/v1/admin/tokens/${tok.id}/revoke`;
@@ -1596,8 +1709,7 @@ function initServices(owner = false) {
         }
         return tr;
       }),
-    );
-    labelCells($('svc-token-rows'));
+    ]);
     $('svc-token-ips').value = svc ? svc.ips.join('\n') : '';
     $('svc-token-form').hidden = !svc?.enabled || !may('issue');
   };
@@ -1634,7 +1746,7 @@ function initServices(owner = false) {
     $('svc-token-expires').replaceChildren(
       ...data.expiry.map((/** @type {string} */ o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === data.defaultExpiry })),
     );
-    $('svc-rows').replaceChildren(
+    showRows($('svc-rows'), [
       ...list.map((/** @type {any} */ s) => {
         const tr = document.createElement('tr');
         const st = document.createElement('td');
@@ -1671,8 +1783,7 @@ function initServices(owner = false) {
         tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.responsible), cell(s.owners), cell(s.ownerGroups), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
         return tr;
       }),
-    );
-    labelCells($('svc-rows'));
+    ]);
     $('svc-none').hidden = list.length > 0;
     if (current) await detail(current);
   };
@@ -1783,7 +1894,7 @@ function initUsers() {
     const { status, data } = await api('/api/v1/admin/users');
     if (status !== 200) return showError(err, errorText(status));
     me = data.me;
-    $('users-rows').replaceChildren(
+    showRows($('users-rows'), [
       ...data.users.map((/** @type {any} */ u) => {
         const tr = document.createElement('tr');
         const st = document.createElement('td');
@@ -1820,8 +1931,7 @@ function initUsers() {
         tr.append(cell(u.user, 'mono'), cell(u.name), cell(t(`users.role.${u.role}`)), cell(u.groups), st, act);
         return tr;
       }),
-    );
-    labelCells($('users-rows'));
+    ]);
     $('users-none').hidden = data.users.length > 0;
   };
   $('users-cancel').addEventListener('click', resetForm);
@@ -1894,7 +2004,7 @@ function initPolicies() {
     $('policy-defaults').textContent =
       t('policy.defaults', { scopes: scopeText(d.allowedScopes), max: d.maxPerUser || t('policy.unlimited') }) +
       (d.scopesByGroup.length ? ` ${t('policy.byGroup', { list: d.scopesByGroup.map((/** @type {any} */ g) => `${g.group}: ${scopeText(g.scopes)}`).join('; ') })}` : '');
-    $('policy-rows').replaceChildren(
+    showRows($('policy-rows'), [
       ...data.policies.map((/** @type {any} */ p) => {
         const tr = document.createElement('tr');
         const actions = document.createElement('td');
@@ -1914,8 +2024,7 @@ function initPolicies() {
         tr.append(cell(`${t(`policy.type.${p.type}`)}: ${p.subject}`), cell(scopeText(p.scopes)), cell(maxText(p.max)), cell(p.at ? `${fmt(p.at)} · ${p.by}` : p.by), actions);
         return tr;
       }),
-    );
-    labelCells($('policy-rows'));
+    ]);
     $('policy-none').hidden = data.policies.length > 0;
     suggest();
   };

@@ -32,6 +32,12 @@ With `AUDIT_COMMENT_MODE=optional` or `required` the form has a "Comment" field
 (what the secret is for, e.g. a ticket number): it goes into the audit log
 and onto the status page, not into the secret.
 
+Every list (audit log, secrets, "My secrets", API tokens, technical users
+and their tokens, users, policies) shows 100 entries per page: "Showing 1
+to 100 of N entries", page buttons (first, previous, numbers, next, last)
+and a "Page [n] of N" box to jump to a page. The audit log and the secrets
+lists are paged by the server (`offset`, `limit`), so a long log stays fast.
+
 Screenshots of these pages, in English and in both built-in templates, are
 in the [README](../README.md#screenshots) and in [screenshots/](screenshots/):
 the API tokens page (`desktop-light-7-api-tokens.png`) and the admin tabs

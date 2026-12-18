@@ -518,5 +518,15 @@
   "docs.clients.libText": "Chaque bibliothèque a create (chiffre ici et renvoie le lien de partage et le lien de statut), open (consomme une consultation et déchiffre ici) et une méthode par point d'accès de l'API. Un jeton d'API est le deuxième argument si le serveur utilise une connexion.",
   "docs.clients.libHint": "Toute l'API est décrite sur la page API, accessible depuis le pied de page.",
   "dialog.ok": "OK",
-  "dialog.cancel": "Annuler"
+  "dialog.cancel": "Annuler",
+  "pager.label": "Pages",
+  "pager.first": "Première page",
+  "pager.prev": "Page précédente",
+  "pager.next": "Page suivante",
+  "pager.last": "Dernière page",
+  "pager.page": "Page {n}",
+  "pager.pageInput": "Page",
+  "pager.of": "sur {n}",
+  "pager.go": "OK",
+  "pager.showing": "Affichage de {from} à {to} sur {total} entrées"
 }

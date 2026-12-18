@@ -1458,6 +1458,17 @@
               "maximum": 5000
             },
             "description": "default 200"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to skip (newest first), for paging: 0 (default) or more; `total` says how many match",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
           }
         ],
         "responses": {
@@ -1469,7 +1480,16 @@
                   "type": "object",
                   "properties": {
                     "count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "How many are on this page"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "How many match the filter in all"
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "description": "The offset of this page"
                     },
                     "details": {
                       "type": "boolean",
@@ -2657,6 +2677,17 @@
             }
           },
           {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to skip (newest first), for paging: 0 (default) or more; `total` says how many match",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          {
             "name": "format",
             "in": "query",
             "required": false,
@@ -2701,7 +2732,16 @@
                       ]
                     },
                     "count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "How many are on this page"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "How many match the filter in all (from Redis: among the newest 100 000 events)"
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "description": "The offset of this page"
                     },
                     "events": {
                       "type": "array",
@@ -3313,6 +3353,17 @@
             "description": "default 200"
           },
           {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to skip (newest first), for paging: 0 (default) or more; `total` says how many match",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          {
             "$ref": "#/components/parameters/RunId"
           },
           {
@@ -3331,7 +3382,16 @@
                   "type": "object",
                   "properties": {
                     "count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "description": "How many are on this page"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "How many match the filter in all"
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "description": "The offset of this page"
                     },
                     "details": {
                       "type": "boolean",

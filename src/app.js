@@ -1484,10 +1484,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       madeBy(s, me, svcs) ||
       // The log keeps recipients in plain text (listed groups by their name): they match the user's hashes as an address or a group.
       Auth.allowed(u, s.recipients.flatMap((/** @type {string} */ r) => [auth.hash('u', r), auth.hash('g', auth.c.groups.list.find((g) => g.name === r)?.id || r)]));
-    const list = await audit.secrets({ status: secretStatus(req), from: f.from, to: f.to, limit: f.limit, match });
+    const all = await audit.secrets({ status: secretStatus(req), from: f.from, to: f.to, all: true, match });
+    const list = all.slice(f.offset, f.offset + f.limit);
     // Addresses and browsers of who opened it: only for admins.
     for (const s of list) s.views = s.views.map((/** @type {any} */ { ip, userAgent, ...v }) => v);
-    res.json({ count: list.length, details: myDetailsOn, secrets: await showGroups(list) });
+    res.json({ count: list.length, total: all.length, offset: f.offset, details: myDetailsOn, secrets: await showGroups(list) });
   });
 
   /**
@@ -1542,8 +1543,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const f = auditFilter(req);
     const status = secretStatus(req);
     await ev(req, res, 'admin.secrets_viewed', { details: { filter: { creator: f.actor, recipient: f.recipient, status } } }, true);
-    const list = await audit.secrets({ creator: f.actor || (typeof req.query.creator === 'string' ? sanitizeText(req.query.creator, 200) : ''), recipient: f.recipient, status, from: f.from, to: f.to, limit: f.limit });
-    res.json({ count: list.length, details: adminDetailsOn, secrets: await showGroups(list) });
+    const all = await audit.secrets({ creator: f.actor || (typeof req.query.creator === 'string' ? sanitizeText(req.query.creator, 200) : ''), recipient: f.recipient, status, from: f.from, to: f.to, all: true });
+    const list = all.slice(f.offset, f.offset + f.limit);
+    res.json({ count: list.length, total: all.length, offset: f.offset, details: adminDetailsOn, secrets: await showGroups(list) });
   });
 
   // MY_SECRETS_DETAILS_ENABLE: an admin opens the status page of any secret, by its ref, as its creator sees it.
@@ -1960,9 +1962,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     };
     const limitN = q('limit', 6) ? Number(q('limit', 6)) : 200;
     if (!Number.isInteger(limitN) || limitN < 1 || limitN > 5000) throw new ApiError(400, 'invalid_limit', 'limit: 1 to 5000');
+    // Paging: skip this many (newest first).
+    const offsetN = q('offset', 10) ? Number(q('offset', 10)) : 0;
+    if (!Number.isInteger(offsetN) || offsetN < 0 || offsetN > 1e9) throw new ApiError(400, 'invalid_offset', 'offset: 0 or more');
     const outcome = q('outcome', 10);
     if (outcome && !/^(success|denied|error)$/.test(outcome)) throw new ApiError(400, 'invalid_outcome', 'outcome: success, denied or error');
-    return { type: q('type', 64), actor: q('actor'), recipient: q('recipient'), runId: q('runId', 128), outcome, q: q('q'), from: time('from'), to: time('to'), limit: limitN };
+    return { type: q('type', 64), actor: q('actor'), recipient: q('recipient'), runId: q('runId', 128), outcome, q: q('q'), from: time('from'), to: time('to'), limit: limitN, offset: offsetN };
   };
 
   api.get('/v1/admin/audit', limit('read'), async (req, res) => {
@@ -1973,7 +1978,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const format = req.query.format === 'csv' ? 'csv' : req.query.format === 'jsonl' ? 'jsonl' : 'json';
     // Reading the log is logged too (critical: no unlogged look).
     await ev(req, res, format === 'json' ? 'admin.audit_viewed' : 'admin.audit_exported', { details: { filter: { ...f, from: f.from ? new Date(f.from).toISOString() : undefined, to: f.to ? new Date(f.to).toISOString() : undefined }, format } }, true);
-    const { records, source } = await audit.query(f);
+    const { records, source, total } = await audit.query(f);
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     if (format === 'jsonl') {
       res.set('Content-Disposition', `attachment; filename="vanishly-audit-${stamp}.jsonl"`).type('application/x-ndjson');
@@ -1988,7 +1993,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       res.set('Content-Disposition', `attachment; filename="vanishly-audit-${stamp}.csv"`).type('text/csv; charset=utf-8');
       return void res.send([cols.join(','), ...rows].join('\r\n') + '\r\n');
     }
-    res.json({ source, format: audit.c.format, count: records.length, events: await showGroups(records.map((r) => ({ ...normalize(r), raw: r }))) });
+    res.json({ source, format: audit.c.format, count: records.length, total, offset: f.offset, events: await showGroups(records.map((r) => ({ ...normalize(r), raw: r }))) });
   });
 
   api.get('/v1/admin/audit/verify', limit('read'), async (req, res) => {
@@ -2157,7 +2162,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /** @param {import('express').Response} res */
   const lang = (res) => /** @type {string} */ (res.locals.lang);
 
-  const COMMON = ['theme', 'created', 'error', 'reveal', 'receipt', 'gone', 'views', 'rule', 'home', 'a11y', 'auth', 'tokens', 'admin', 'policy', 'secrets', 'svc', 'users', 'dialog'];
+  const COMMON = ['theme', 'created', 'error', 'reveal', 'receipt', 'gone', 'views', 'rule', 'home', 'a11y', 'auth', 'tokens', 'admin', 'policy', 'secrets', 'svc', 'users', 'dialog', 'pager'];
 
   /**
    * "Sign in" or the signed-in user with "Sign out" in the header.

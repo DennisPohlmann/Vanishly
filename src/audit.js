@@ -376,8 +376,8 @@ export function normalize(r) {
  * keys): one entry per secret ref with creator, recipients, comment,
  * expiry, the openings (who, when, how) and the state, newest first.
  * @param {Iterable<any>} events normalized events, oldest first
- * @param {{ creator?: string, recipient?: string, status?: string, from?: number, to?: number, limit?: number, match?: (s: any) => boolean }} [f]
- *   match: keeps only these secrets (MY_SECRETS_ENABLE: the user's own), before the limit
+ * @param {{ creator?: string, recipient?: string, status?: string, from?: number, to?: number, limit?: number, all?: boolean, match?: (s: any) => boolean }} [f]
+ *   match: keeps only these secrets (MY_SECRETS_ENABLE: the user's own), before the limit; all: no limit (the API pages the list)
  */
 export function secretsOverview(events, f = {}, now = Date.now()) {
   /** @type {Map<string, any>} */
@@ -428,7 +428,7 @@ export function secretsOverview(events, f = {}, now = Date.now()) {
     out.push(s);
   }
   out.reverse();
-  return out.slice(0, Math.min(Math.max(f.limit || 200, 1), 5000));
+  return f.all ? out : out.slice(0, Math.min(Math.max(f.limit || 200, 1), 5000));
 }
 
 // ------------------------------------------------------------------ reading
@@ -962,12 +962,14 @@ export class Audit {
 
   /**
    * Events for the admin view, newest first: from Redis (AUDIT_LOG_REDIS_ENABLE)
-   * or the file. Filters on the normalized view.
-   * @param {{ type?: string, actor?: string, recipient?: string, runId?: string, outcome?: string, from?: number, to?: number, q?: string, limit?: number }} f
-   * @returns {Promise<{ records: any[], source: string }>}
+   * or the file. Filters on the normalized view. offset/limit: the page;
+   * total: all that match (from Redis: among the newest 100 000 events).
+   * @param {{ type?: string, actor?: string, recipient?: string, runId?: string, outcome?: string, from?: number, to?: number, q?: string, limit?: number, offset?: number }} f
+   * @returns {Promise<{ records: any[], source: string, total: number }>}
    */
   async query(f) {
     const limit = Math.min(Math.max(f.limit || 200, 1), 5000);
+    const offset = Math.max(f.offset || 0, 0);
     /** @param {any} n */
     const match = (n) => {
       const t = Date.parse(n.ts);
@@ -986,23 +988,23 @@ export class Audit {
     const out = [];
     if (this.redis) {
       let end = '+';
-      // Newest first, in pages, at most 100 000 events scanned.
-      for (let scanned = 0; out.length < limit && scanned < 100000; ) {
+      let total = 0;
+      // Newest first, in pages, at most 100 000 events scanned; all of them, to count the matches.
+      for (let scanned = 0; scanned < 100000; ) {
         const page = await this.redis.xRevRange(`${this.p}audit`, end, '-', { COUNT: 500 });
         if (!page.length) break;
         for (const m of page) {
           if (m.id === end) continue;
-          scanned++;
+          if (++scanned > 100000) break;
           try {
             const rec = JSON.parse(m.message.e);
-            if (match(normalize(rec))) out.push(rec);
+            if (match(normalize(rec)) && total++ >= offset && out.length < limit) out.push(rec);
           } catch {}
-          if (out.length >= limit) break;
         }
         end = page[page.length - 1].id;
         if (page.length < 500) break;
       }
-      return { records: out, source: 'redis' };
+      return { records: out, source: 'redis', total };
     }
     if (this.c.file) {
       const text = await readAll(this.c.file);
@@ -1013,9 +1015,9 @@ export class Audit {
           if (match(normalize(rec))) all.push(rec);
         } catch {}
       }
-      return { records: all.slice(-limit).reverse(), source: 'file' };
+      return { records: all.reverse().slice(offset, offset + limit), source: 'file', total: all.length };
     }
-    return { records: [], source: '' };
+    return { records: [], source: '', total: 0 };
   }
 
   /**

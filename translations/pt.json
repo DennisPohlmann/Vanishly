@@ -518,5 +518,15 @@
   "docs.clients.libText": "Cada biblioteca tem create (cifra aqui e devolve o link de partilha e o link de estado), open (gasta uma visualização e decifra aqui) e um método por cada endpoint da API. Um token de API é o segundo argumento se o servidor usar início de sessão.",
   "docs.clients.libHint": "Toda a API está descrita na página API ligada no rodapé.",
   "dialog.ok": "OK",
-  "dialog.cancel": "Cancelar"
+  "dialog.cancel": "Cancelar",
+  "pager.label": "Páginas",
+  "pager.first": "Primeira página",
+  "pager.prev": "Página anterior",
+  "pager.next": "Página seguinte",
+  "pager.last": "Última página",
+  "pager.page": "Página {n}",
+  "pager.pageInput": "Página",
+  "pager.of": "de {n}",
+  "pager.go": "Ir",
+  "pager.showing": "A mostrar {from} a {to} de {total} entradas"
 }

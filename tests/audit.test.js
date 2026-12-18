@@ -754,6 +754,22 @@ async function secretLines(n, more = []) {
   return readFileSync(file, 'utf8').trim().split('\n');
 }
 
+test('query pages: offset and limit, newest first, total of all matches, from the file and from Redis', async () => {
+  const lines = await secretLines(7);
+  const file = join(dir, `paged-${Math.random()}.jsonl`);
+  writeFileSync(file, lines.join('\n') + '\n');
+  const base = { format: 'plain', stdout: false, failClosed: true, instance: 'unit', checkpoint: 0 };
+  const fromFile = new Audit(/** @type {any} */ ({ ...base, file, redis: false }), {});
+  const fromRedis = new Audit(/** @type {any} */ ({ ...base, redis: true }), { redis: memoryStream(lines), p: 'x:' });
+  for (const a of [fromFile, fromRedis]) {
+    const page = await a.query({ type: 'secret.created', offset: 2, limit: 3 });
+    assert.equal(page.total, 7);
+    assert.deepEqual(page.records.map((r) => normalize(r).secretRef), ['s4', 's3', 's2']);
+    assert.deepEqual((await a.query({ type: 'secret.created', offset: 6, limit: 3 })).records.map((r) => normalize(r).secretRef), ['s0']);
+    assert.equal((await a.query({ type: 'nope' })).total, 0);
+  }
+});
+
 test('secrets overview: the newest events of a stream longer than the window, not the oldest', async () => {
   const lines = await secretLines(2500, [{ type: 'secret.revealed', actor: { type: 'user', user: 'bob@example.com' }, secret: { ref: 's2495' } }]);
   const a = new Audit(/** @type {any} */ ({ format: 'plain', redis: true, stdout: false, failClosed: true, instance: 'unit', checkpoint: 0 }), { redis: memoryStream(lines), p: 'x:' });
@@ -819,6 +835,10 @@ test('admin interface: tabs, Redis warnings, secrets overview from the audit str
   assert.ok(s.views[0].ip && 'userAgent' in s.views[0], 'admins see from where and with what it was opened');
   for (const bad of [PLAIN, 'other', one.data.id, one.data.shareUrl.split('#')[1]]) assert.ok(!list.text.includes(bad), 'no content, id or key');
   assert.equal((await a.call('/api/v1/admin/secrets?status=opened', { cookie: alice })).data.count, 1);
+  // Paging: offset and limit pick the page, total counts all that match.
+  const p2 = (await a.call('/api/v1/admin/secrets?offset=1&limit=1', { cookie: alice })).data;
+  assert.deepEqual([p2.count, p2.total, p2.offset, p2.secrets[0].comment], [1, 2, 1, list.data.secrets[1].comment]);
+  assert.equal((await a.call('/api/v1/admin/secrets?offset=-1', { cookie: alice })).data.error, 'invalid_offset');
   assert.equal((await a.call('/api/v1/admin/secrets?status=nope', { cookie: alice })).data.error, 'invalid_status');
   assert.ok((await a.events()).some((e) => e.type === 'admin.secrets_viewed'));
   // Without the audit stream in Redis: no secrets tab, a warning.
@@ -851,6 +871,8 @@ test('MY_SECRETS_ENABLE: "My secrets" lists the own secrets and those for the us
   assert.deepEqual(await mine(carol), ['for it'], 'through the group');
   assert.deepEqual(await mine(dave), []);
   assert.equal((await a.call('/api/v1/me/secrets?status=opened', { cookie: alice })).data.count, 0);
+  const pg = (await a.call('/api/v1/me/secrets?offset=1&limit=5', { cookie: alice })).data;
+  assert.deepEqual([pg.count, pg.total, pg.offset], [1, 2, 1], 'paged');
   assert.equal((await a.call('/api/v1/me/secrets?status=nope', { cookie: alice })).data.error, 'invalid_status');
   assert.equal((await a.call('/api/v1/me/secrets')).status, 401);
   await a.call('/api/v1/open', { cookie: bob, body: { link: (await a.call('/api/v1/share', { cookie: alice, body: { secret: PLAIN, ttl: 600, recipients: ['bob@example.com'], comment: 'opened' } })).data.shareUrl } });
@@ -1464,6 +1486,12 @@ test('admin view: only admins, filters, CSV and JSON lines export, chain check; 
   assert.equal(q.data.count, 1);
   assert.equal(q.data.events[0].runId, 'r-1');
   assert.equal((await a.call('/api/v1/admin/audit?runId=nope', { cookie: alice })).data.count, 0);
+  // Paging: the same events, one page at a time, newest first; total counts all matches.
+  const whole = (await a.call('/api/v1/admin/audit?type=secret.', { cookie: alice })).data;
+  const second = (await a.call(`/api/v1/admin/audit?type=secret.&offset=1&limit=1`, { cookie: alice })).data;
+  assert.deepEqual([second.count, second.total, second.offset, whole.total], [Math.min(1, whole.count - 1), whole.count, 1, whole.count]);
+  if (whole.count > 1) assert.deepEqual(second.events[0].raw, whole.events[1].raw);
+  assert.equal((await a.call('/api/v1/admin/audit?offset=x', { cookie: alice })).data.error, 'invalid_offset');
   assert.equal((await a.call('/api/v1/admin/audit?from=yesterday', { cookie: alice })).data.error, 'invalid_time');
   const csv = await a.call('/api/v1/admin/audit?format=csv&type=secret.', { cookie: alice });
   assert.match(String(csv.headers.get('content-type')), /text\/csv/);

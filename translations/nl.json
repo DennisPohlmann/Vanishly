@@ -518,5 +518,15 @@
   "docs.clients.libText": "Elke bibliotheek heeft create (versleutelt hier en geeft de deellink en de statuslink terug), open (kost één weergave en ontsleutelt hier) en één methode per API-endpoint. Een API-token is het tweede argument als de server inloggen gebruikt.",
   "docs.clients.libHint": "De hele API staat beschreven op de API-pagina die in de voettekst is gelinkt.",
   "dialog.ok": "OK",
-  "dialog.cancel": "Annuleren"
+  "dialog.cancel": "Annuleren",
+  "pager.label": "Pagina's",
+  "pager.first": "Eerste pagina",
+  "pager.prev": "Vorige pagina",
+  "pager.next": "Volgende pagina",
+  "pager.last": "Laatste pagina",
+  "pager.page": "Pagina {n}",
+  "pager.pageInput": "Pagina",
+  "pager.of": "van {n}",
+  "pager.go": "Ga",
+  "pager.showing": "{from} tot {to} van {total} items"
 }

@@ -34,7 +34,7 @@ and `rule` give the rule of the form's checkbox in the language of the request:
 | `POST /api/v1/receipts/{id}/burn` | destroy the secret now (token scope `burn`; `RECEIPT_ACCESS=signed-in`: creator and responsible only) |
 | `GET /api/v1/downloads` | the command line clients of `/downloads`: `version`, per file `name`, `os`, `arch`, `platform`, `size`, `url` and `checksums` (`sha256`, `sha512`, `sha3_256`, `sha3_512`, `blake2b_512`), `checksumFiles` (their URLs), `signatures` (`repository`, `release`, `verify` command), `minVersion` and `recommendedVersion` (`DOWNLOADS_ENABLE`) |
 | `GET /api/v1/me` | who is signed in (sign-in on; `API_ME_ENABLE`) |
-| `GET /api/v1/me/secrets?status=&from=&to=&limit=` | the signed-in user's secrets (created by them, or for them or one of their groups, and with a session those of technical users they own with the owner right `secrets`) from the audit stream, metadata only, same shape as `/admin/secrets` without the `ip` and `userAgent` of the views (`MY_SECRETS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`; a session or an API token of the user with the scope `status`) |
+| `GET /api/v1/me/secrets?status=&from=&to=&limit=&offset=` | the signed-in user's secrets (created by them, or for them or one of their groups, and with a session those of technical users they own with the owner right `secrets`) from the audit stream, metadata only, same shape as `/admin/secrets` without the `ip` and `userAgent` of the views (`MY_SECRETS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`; a session or an API token of the user with the scope `status`) |
 | `GET /api/v1/me/secrets/{ref}` | the status of a secret the signed-in user (or, owner right `secrets`, session only, their technical user; audit `details.service`) created, by its ref from `/me/secrets`: the answer of `GET /api/v1/receipts/{id}` for its creator, without `secretPath` (`MY_SECRETS_DETAILS_ENABLE`, `MY_SECRETS_ENABLE`, `RECEIPT_ENABLE`; a session or a token with the scope `status`) |
 | `POST /api/v1/me/secrets/{ref}/burn` | burns it (same rules, `BURN_ENABLE`; a token needs the scope `burn`); `409 gone` when already gone |
 | `GET /api/v1/admin/secrets/{ref}` | admins: the status of any secret by its ref from `/admin/secrets`, as its creator sees it, without `secretPath`; `mayBurn` with `ADMIN_BURN_ENABLE` (burn: `POST /api/v1/admin/secrets/{ref}/burn`) (`MY_SECRETS_DETAILS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`, `RECEIPT_ENABLE`) |
@@ -306,7 +306,7 @@ copy elsewhere (stdout shipping, syslog, OTLP, Redis, a checkpoint) and
 | `POST /api/v1/service-accounts/{name}/tokens/{id}/rotate`, `.../{id}/revoke` | owner session | rotate (`graceSeconds`) or revoke one of its tokens; others (also for a name that does not exist) get `403 not_owner`, admins may use any; without the right (`issue`, `rotate`, `revoke`, `edit`) `403 right_not_granted` |
 | `GET /api/v1/admin/tokens`, `POST /api/v1/admin/tokens/{id}/revoke` | admin session | all tokens |
 | `GET/POST /api/v1/admin/token-policies` | admin session | token permissions per user and group (`API_TOKEN_ADMIN_POLICY_ENABLE`) |
-| `GET /api/v1/admin/audit?type=&outcome=&actor=&recipient=&runId=&q=&from=&to=&limit=&format=json\|csv\|jsonl` | admin session | the audit log, newest first; CSV cells that start with `= + - @` are prefixed with `'`; the last CSV column is `user_agent` |
+| `GET /api/v1/admin/audit?type=&outcome=&actor=&recipient=&runId=&q=&from=&to=&limit=&offset=&format=json\|csv\|jsonl` | admin session | the audit log, newest first, one page (`offset`, `limit`; the answer has `total`, all that match); CSV cells that start with `= + - @` are prefixed with `'`; the last CSV column is `user_agent` |
 | `GET /api/v1/admin/audit/verify` | admin session | the chain check of `AUDIT_LOG_FILE` |
 
 A token never manages tokens. Calls with a token:
@@ -343,7 +343,7 @@ cannot rotate itself.
 |---|---|
 | `GET /admin/status` | what is on, Redis persistence, warnings |
 | `GET /admin/audit`, `GET /admin/audit/verify` | audit log (filter, `format=csv\|jsonl`), chain check |
-| `GET /admin/secrets?creator=&recipient=&status=&from=&to=&limit=` | secrets overview from the audit stream (metadata only; `AUDIT_LOG_REDIS_ENABLE`); each view with `at`, `by`, `name`, `via` (browser, api, token), `ip` and `userAgent` (as `AUDIT_LOG_IP`/`AUDIT_LOG_USER_AGENT` record them) |
+| `GET /admin/secrets?creator=&recipient=&status=&from=&to=&limit=&offset=` | secrets overview from the audit stream (metadata only; `AUDIT_LOG_REDIS_ENABLE`), one page (`offset`, `limit`; `count` on this page, `total` all that match); each view with `at`, `by`, `name`, `via` (browser, api, token), `ip` and `userAgent` (as `AUDIT_LOG_IP`/`AUDIT_LOG_USER_AGENT` record them) |
 | `POST /admin/secrets/{ref}/burn` | burn a secret by its `ref` from the overview (`ADMIN_BURN_ENABLE`, `BURN_ENABLE`): `200 {state: "burned"}`, `409 gone` (already opened, expired or burned), `404` unknown |
 | `GET /admin/tokens`, `POST /admin/tokens/{id}/revoke` | all tokens |
 | `GET /admin/users`, `POST /admin/users` | `AUTH_PROVIDER=local`: the accounts (no hashes), `me` (the caller's own address), `minPasswordLength`; create `{user, password, name, role, groups, disabled}` |

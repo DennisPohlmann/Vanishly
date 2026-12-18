@@ -518,5 +518,15 @@
   "docs.clients.libText": "Każda biblioteka ma create (szyfruje lokalnie i zwraca link do udostępnienia oraz link statusu), open (zużywa jedno wyświetlenie i odszyfrowuje lokalnie) oraz jedną metodę na każdy endpoint API. Token API jest drugim argumentem, gdy serwer używa logowania.",
   "docs.clients.libHint": "Całe API jest opisane na stronie API, do której link jest w stopce.",
   "dialog.ok": "OK",
-  "dialog.cancel": "Anuluj"
+  "dialog.cancel": "Anuluj",
+  "pager.label": "Strony",
+  "pager.first": "Pierwsza strona",
+  "pager.prev": "Poprzednia strona",
+  "pager.next": "Następna strona",
+  "pager.last": "Ostatnia strona",
+  "pager.page": "Strona {n}",
+  "pager.pageInput": "Strona",
+  "pager.of": "z {n}",
+  "pager.go": "Przejdź",
+  "pager.showing": "Wpisy od {from} do {to} z {total}"
 }

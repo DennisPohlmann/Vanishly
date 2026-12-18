@@ -468,6 +468,8 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
   const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
   await app.locals.users.bootstrap();
   await app.locals.users.create({ user: 'bob@example.com', name: 'Bob Example', password: 'bobs-password-123', groups: ['finance'] });
+  // More audit events than fit on one page: the pager under the list.
+  for (let i = 0; i < 250; i++) await app.locals.audit.log({ type: 'audit.test', actor: { type: 'system' } });
   // A technical user the admin owns: "My technical users" in the menu.
   await app.locals.tokens.saveService({ name: 'api_aap', description: 'password resets', owners: ['admin@example.com', 'bob@example.com'] }, 'admin@example.com', true);
   handler = app;
@@ -502,6 +504,18 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.goto(`${base}/admin?tab=users`);
         await page.waitForSelector('#users-rows tr');
         problems.push(...(await scan(page, at('admin-users'))));
+        // Every list pages: "Showing 1 to 100 of N", the page buttons and the jump box.
+        await page.goto(`${base}/admin?tab=audit`);
+        await page.waitForSelector('.pager .pager-status');
+        assert.equal(await page.locator('#audit-rows tr').count(), 100);
+        problems.push(...(await scan(page, at('admin-audit-pager'))));
+        await page.click('.pager [data-key="next"]');
+        await page.waitForSelector('.pager [data-key="2"][aria-current="page"]');
+        assert.ok(await page.evaluate(() => document.activeElement?.getAttribute('data-key') === 'next'), 'focus stays on Next');
+        await page.fill('.pager-jump input', '1');
+        await page.click('.pager-jump button');
+        await page.waitForSelector('.pager [data-key="1"][aria-current="page"]');
+        assert.match((await page.textContent('.pager .pager-status')) || '', /^Showing 1 to 100 of \d+ entries$/);
         await page.goto(`${base}/admin?tab=services`);
         await page.waitForSelector('#svc-rows tr');
         problems.push(...(await scan(page, at('admin-services'))));

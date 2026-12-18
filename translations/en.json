@@ -518,5 +518,15 @@
   "docs.clients.libText": "Every library has create (encrypts here and returns the share link and the status link), open (takes one view and decrypts here) and one method per API endpoint. An API token is the second argument when the server uses sign-in.",
   "docs.clients.libHint": "The whole API is described on the API page linked in the footer.",
   "dialog.ok": "OK",
-  "dialog.cancel": "Cancel"
+  "dialog.cancel": "Cancel",
+  "pager.label": "Pages",
+  "pager.first": "First page",
+  "pager.prev": "Previous page",
+  "pager.next": "Next page",
+  "pager.last": "Last page",
+  "pager.page": "Page {n}",
+  "pager.pageInput": "Page",
+  "pager.of": "of {n}",
+  "pager.go": "Go",
+  "pager.showing": "Showing {from} to {to} of {total} entries"
 }
