@@ -1701,6 +1701,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       adminScope: tokens.c.adminTokens.enabled,
       expiry: tokens.c.expiryOptions,
       defaultExpiry: tokens.c.defaultExpiry,
+      // API_TOKEN_MAX_PER_USER: what an empty "max" means (0 = no limit).
+      maxPerUser: tokens.c.maxPerUser,
       // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the owners fields of the form, and what owners may do at most.
       owners: { enabled: ownersOn, rights: tokens.c.owners.rights, types: tokens.c.owners.types },
       services: list.map((s) => ({ ...svcView(s), activeTokens: all.filter((t) => t.svc === s.name && Tokens.active(t)).length })),

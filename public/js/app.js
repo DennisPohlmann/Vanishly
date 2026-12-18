@@ -1608,6 +1608,8 @@ function initServices(owner = false) {
       $('svc-scope-admin-wrap').hidden = !data.adminScope;
       $('svc-scope-services-wrap').hidden = !data.adminScope;
       ownersOn = data.owners.enabled;
+      // An empty field means the server default: show it.
+      $('svc-max').placeholder = t('policy.maxPlaceholder', { n: data.maxPerUser || t('policy.unlimited') });
       $('svc-owners-wrap').hidden = !ownersOn;
       // API_SERVICE_ACCOUNT_OWNER_TYPES: users, groups or both.
       ownerTypes = data.owners.types;
@@ -1875,6 +1877,7 @@ function initPolicies() {
     if (status !== 200) return showError(err, errorText(status));
     info = data;
     const d = data.defaults;
+    $('policy-max').placeholder = t('policy.maxPlaceholder', { n: d.maxPerUser || t('policy.unlimited') });
     $('policy-defaults').textContent =
       t('policy.defaults', { scopes: scopeText(d.allowedScopes), max: d.maxPerUser || t('policy.unlimited') }) +
       (d.scopesByGroup.length ? ` ${t('policy.byGroup', { list: d.scopesByGroup.map((/** @type {any} */ g) => `${g.group}: ${scopeText(g.scopes)}`).join('; ') })}` : '');
