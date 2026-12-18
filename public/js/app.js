@@ -1629,11 +1629,18 @@ function initAdmin() {
     load();
   }
   if (tab === 'tokens') {
+    /** @type {any[]} */ let all = [];
+    const show = (first = false) => {
+      const rows = all.filter((tok) => fits([tok.owner, tok.ownerName, tok.service], tok.lastUsed));
+      showRows($('admin-token-rows'), rows.map((tok) => tokenRow(tok, true, loadTokens)), first);
+      $('admin-tokens-none').hidden = rows.length > 0;
+    };
+    const fits = ownerUsedFilter(/** @type {HTMLFormElement | null} */ ($('admin-tokens-filter')), () => show(true));
     const loadTokens = async () => {
       const { status, data } = await api('/api/v1/admin/tokens');
       if (status !== 200) return showError($('admin-tokens-error'), errorText(status));
-      showRows($('admin-token-rows'), data.tokens.map((/** @type {any} */ tok) => tokenRow(tok, true, loadTokens)));
-      $('admin-tokens-none').hidden = data.tokens.length > 0;
+      all = data.tokens;
+      show();
     };
     loadTokens();
   }

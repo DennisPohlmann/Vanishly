@@ -58,6 +58,12 @@
 <section class="card card-wide" id="tab-tokens" hidden>
   <h2>{{ t:admin.tokens }}</h2>
   <p class="lead">{{ t:admin.tokensIntro }}</p>
+  <form id="admin-tokens-filter" class="filter-grid" autocomplete="off">
+    <div class="field"><label for="at-owner">{{ t:admin.col.owner }}</label><input type="search" id="at-owner" name="owner" maxlength="200"></div>
+    <div class="field"><label for="at-used">{{ t:tokens.col.lastUsed }}</label>
+      <select id="at-used" name="used"><option value="">{{ t:admin.any }}</option><option value="1">{{ t:filter.used.1 }}</option><option value="7">{{ t:filter.used.7 }}</option><option value="30">{{ t:filter.used.30 }}</option><option value="older">{{ t:filter.used.older }}</option><option value="never">{{ t:filter.used.never }}</option></select></div>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary">{{ t:admin.apply }}</button></div>
+  </form>
   <p class="notice notice-error" id="admin-tokens-error" role="alert" hidden></p>
   <div class="table-wrap">
     <table class="data">
