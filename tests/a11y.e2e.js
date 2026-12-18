@@ -520,7 +520,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.waitForSelector('#svc-rows tr');
         problems.push(...(await scan(page, at('admin-services'))));
         // New and Edit open the form in a window over the list; Cancel, Esc and Save close it.
-        await page.click('.svc-add >> nth=-1');
+        await page.click('.svc-add');
         await page.waitForSelector('#svc-dialog[open]');
         problems.push(...(await scan(page, at('admin-services-new'))));
         await page.click('#svc-cancel');
@@ -530,7 +530,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         assert.ok(await page.isDisabled('#svc-name'));
         await page.keyboard.press('Escape');
         await page.waitForSelector('#svc-dialog:not([open])', { state: 'attached' });
-        await page.click('.svc-add >> nth=0');
+        await page.click('.svc-add');
         assert.ok(!(await page.isDisabled('#svc-name')), 'Esc after Edit leaves the form empty for a new one');
         await page.click('#svc-cancel');
         await page.click('#svc-rows tr:first-child td:last-child button:nth-child(2)');
