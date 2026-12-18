@@ -350,7 +350,7 @@ export const SETTINGS = [
   'ADMIN_USERS', 'ADMIN_GROUPS', 'ADMIN_AUDIT_VIEW_ENABLE', 'ADMIN_BURN_ENABLE',
   'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
   'API_TOKEN_EXPIRY_OPTIONS', 'API_TOKEN_DEFAULT_EXPIRY', 'API_TOKEN_MAX_EXPIRY', 'API_TOKEN_MAX_PER_USER',
-  'API_TOKEN_RATE_LIMIT', 'API_TOKEN_COMMENT', 'API_TOKEN_ALLOWED_SCOPES', 'API_TOKEN_DEFAULT_SCOPES',
+  'API_TOKEN_RATE_LIMIT', 'API_TOKEN_PREFIX', 'API_TOKEN_COMMENT', 'API_TOKEN_ALLOWED_SCOPES', 'API_TOKEN_DEFAULT_SCOPES',
   'API_TOKEN_SCOPES_BY_GROUP', 'API_TOKEN_ADMIN_POLICY_ENABLE', 'API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', 'API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER', 'API_ADMIN_TOKEN_ENABLE',
   'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT', 'ADMIN_ENABLE', 'MY_SECRETS_ENABLE', 'MY_SECRETS_DETAILS_ENABLE',
 ];
@@ -941,6 +941,9 @@ function tokenConfig(env, h) {
   if (!/^(optional|required)$/.test(ipBinding)) throw new Error('API_TOKEN_IP_BINDING: optional or required');
   const comment = env.API_TOKEN_COMMENT || 'optional';
   if (!/^(optional|required)$/.test(comment)) throw new Error('API_TOKEN_COMMENT: optional or required');
+  // The start of new tokens; same shape as TOKEN in src/tokens.js.
+  const prefix = env.API_TOKEN_PREFIX || 'vnly_';
+  if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(prefix)) throw new Error('API_TOKEN_PREFIX: a letter, then up to 31 letters, digits or _ (e.g. vnly_)');
   // MCP_OAUTH_TOKEN_EXPIRY: the lifetime of a token an MCP client gets by signing in (short, CIS MCP 3.1.2).
   const mcpExpiry = life('MCP_OAUTH_TOKEN_EXPIRY', env.MCP_OAUTH_TOKEN_EXPIRY || '1d');
   if (length(mcpExpiry) > length(maxExpiry)) throw new Error(`MCP_OAUTH_TOKEN_EXPIRY=${mcpExpiry} is above API_TOKEN_MAX_EXPIRY=${maxExpiry}`);
@@ -957,6 +960,7 @@ function tokenConfig(env, h) {
     // Active (not revoked, not expired) tokens per user; 0 = no limit.
     maxPerUser: h.num('API_TOKEN_MAX_PER_USER', 10, 0, 1000),
     rateLimit: h.num('API_TOKEN_RATE_LIMIT', 0, 0, 100000),
+    prefix,
     comment: /** @type {'optional' | 'required'} */ (comment),
     ...tokenScopes(env, h),
   };

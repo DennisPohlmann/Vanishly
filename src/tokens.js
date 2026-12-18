@@ -3,16 +3,19 @@
 // the "API tokens" page. A token acts as its owner, only from its IP
 // addresses / networks, with its scopes, until it expires or is revoked.
 //
-// Format: vnly_<id: 16 hex>_<secret: 43 base64url> (256 random bits; the
-// prefix lets secret scanners find leaked tokens). Shown once; Redis keeps
-// only HMAC-SHA256(pepper, token), the pepper derived from AUTH_SECRET.
+// Format: <prefix><id: 16 hex>_<secret: 43 base64url> (256 random bits; the
+// prefix, API_TOKEN_PREFIX, default vnly_, lets secret scanners find leaked
+// tokens). Shown once; Redis keeps only HMAC-SHA256(pepper, token), the pepper
+// derived from AUTH_SECRET. The HMAC covers the prefix, so a token keeps the
+// prefix it was made with and still works after API_TOKEN_PREFIX changes.
 //
 // Keys (below REDIS_PREFIX):
-//   tok:<id>          hash  h own nm ids name created expires ips scopes revoked used by aud v
+//   tok:<id>          hash  h own nm ids name created expires ips scopes revoked used by aud v pre
 //                           (h: the HMAC; own/nm: owner address and name; ids: the
 //                           owner's recipient hashes, renewed at each sign-in; aud: "mcp"
 //                           for a token an MCP client got by signing in, valid only at /mcp;
-//                           v: "2" since burn is a scope of its own, see scopesOf);
+//                           v: "2" since burn is a scope of its own, see scopesOf;
+//                           pre: the prefix it was made with, missing = vnly_);
 //                           kept 30 days after expiry or revocation
 //   tok:u:<owner>     set   the token ids of a user (owner = HMAC of the address)
 //   tok:all           set   all token ids (admin list)
@@ -46,7 +49,10 @@ export const SERVICES_SCOPE = 'services';
 export const PRIVILEGED = [ADMIN_SCOPE, SERVICES_SCOPE];
 const EMAIL = /^[^\s@<>"',;]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const SVC_NAME = /^[a-z0-9][a-z0-9_.-]{1,63}$/;
-const TOKEN = /^vnly_([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
+// Any prefix (API_TOKEN_PREFIX, now or before): the HMAC decides whether it is ours.
+const TOKEN = /^[A-Za-z][A-Za-z0-9_]{0,31}([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
+/** True when a bearer has the shape of this server's API tokens. @param {string} t */
+export const isToken = (t) => TOKEN.test(t);
 const KEEP = 30 * 86400 * 1000;
 
 /** "::ffff:203.0.113.5" counts as 203.0.113.5. @param {string} ip */
@@ -72,7 +78,7 @@ export function ipAllowed(ipIn, nets) {
 
 /**
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
- *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string }} TokenRecord
+ *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string, prefix: string }} TokenRecord
  *   svc: the service account it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
  * @typedef {{ name: string, description: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
  *   max: number | null, created: number, by: string, updated: number }} Service a service account;
@@ -153,6 +159,7 @@ export class Tokens {
       used: Number(h.used || 0),
       svc: h.svc || '',
       aud: h.aud || '',
+      prefix: h.pre || 'vnly_',
     };
   }
 
@@ -161,7 +168,7 @@ export class Tokens {
     return {
       id: r.id,
       name: r.name,
-      prefix: `vnly_${r.id}_`,
+      prefix: `${r.prefix}${r.id}_`,
       owner: r.owner,
       ownerName: r.ownerName,
       created: new Date(r.created).toISOString(),
@@ -239,7 +246,7 @@ export class Tokens {
     let active = await this.active(who.owner);
     if (max && active >= max) return { error: 'too_many_tokens', message: `At most ${max} active tokens; revoke one first`, active, max };
     const id = randomBytes(8).toString('hex');
-    const token = `vnly_${id}_${randomBytes(32).toString('base64url')}`;
+    const token = `${this.c.prefix}${id}_${randomBytes(32).toString('base64url')}`;
     const key = `${this.p}tok:${id}`;
     const tx = this.redis.multi().hSet(key, {
       h: this.digest(token).toString('base64url'),
@@ -252,6 +259,7 @@ export class Tokens {
       ips: ips.join(' '),
       scopes: valid.filter((s) => scopes.includes(s)).join(' '),
       v: '2',
+      pre: this.c.prefix,
       ...(who.svc ? { svc: who.svc } : {}),
       ...(rules.aud ? { aud: rules.aud } : {}),
     });

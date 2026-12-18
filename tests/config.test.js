@@ -570,3 +570,11 @@ test('owners of service accounts: switch and rights, checked', () => {
   assert.deepEqual(loadConfig(noGroups).auth?.tokens?.owners.types, ['users']);
   assert.throws(() => loadConfig({ ...noGroups, API_SERVICE_ACCOUNT_OWNER_TYPES: 'users,groups' }), /groups need OIDC_GROUPS_CLAIM/);
 });
+
+test('API_TOKEN_PREFIX: vnly_ by default, a letter then letters, digits or _', () => {
+  const on = { ...LOCAL, API_TOKEN_ENABLE: 'true' };
+  assert.equal(loadConfig(on).auth?.tokens?.prefix, 'vnly_');
+  assert.equal(loadConfig({ ...on, API_TOKEN_PREFIX: 'acme_' }).auth?.tokens?.prefix, 'acme_');
+  for (const bad of ['_x', '1abc', 'ac-me', 'a b', 'a'.repeat(33)]) assert.throws(() => loadConfig({ ...on, API_TOKEN_PREFIX: bad }), /API_TOKEN_PREFIX/, bad);
+  assert.throws(() => loadConfig({ ...LOCAL, API_TOKEN_PREFIX: 'acme_' }), /needs API_TOKEN_ENABLE=true/);
+});

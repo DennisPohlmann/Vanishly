@@ -314,6 +314,7 @@ Need sign-in. See [API tokens](#api-tokens) below.
 | `MCP_OAUTH_TOKEN_EXPIRY` | `1d` | Lifetime of the token an MCP client gets by signing in (`MCP_OAUTH_ENABLE`): `d`, `w`, `mo` (months), `y` or `never` ([durations](#durations)), at most `API_TOKEN_MAX_EXPIRY`; not limited to `API_TOKEN_EXPIRY_OPTIONS`. No refresh tokens: the client signs in again when it expires |
 | `API_TOKEN_MAX_PER_USER` | `10` | Active tokens per user, 0 to 1000 (`0`: no limit). Only active tokens count; revoked and expired ones do not. At the limit the API tokens page shows "10 of 10 active tokens" and a notice instead of the form, and the API refuses with `400 too_many_tokens` (logged as `api.token_create_denied`, reason `limit_reached`) |
 | `API_TOKEN_RATE_LIMIT` | `0` (off) | Calls per token per `RATE_LIMIT_WINDOW` |
+| `API_TOKEN_PREFIX` | `vnly_` | The start of new tokens (`<prefix><id>_<secret>`), what secret scanners look for: a letter, then up to 31 letters, digits or `_`. Tokens made before a change keep their prefix and keep working; the token list shows each token with its own prefix |
 | `API_TOKEN_COMMENT` | `optional` | `required`: every POST with a token needs a comment (`X-Audit-Comment` or `comment`); needs `AUDIT_LOG_ENABLE` |
 | `API_TOKEN_ALLOWED_SCOPES` | `create,read,status,burn` | What users may give their tokens: `create` (create secrets), `read` (retrieve/open them), `status` (status page), `burn` (destroy a secret by its receipt), or `none`. The form then offers only "only create", "only retrieve", "both" and the status and burn boxes as far as allowed. Tokens and admin policies made while `status` still included burn keep both; a value set here or in `API_TOKEN_SCOPES_BY_GROUP` with `status` but without `burn` no longer allows burn |
 | `API_TOKEN_DEFAULT_SCOPES` | `create,status,burn` (within the allowed ones) | Preselected in the form and used when the API call names no `scopes`; must be within `API_TOKEN_ALLOWED_SCOPES` |
@@ -839,8 +840,8 @@ ADMIN_GROUPS=/vanishly-admins
 With `API_TOKEN_ENABLE=true` every signed-in user (or only `API_TOKEN_USERS` /
 `API_TOKEN_GROUPS`) opens "API tokens" in the user menu and makes a token:
 name (e.g. `api_aap`), lifetime, allowed addresses, scopes (create secrets,
-open secrets, see the status, burn). The token (`vnly_<id>_<secret>`) is shown
-once; Redis keeps only an HMAC of it. The list shows each token with its
+open secrets, see the status, burn). The token (`vnly_<id>_<secret>`, prefix
+`API_TOKEN_PREFIX`) is shown once; Redis keeps only an HMAC of it. The list shows each token with its
 expiry, last use, addresses and state; a click revokes it. A user may have
 `API_TOKEN_MAX_PER_USER` active tokens (default 10; revoked and expired ones
 do not count); the page shows how many are in use.

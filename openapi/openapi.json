@@ -2252,7 +2252,7 @@
                       "properties": {
                         "token": {
                           "type": "string",
-                          "pattern": "^vnly_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
                           "description": "Shown once"
                         }
                       }
@@ -7033,7 +7033,7 @@
           },
           "prefix": {
             "type": "string",
-            "description": "`vnly_<id>_`: the start of the token, to recognize it"
+            "description": "`<prefix><id>_`: the start of the token, to recognize it; the prefix is the one it was made with (`API_TOKEN_PREFIX`, default `vnly_`)"
           },
           "owner": {
             "type": "string",
@@ -7950,8 +7950,8 @@
       "apiToken": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "vnly_<id>_<secret>",
-        "description": "Personal API token (API_TOKEN_ENABLE=true), made on the API tokens page (`/settings/tokens`). Acts as its owner, only from its IP networks, with its scopes (create, read, status, burn), until it expires or is revoked. With API_TOKEN_REQUIRED=true the only way to call the API outside the server's own pages. Service accounts' tokens (made by admins) may also have the scope `admin` for the admin API, or `services` for only its service accounts part (API_ADMIN_TOKEN_ENABLE)."
+        "bearerFormat": "<prefix><id>_<secret>",
+        "description": "Personal API token (API_TOKEN_ENABLE=true; starts with API_TOKEN_PREFIX, default `vnly_`), made on the API tokens page (`/settings/tokens`). Acts as its owner, only from its IP networks, with its scopes (create, read, status, burn), until it expires or is revoked. With API_TOKEN_REQUIRED=true the only way to call the API outside the server's own pages. Service accounts' tokens (made by admins) may also have the scope `admin` for the admin API, or `services` for only its service accounts part (API_ADMIN_TOKEN_ENABLE)."
       }
     },
     "parameters": {
@@ -7999,7 +7999,7 @@
         "name": "id",
         "in": "path",
         "required": true,
-        "description": "The id of the token (16 hex digits, the part after `vnly_`)",
+        "description": "The id of the token (16 hex digits, the part after the prefix, e.g. `vnly_`)",
         "schema": {
           "type": "string",
           "pattern": "^[0-9a-f]{16}$"

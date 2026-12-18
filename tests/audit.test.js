@@ -1582,3 +1582,19 @@ test('everything off: no run id header, no token or admin endpoints, no comment 
   // A vnly_ token without API_TOKEN_ENABLE is just an unknown bearer: anonymous.
   assert.equal((await a.call('/api/v1/me', { bearer: `vnly_${'0'.repeat(16)}_${'A'.repeat(43)}` })).data.signedIn, false);
 });
+
+test('API_TOKEN_PREFIX: new tokens get it, tokens made before a change keep theirs and keep working', opts, async () => {
+  const a = await startApp();
+  const cookie = await a.login(ALICE);
+  const make = async (name) => (await a.call('/api/v1/tokens', { cookie, body: { name, expires: '30d', scopes: ['status'] } })).data;
+  const old = await make('old');
+  assert.match(old.token, /^vnly_[0-9a-f]{16}_/);
+  a.app.locals.tokens.c.prefix = 'acme_';
+  const neu = await make('new');
+  assert.match(neu.token, /^acme_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$/);
+  for (const t of [old, neu]) assert.equal((await a.call('/api/v1/me', { bearer: t.token })).data.user, 'alice@example.com', t.token);
+  const prefixes = Object.fromEntries((await a.call('/api/v1/tokens', { cookie })).data.tokens.map((t) => [t.id, t.prefix]));
+  assert.deepEqual(prefixes, { [old.id]: `vnly_${old.id}_`, [neu.id]: `acme_${neu.id}_` });
+  // The HMAC covers the prefix: the right id and secret behind another prefix are refused.
+  assert.equal((await a.call('/api/v1/me', { bearer: `acme_${old.token.slice(5)}` })).status, 401);
+});

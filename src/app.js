@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import express from 'express';
 import { Audit, normalize, parseTraceparent, sanitizeText, sizeBucket, verifyText } from './audit.js';
-import { ADMIN_SCOPE, ipAllowed, PRIVILEGED, SERVICES_SCOPE, Tokens, SCOPES } from './tokens.js';
+import { ADMIN_SCOPE, ipAllowed, isToken, PRIVILEGED, SERVICES_SCOPE, Tokens, SCOPES } from './tokens.js';
 import { decryptSecret, encryptSecret, PBKDF2_ITERATIONS, unlockKey, verifierFor } from '../public/js/vanishly-crypto.js';
 import { validId } from './store.js';
 import { limiter } from './ratelimit.js';
@@ -244,7 +244,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       if (assetPath(req)) return next();
       try {
         const bearer = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') || '')?.[1] || '';
-        if (tokens && bearer.startsWith('vnly_')) {
+        if (tokens && isToken(bearer)) {
           // A personal API token: acts as its owner (src/tokens.js).
           const r = await tokens.verify(bearer, req.ip || '');
           // A token an MCP client got by signing in (audience "mcp") works only at /mcp (RFC 8707).
@@ -418,7 +418,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   // ---------------------------------------------------------------- audit
   /** The route of a request without ids ("/api/v1/secrets/:id/reveal"). @param {import('express').Request} req */
-  const routeOf = (req) => (req.route?.path ? `${req.baseUrl}${req.route.path}` : req.originalUrl.split('?')[0].replace(/[A-Za-z0-9_-]{22}/g, ':id').replace(/vnly_[0-9a-f]{16}/g, ':token').slice(0, 200));
+  const routeOf = (req) => (req.route?.path ? `${req.baseUrl}${req.route.path}` : req.originalUrl.split('?')[0].replace(/[A-Za-z0-9_-]{22}/g, ':id').replace(/[A-Za-z0-9_]*[0-9a-f]{16}_/g, ':token').slice(0, 200));
   /**
    * A header with free text (X-Audit-Comment, X-On-Behalf-Of): percent-encoded
    * or raw UTF-8, cleaned like any comment.
@@ -523,7 +523,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
             details: r && d.reason === 'ip_denied' ? { allowed_networks: r.ips } : r && d.reason === 'wrong_audience' ? { audience: r.aud } : undefined,
           });
           if (d.reason === 'ip_denied') throw new ApiError(403, 'ip_not_allowed', 'This token may not be used from this address');
-          if (d.reason === 'token_required') throw new ApiError(401, 'token_required', 'This server takes only its own API tokens (vnly_...)');
+          if (d.reason === 'token_required') throw new ApiError(401, 'token_required', `This server takes only its own API tokens (${tokens?.c.prefix}...)`);
           if (d.reason === 'wrong_audience') throw new ApiError(401, 'invalid_token', 'This token is valid only for the MCP server (/mcp)');
           throw new ApiError(401, d.reason === 'expired' ? 'token_expired' : 'invalid_token', d.reason === 'expired' ? 'The token has expired' : 'The token is unknown, revoked or malformed');
         }
@@ -555,7 +555,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         // API_TOKEN_REQUIRED: without a token only this server's own pages.
         if (tokens.c.required && /^\/v1\//.test(req.path) && !fromPage(req)) {
           await ev(req, res, 'api.denied', { outcome: 'denied', reason: 'token_required' });
-          throw new ApiError(401, 'token_required', 'This server requires an API token (Authorization: Bearer vnly_...); create one on the API tokens page');
+          throw new ApiError(401, 'token_required', `This server requires an API token (Authorization: Bearer ${tokens.c.prefix}...); create one on the API tokens page`);
         }
         next();
       } catch (err) {

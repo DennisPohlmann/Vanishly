@@ -294,7 +294,7 @@ Optional (`AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, see [CONFIG.md](CONFIG.md#audi
   `AUDIT_LOG_FAIL=closed` (the default) no secret is created or handed out,
   no sign-in completed and no token made unless its event was written.
 - **API tokens:** 256 random bits behind the prefix `vnly_<id>_` (secret
-  scanners can find leaked ones). Redis keeps only an HMAC-SHA256 with a
+  scanners can find leaked ones; `API_TOKEN_PREFIX` sets another prefix). Redis keeps only an HMAC-SHA256 with a
   key derived from `AUTH_SECRET`, compared in constant time; the token is
   shown once (only in the create answer, `Cache-Control: no-store`; the
   page empties its fields when it is left, so Back or a reload does not
