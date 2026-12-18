@@ -268,7 +268,7 @@ test('every wrong setting stops the start', () => {
     ['REDIS_URL', 'localhost:6379', /REDIS_URL/],
     ['TRUST_PROXY', 'my proxy', /TRUST_PROXY/],
     ['CREATE_ALLOWED_IPS', '10.0.0.0/33', /CREATE_ALLOWED_IPS/],
-    ['CREATE_DENIED_IPS', 'example.com', /CREATE_DENIED_IPS/],
+    ['CREATE_DENIED_IPS', 'my-host', /CREATE_DENIED_IPS/],
     ['READ_ALLOWED_IPS', '1.2.3', /READ_ALLOWED_IPS/],
     ['READ_DENIED_IPS', '10.0.0.0/4', /READ_DENIED_IPS/],
     ['ADMIN_ALLOWED_IPS', '2001:db8::/129', /ADMIN_ALLOWED_IPS/],
