@@ -598,6 +598,25 @@ test('AUTH_CREATE=anyone: anonymous secrets, restricting still needs a sign-in',
   assert.equal((await create(call, '', { recipients: ['a@example.com'] })).status, 401);
 });
 
+test('group filters also hold for groups sent with a secret (Keycloak: the path)', opts, async () => {
+  const kc = await startMock({ clientId: 'vanishly', clientSecret: SECRET, path: '/realms/test' });
+  closers.push(() => kc.close());
+  const saved = mock;
+  mock = kc;
+  try {
+    const off = { ENTRA_TENANT_ID: '', ENTRA_CLIENT_ID: '', ENTRA_CLIENT_SECRET: '', ENTRA_AUTHORITY: '', ENTRA_GRAPH_URL: '' };
+    const { call, login } = await startApp({ ...off, AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET, DIRECTORY_ENABLE: 'true', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '^/team-', RESPONSIBLE_MODE: 'optional', RESPONSIBLE_GROUPS_FILTER: '^/ops-' });
+    const a = (await login({ sub: 'a', email: 'alice@example.org' })).cookie;
+    const no = await create(call, a, { recipientGroups: ['/finance'] });
+    assert.deepEqual([no.status, no.data.error, no.data.group], [400, 'recipient_group_not_allowed', '/finance']);
+    assert.equal((await create(call, a, { recipientGroups: ['team-a'] })).status, 201); // path normalized, case-insensitive
+    assert.equal((await create(call, a, { responsibleGroups: ['/team-a'] })).data.error, 'responsible_group_not_allowed');
+    assert.equal((await create(call, a, { responsibleGroups: ['/OPS-1'] })).status, 201);
+  } finally {
+    mock = saved;
+  }
+});
+
 test('sign-out at the provider; "another account" asks the provider again', opts, async () => {
   const kc = await startMock({ clientId: 'vanishly', clientSecret: SECRET, path: '/realms/test', logout: true });
   closers.push(() => kc.close());

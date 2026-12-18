@@ -318,6 +318,19 @@ export class Auth {
     return Boolean(user.admin) || users.includes(user.user) || groups.some((g) => user.ids.includes(this.hash('g', g)));
   }
 
+  /**
+   * RECIPIENTS_GROUPS_FILTER / RESPONSIBLE_GROUPS_FILTER on a group sent with a
+   * new secret, not only in the search: true when it is filtered out. Entra
+   * (object id) and Google ("Name (address)") show another name in the search
+   * than the group value, so there the filter only shapes the search.
+   * @param {string} group @param {boolean} [responsible]
+   */
+  groupFiltered(group, responsible = false) {
+    const filter = (responsible && this.c.responsibleFilter.groups) || this.c.groups.filter;
+    if (!filter || !this.c.groups.any || this.c.provider === 'entra' || this.c.provider === 'google') return false;
+    return !filter.test(this.group(group));
+  }
+
   // ------------------------------------------------------------ directory
   /**
    * Groups whose name starts with q, at most 10: the directory with

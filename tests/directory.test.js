@@ -127,6 +127,9 @@ test('okta: API token, paging only on the same server, group names', async () =>
   assert.deepEqual(await resp.searchGroups('it'), []);
   assert.deepEqual(await resp.searchGroups('it', true), [{ id: 'IT Admins', name: 'IT Admins' }]);
   assert.deepEqual(await only.searchGroups('it', true), []);
+  // Sent with a secret: the same filters (the group value is the name here).
+  assert.deepEqual([resp.groupFiltered('IT Admins'), resp.groupFiltered('IT Admins', true), resp.groupFiltered('team-x'), resp.groupFiltered('team-x', true)], [true, false, false, true]);
+  assert.equal(a.groupFiltered('anything'), false); // no filter
 });
 
 test('auth0: management token for the tenant, users of a role', async () => {

@@ -310,7 +310,7 @@ config:
   RECIPIENTS_MAX: ""
   # Groups to choose from: Name=<group id>,... or * for a search in the directory (none).
   RECIPIENTS_GROUPS: ""
-  # Group search (RECIPIENTS_GROUPS=*): regex on the group name, only matching groups are offered (all).
+  # Group search (RECIPIENTS_GROUPS=*): regex on the group name, only matching groups are offered and accepted (all).
   RECIPIENTS_GROUPS_FILTER: ""
   # People search in the form: the group whose members are suggested, needs ENTRA_GRAPH_ENABLE or DIRECTORY_ENABLE (off).
   RECIPIENTS_USER_GROUP: ""
@@ -324,7 +324,7 @@ config:
   RESPONSIBLE_MODE: ""
   # Only addresses matching this regular expression can be responsible (any).
   RESPONSIBLE_USERS_FILTER: ""
-  # Group search of the responsible field: only names matching this regular expression (RECIPIENTS_GROUPS_FILTER).
+  # Group search of the responsible field: only names matching this regular expression are offered and accepted (RECIPIENTS_GROUPS_FILTER).
   RESPONSIBLE_GROUPS_FILTER: ""
   # Who sees the status page: link or signed-in (signed-in with sign-in, else link).
   RECEIPT_ACCESS: ""

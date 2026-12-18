@@ -699,6 +699,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     /** @type {string[]} */ const groupNames = [];
     for (const g of groups) {
       if (typeof g !== 'string' || !auth.groupAllowed(g)) throw new ApiError(400, 'invalid_group', 'A group is unknown or not allowed', { group: String(g).slice(0, 200) });
+      if (auth.groupFiltered(g, k.code === 'responsible')) throw new ApiError(400, `${k.code}_group_not_allowed`, `This group may not be a ${k.what} group here`, { group: g.slice(0, 200) });
       ids.add(auth.hash('g', auth.c.provider === 'entra' ? g.toLowerCase() : g));
       groupNames.push(auth.c.groups.list.find((x) => x.id === g)?.name || g);
     }
