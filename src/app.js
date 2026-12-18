@@ -2177,7 +2177,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /** @param {import('express').Response} res */
   const lang = (res) => /** @type {string} */ (res.locals.lang);
 
-  const COMMON = ['theme', 'created', 'error', 'reveal', 'receipt', 'gone', 'views', 'rule', 'home', 'a11y', 'auth', 'tokens', 'admin', 'policy', 'secrets', 'svc', 'users', 'dialog', 'pager'];
+  const COMMON = ['theme', 'created', 'error', 'reveal', 'receipt', 'gone', 'views', 'rule', 'home', 'a11y', 'auth', 'tokens', 'admin', 'policy', 'secrets', 'svc', 'users', 'dialog', 'pager', 'unit'];
 
   /**
    * "Sign in" or the signed-in user with "Sign out" in the header.

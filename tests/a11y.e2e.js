@@ -570,6 +570,8 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         // Rotate asks how long the old token keeps working, as a list.
         await page.click('#svc-token-rows button:text-is("Rotate")');
         await page.waitForSelector('.app-dialog select');
+        // Real words, no translation keys such as "unit.h.1".
+        assert.deepEqual(await page.locator('.app-dialog option').allTextContents(), ['Not at all: revoke it now', '5 minutes', '1 hour', '1 day', '7 days']);
         problems.push(...(await scan(page, at('my-services-rotate'))));
         await page.selectOption('.app-dialog select', '3600');
         await page.click('.app-dialog button[value="ok"]');
