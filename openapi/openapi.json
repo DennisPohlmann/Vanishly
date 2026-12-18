@@ -1833,11 +1833,12 @@
             "name": "for",
             "in": "query",
             "required": false,
-            "description": "responsible: the search of the responsible field (RESPONSIBLE_GROUPS_FILTER instead of RECIPIENTS_GROUPS_FILTER when set)",
+            "description": "responsible: the search of the responsible field (RESPONSIBLE_GROUPS_FILTER instead of RECIPIENTS_GROUPS_FILTER when set); owners: the owners of a technical user in the admin form (API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER instead, when set)",
             "schema": {
               "type": "string",
               "enum": [
-                "responsible"
+                "responsible",
+                "owners"
               ]
             }
           },
@@ -1982,6 +1983,18 @@
               "type": "string",
               "minLength": 2,
               "maxLength": 64
+            }
+          },
+          {
+            "name": "for",
+            "in": "query",
+            "required": false,
+            "description": "owners: the owners of a technical user in the admin form, only addresses API_SERVICE_ACCOUNT_OWNER_USERS_FILTER matches",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "owners"
+              ]
             }
           },
           {

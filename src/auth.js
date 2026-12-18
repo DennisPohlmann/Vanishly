@@ -337,13 +337,13 @@ export class Auth {
   /**
    * Groups whose name starts with q, at most 10: the directory with
    * RECIPIENTS_GROUPS=* (only names matching RECIPIENTS_GROUPS_FILTER, for the
-   * responsible field RESPONSIBLE_GROUPS_FILTER when set), otherwise the listed
-   * groups (name or value contains q).
+   * responsible field or the owners of a technical user their filter when set),
+   * otherwise the listed groups (name or value contains q).
    * @param {string} q
-   * @param {boolean} [responsible] the search of the responsible field
+   * @param {RegExp | null} [filter] the filter of the field that searches (RESPONSIBLE_GROUPS_FILTER, API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER)
    * @returns {Promise<{ id: string, name: string }[]>}
    */
-  async searchGroups(q, responsible = false) {
+  async searchGroups(q, filter = null) {
     const term = q.replace(/["\\]/g, '').trim().toLowerCase().slice(0, 64);
     if (term.length < 2) return [];
     if (!this.c.groups.any) return this.c.groups.list.filter((g) => g.name.toLowerCase().includes(term) || g.id.toLowerCase().includes(term)).slice(0, 10);
@@ -355,8 +355,8 @@ export class Auth {
       if (typeof g?.id !== 'string' || typeof g?.name !== 'string' || !this.groupAllowed(g.id)) continue;
       const id = this.group(g.id);
       const name = g.name.trim().slice(0, 200) || id;
-      const filter = (responsible && this.c.responsibleFilter.groups) || this.c.groups.filter;
-      if (filter && !filter.test(name)) continue;
+      const f = filter || this.c.groups.filter;
+      if (f && !f.test(name)) continue;
       if (!out.some((o) => o.id === id)) out.push({ id, name });
     }
     return out.slice(0, 10);

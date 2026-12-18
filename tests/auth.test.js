@@ -432,6 +432,18 @@ test('ENTRA_CLIENT_CERTIFICATE_FILE: sign-in and Graph with a client assertion i
   }
 });
 
+test('people search for the owners of a technical user: only API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', opts, async () => {
+  const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '^bob@' });
+  mock.members[IT] = [
+    { displayName: 'Bob Example', mail: 'bob.example@example.com', userPrincipalName: 'bob@example.com' },
+    { displayName: 'Bobby Guest', mail: 'bobby@partner.example', userPrincipalName: 'bobby_partner.example#EXT#@example.onmicrosoft.com' },
+  ];
+  const alice = (await login(ALICE)).cookie;
+  const names = async (/** @type {string} */ url) => (await call(url, { cookie: alice })).data.people.map((/** @type {any} */ p) => p.user);
+  assert.deepEqual(await names('/api/v1/people?q=bo'), ['bob@example.com', 'bobby@partner.example']);
+  assert.deepEqual(await names('/api/v1/people?q=bo&for=owners'), ['bob@example.com']);
+});
+
 test('RECIPIENTS_USER_GROUP: people search from one group, picked person can open', opts, async () => {
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', RECIPIENTS_USER_GROUP: IT }), /RECIPIENTS_USER_GROUP|required/);
   const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT.toUpperCase(), ENTRA_GRAPH_ENABLE: 'true' });

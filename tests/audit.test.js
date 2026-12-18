@@ -1203,6 +1203,12 @@ test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER
   const c = await admin('', { name: 'api_aap', ownerGroups: [IT.toUpperCase(), IT] });
   assert.equal(c.status, 201);
   await admin('', { name: 'other', ownerGroups: [HR] });
+  // The form's people and group picker for the owners (API_SERVICE_ACCOUNT_OWNER_TYPES).
+  const form = async (/** @type {any} */ app, /** @type {string} */ cookie) => (await (await fetch(`${app.base}/admin?tab=services`, { headers: { Cookie: cookie } })).text());
+  const both = await form(a, alice);
+  assert.match(both, /<fieldset class="field recipients" id="owner-wrap" data-kind="owners"/);
+  assert.match(both, /id="owner-email"/);
+  assert.match(both, /id="owner-group-search"/);
   const menu = async (/** @type {string} */ cookie) => (await (await fetch(`${a.base}/`, { headers: { Cookie: cookie } })).text()).includes('href="/settings/service-accounts"');
   assert.equal(await menu(dave), true, 'a member of an owner group sees the menu');
   assert.deepEqual((await a.call('/api/v1/service-accounts', { cookie: dave })).data.services.map((/** @type {any} */ s) => s.name), ['api_aap']);
@@ -1219,6 +1225,7 @@ test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER
   const al = await onlyUsers.login(ALICE);
   const da = await onlyUsers.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com', groups: [IT] });
   assert.deepEqual((await onlyUsers.call('/api/v1/admin/service-accounts', { cookie: al })).data.owners.types, ['users']);
+  assert.doesNotMatch(await form(onlyUsers, al), /owner-group-search/);
   assert.equal((await onlyUsers.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'g', ownerGroups: [IT] } })).data.error, 'owner_type_not_allowed');
   // A stored group (saved while groups were allowed) does not count.
   await onlyUsers.app.locals.tokens.saveService({ name: 'old', ownerGroups: [IT] }, 'alice@example.com', true);
@@ -1227,6 +1234,9 @@ test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER
   // Only groups: addresses refused.
   const onlyGroups = await adminApp({ API_SERVICE_ACCOUNT_OWNER_TYPES: 'groups' });
   const al3 = await onlyGroups.login(ALICE);
+  const groupsOnly = await form(onlyGroups, al3);
+  assert.match(groupsOnly, /id="owner-group-search"/);
+  assert.doesNotMatch(groupsOnly, /owner-email/);
   assert.equal((await onlyGroups.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'g', owners: ['bob@example.com'] } })).data.error, 'owner_type_not_allowed');
   assert.equal((await onlyGroups.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'gg', ownerGroups: [IT] } })).status, 201);
 });

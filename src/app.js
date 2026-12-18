@@ -947,7 +947,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (!userOf(res)) throw new ApiError(401, 'login_required', 'Sign in first');
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     try {
-      res.json({ groups: await auth.searchGroups(q, req.query.for === 'responsible') });
+      // for=responsible: RESPONSIBLE_GROUPS_FILTER; for=owners: API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER (both fall back to RECIPIENTS_GROUPS_FILTER).
+      const filter = req.query.for === 'responsible' ? auth.c.responsibleFilter.groups : req.query.for === 'owners' ? tokens?.c.owners.groupsFilter : null;
+      res.json({ groups: await auth.searchGroups(q, filter) });
     } catch (err) {
       console.error(`auth: group search failed: ${/** @type {Error} */ (err).message}`);
       throw new ApiError(502, 'directory_unavailable', 'The group search is not available right now');
@@ -960,7 +962,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (!userOf(res) || userOf(res)?.app) throw new ApiError(401, 'login_required', 'Sign in first');
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     try {
-      res.json({ people: await auth.searchPeople(q) });
+      // for=owners: only addresses API_SERVICE_ACCOUNT_OWNER_USERS_FILTER allows.
+      const only = req.query.for === 'owners' ? tokens?.c.owners.usersFilter : null;
+      res.json({ people: (await auth.searchPeople(q)).filter((/** @type {{ user: string }} */ p) => !only || only.test(p.user)) });
     } catch (err) {
       console.error(`auth: people search failed: ${/** @type {Error} */ (err).message}`);
       throw new ApiError(502, 'directory_unavailable', 'The people search is not available right now');
@@ -2493,42 +2497,55 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    */
   /** @param {import('express').Response} res can this sender choose recipients? */
   const recipientsOn = (res) => Boolean(auth && auth.c.recipients !== 'off' && userOf(res));
-  /** The element ids of a picker (recipients keep theirs, responsible get a prefix). @param {'recipients' | 'responsible'} kind */
+  /** The element ids of a picker (recipients keep theirs, the others get a prefix). @param {'recipients' | 'responsible' | 'owners'} kind */
   const pickerIds = (kind) => {
-    const p = kind === 'recipients' ? '' : 'responsible-';
+    const r = kind === 'recipients';
+    const p = r ? '' : kind === 'responsible' ? 'responsible-' : 'owner-';
     return {
-      wrap: kind === 'recipients' ? 'recipients-wrap' : 'responsible-wrap',
-      email: kind === 'recipients' ? 'recipient-email' : 'responsible-email',
-      add: kind === 'recipients' ? 'recipient-add' : 'responsible-add',
+      wrap: r ? 'recipients-wrap' : `${p}wrap`,
+      email: r ? 'recipient-email' : `${p}email`,
+      add: r ? 'recipient-add' : `${p}add`,
       results: `${p}people-results`,
       status: `${p}people-status`,
       peopleHint: `${p}people-hint`,
-      hint: kind === 'recipients' ? 'recipients-hint' : 'responsible-hint',
-      list: kind === 'recipients' ? 'recipient-list' : 'responsible-list',
+      hint: r ? 'recipients-hint' : `${p}hint`,
+      list: r ? 'recipient-list' : `${p}list`,
       groupSearch: `${p}group-search`,
       groupSearchHint: `${p}group-search-hint`,
       groupResults: `${p}group-results`,
       groupStatus: `${p}group-status`,
       groupOpt: `${p}group-opt`,
-      opt: kind === 'recipients' ? 'people-opt' : 'responsible-opt',
+      groupAdd: `${p}group-add`,
+      opt: r ? 'people-opt' : `${p}opt`,
     };
   };
   /**
    * The picker for people and groups: "Only for these people" (recipients)
-   * or "Responsible" (RESPONSIBLE_MODE), with the same people and group search.
-   * @param {import('express').Response} res @param {'recipients' | 'responsible'} kind
+   * or "Responsible" (RESPONSIBLE_MODE), or the owners of a technical user
+   * (admin, API_SERVICE_ACCOUNT_OWNERS_ENABLE), with the same people and group search.
+   * @param {import('express').Response} res @param {'recipients' | 'responsible' | 'owners'} kind
    */
   const pickerBlock = (res, kind) => {
     if (!recipientsOn(res) && kind === 'recipients') return '';
     if (kind === 'responsible' && (config.responsible === 'off' || !auth || !userOf(res))) return '';
+    const owners = kind === 'owners';
+    if (owners && !(auth && userOf(res) && tokens?.c.services && tokens.c.owners.enabled)) return '';
     const t = theme.strings[lang(res)];
     const ids = pickerIds(kind);
-    const required = kind === 'recipients' ? auth.c.recipients === 'required' : config.responsible === 'required';
+    const required = kind === 'recipients' ? auth.c.recipients === 'required' : kind === 'responsible' && config.responsible === 'required';
+    // API_SERVICE_ACCOUNT_OWNER_TYPES: owners may be users, groups or both.
+    const types = owners ? /** @type {Tokens} */ (tokens).c.owners.types : ['users', 'groups'];
     const g = auth.c.groups;
     const people = Boolean(auth.c.userGroup);
     // RECIPIENTS_GROUPS: a group search (ARIA combobox like the people search), in the directory with "*", otherwise in the listed groups.
-    const groups =
-      g.any || g.list.length
+    // Owner groups without that search: typed as the sign-in knows them.
+    const groups = !types.includes('groups')
+      ? ''
+      : owners && !g.any && !g.list.length
+        ? `<label for="${ids.groupSearch}">${escapeHtml(t['svc.col.ownerGroups'])}</label>` +
+          `<div class="copy-row"><input type="text" id="${ids.groupSearch}" maxlength="200" autocomplete="off" spellcheck="false" aria-describedby="${ids.hint}">` +
+          `<button type="button" class="btn" id="${ids.groupAdd}">${escapeHtml(t['home.recipientAdd'])}</button></div>`
+        : g.any || g.list.length
         ? `<label for="${ids.groupSearch}">${escapeHtml(t['home.groupSearch'])}</label>` +
           `<div class="combo"><input type="text" id="${ids.groupSearch}" maxlength="64" autocomplete="off" spellcheck="false" ` +
           `role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${ids.groupResults}" aria-describedby="${ids.groupSearchHint}">` +
@@ -2536,22 +2553,26 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           `<div class="hint" id="${ids.groupSearchHint}">${escapeHtml(t['home.groupSearchHint'])}</div>` +
           `<div class="suggestion-status" id="${ids.groupStatus}" role="status"></div>`
         : '';
-    const domains = auth.c.domains.length ? ` ${t['home.recipientDomains'].replace('{list}', auth.c.domains.join(', '))}` : '';
-    const legend = kind === 'recipients' ? (required ? t['home.recipientsRequired'] : t['home.recipients']) : required ? t['home.responsibleRequired'] : t['home.responsible'];
-    const hint = kind === 'recipients' ? t['home.recipientsHint'] : t['home.responsibleHint'];
+    const domains = auth.c.domains.length && !owners ? ` ${t['home.recipientDomains'].replace('{list}', auth.c.domains.join(', '))}` : '';
+    const legend = owners ? t['svc.col.owners'] : kind === 'recipients' ? (required ? t['home.recipientsRequired'] : t['home.recipients']) : required ? t['home.responsibleRequired'] : t['home.responsible'];
+    const hint = owners
+      ? [types.includes('users') ? t['svc.ownersHint'] : '', types.includes('groups') ? t['svc.ownerGroupsHint'] : ''].filter(Boolean).join(' ')
+      : kind === 'recipients' ? t['home.recipientsHint'] : t['home.responsibleHint'];
     // Responsible: the creator is the default entry (removable), when the server would take the address.
     const me = /** @type {import('./auth.js').User} */ (userOf(res));
     const self = kind === 'responsible' && Auth.validEmail(me.user) && auth.domainAllowed(me.user) && (!auth.c.responsibleFilter.users || auth.c.responsibleFilter.users.test(me.user)) ? me.user.trim().toLowerCase() : '';
     const fieldset =
-      `<fieldset class="field recipients${kind === 'responsible' ? ' responsible' : ''}" id="${ids.wrap}" data-kind="${kind}" data-max="${auth.c.recipientsMax}" data-required="${required ? '1' : '0'}"${people ? ' data-people="1"' : ''}${self ? ` data-self="${escapeHtml(self)}" data-self-name="${escapeHtml(me.name || self)}"` : ''}>` +
+      `<fieldset class="field recipients${kind === 'responsible' ? ' responsible' : ''}" id="${ids.wrap}" data-kind="${kind}" data-max="${owners ? 100 : auth.c.recipientsMax}" data-required="${required ? '1' : '0'}"${people ? ' data-people="1"' : ''}${self ? ` data-self="${escapeHtml(self)}" data-self-name="${escapeHtml(me.name || self)}"` : ''}>` +
       `<legend>${escapeHtml(legend)}</legend>` +
-      (people
+      (!types.includes('users')
+        ? ''
+        : people
         ? // RECIPIENTS_USER_GROUP: the same field searches people (ARIA combobox); an address typed in full still works.
           `<label for="${ids.email}">${escapeHtml(t['home.recipientPerson'])}</label>` +
           `<div class="copy-row combo"><input type="text" id="${ids.email}" maxlength="254" autocomplete="off" spellcheck="false" ` +
           `role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${ids.results}" aria-describedby="${ids.peopleHint} ${ids.hint}">` +
           // RECIPIENTS_DIRECTORY_ONLY: people are picked from the search like groups (Enter still takes a full address), no "Add".
-          (auth.c.directoryOnly ? '' : `<button type="button" class="btn" id="${ids.add}">${escapeHtml(t['home.recipientAdd'])}</button>`) +
+          (auth.c.directoryOnly && !owners ? '' : `<button type="button" class="btn" id="${ids.add}">${escapeHtml(t['home.recipientAdd'])}</button>`) +
           `<ul class="suggestions" id="${ids.results}" role="listbox" aria-label="${escapeHtml(t['home.peopleResults'])}" hidden></ul></div>` +
           `<div class="hint" id="${ids.peopleHint}">${escapeHtml(t['home.peopleHint'])}</div>` +
           `<div class="suggestion-status" id="${ids.status}" role="status"></div>`
@@ -2562,8 +2583,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       `<ul class="chips" id="${ids.list}" aria-label="${escapeHtml(t['home.recipientList'])}"></ul>` +
       `<div class="hint" id="${ids.hint}">${escapeHtml(hint + domains)}</div>` +
       `</fieldset>`;
-    // Optional: folded away. Required: recipients shown as they are, responsible unfolded.
-    if (kind === 'recipients' && required) return fieldset;
+    // Optional: folded away. Required: recipients shown as they are, responsible unfolded. Owners: as they are.
+    if ((kind === 'recipients' && required) || owners) return fieldset;
     return `<details class="field picker-box"${required ? ' open' : ''}><summary>${escapeHtml(legend)}</summary>${fieldset}</details>`;
   };
   /** @param {import('express').Response} res */
@@ -2876,6 +2897,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         tokens: tokens ? '1' : '0',
         policies: tokens?.c.adminPolicy ? '1' : '0',
         burn: auth.c.admin.burn ? '1' : '0',
+        ownersBlock: pickerBlock(res, 'owners'),
         passwordHint: users ? theme.strings[lang(res)]['local.passwordHint'].replace('{n}', String(users.c.minLength)) : '',
       }),
     );

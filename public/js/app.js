@@ -702,33 +702,38 @@ function initPeople(input, add, clearError, ids = { results: 'people-results', s
   };
 }
 
-/** The element ids of a picker; src/app.js (pickerIds) builds the same. @param {'recipients' | 'responsible'} kind */
+/** The element ids of a picker; src/app.js (pickerIds) builds the same. @param {'recipients' | 'responsible' | 'owners'} kind */
 function pickerIds(kind) {
-  const p = kind === 'recipients' ? '' : 'responsible-';
   const r = kind === 'recipients';
+  const p = r ? '' : kind === 'responsible' ? 'responsible-' : 'owner-';
   return {
-    wrap: r ? 'recipients-wrap' : 'responsible-wrap',
-    email: r ? 'recipient-email' : 'responsible-email',
-    add: r ? 'recipient-add' : 'responsible-add',
+    wrap: r ? 'recipients-wrap' : `${p}wrap`,
+    email: r ? 'recipient-email' : `${p}email`,
+    add: r ? 'recipient-add' : `${p}add`,
     results: `${p}people-results`,
     status: `${p}people-status`,
-    list: r ? 'recipient-list' : 'responsible-list',
+    list: r ? 'recipient-list' : `${p}list`,
     groupSearch: `${p}group-search`,
     groupResults: `${p}group-results`,
     groupStatus: `${p}group-status`,
     groupOpt: `${p}group-opt`,
-    opt: r ? 'people-opt' : 'responsible-opt',
+    groupAdd: `${p}group-add`,
+    opt: r ? 'people-opt' : `${p}opt`,
   };
 }
 
-/** @param {'recipients' | 'responsible'} [kind] */
+/** @param {'recipients' | 'responsible' | 'owners'} [kind] */
 function initRecipients(kind = 'recipients') {
   const ids = pickerIds(kind);
   const wrap = $(ids.wrap);
   if (!wrap) return null;
   const list = $(ids.list);
   const email = $(ids.email);
-  const err = $('create-error');
+  // Owners (API_SERVICE_ACCOUNT_OWNER_TYPES=groups): no address field, the group field takes the focus.
+  const field = email || $(ids.groupSearch);
+  const err = $(kind === 'owners' ? 'svc-form-error' : 'create-error');
+  // The searches know which field asks (its filters).
+  const forKind = kind === 'recipients' ? '' : `&for=${kind}`;
   const max = Number(wrap.dataset.max || 10);
   // Responsible: the signed-in creator is the default entry; it can be removed.
   const self = wrap.dataset.self;
@@ -757,7 +762,7 @@ function initRecipients(kind = 'recipients') {
           items.splice(i, 1);
           draw();
           announce(t('home.recipientRemove', { name: it.name }));
-          email.focus();
+          field.focus();
         });
         li.append(label, btn);
         return li;
@@ -770,7 +775,7 @@ function initRecipients(kind = 'recipients') {
   const add = (kind, id, name) => {
     if (items.some((it) => it.kind === kind && it.id === id)) return true;
     if (items.length >= max) {
-      showError(err, t('error.recipientsMax', { n: max }), email);
+      showError(err, t('error.recipientsMax', { n: max }), field);
       return false;
     }
     items.push({ kind, id, name });
@@ -780,6 +785,7 @@ function initRecipients(kind = 'recipients') {
   };
   // Returns an error text, or '' when the field is empty or was added.
   const flush = () => {
+    if (!email) return '';
     const v = email.value.trim().toLowerCase();
     if (!v) return '';
     if (!/^[^\s@<>"',;]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return t('error.recipientInvalid', { name: v });
@@ -794,8 +800,8 @@ function initRecipients(kind = 'recipients') {
     email.focus();
   };
   $(ids.add)?.addEventListener('click', addEmail);
-  const people = wrap.dataset.people === '1' ? initPeople(email, add, () => showError(err, ''), ids) : null;
-  email.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
+  const people = wrap.dataset.people === '1' && email ? initPeople(email, add, () => showError(err, ''), ids, { ...PEOPLE, url: (/** @type {string} */ q) => PEOPLE.url(q) + forKind }) : null;
+  email?.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (people?.key(e)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -803,8 +809,23 @@ function initRecipients(kind = 'recipients') {
     }
   });
   const search = /** @type {HTMLInputElement | null} */ ($(ids.groupSearch));
-  if (search) {
-    const groups = initPeople(search, add, () => showError(err, ''), { results: ids.groupResults, status: ids.groupStatus, opt: ids.groupOpt }, kind === 'recipients' ? GROUPS : { ...GROUPS, url: (/** @type {string} */ q) => `${GROUPS.url(q)}&for=responsible` });
+  // Owner groups without a group search: typed as the sign-in knows them.
+  const groupAdd = $(ids.groupAdd);
+  if (search && groupAdd) {
+    const addGroup = () => {
+      const v = search.value.trim();
+      if (v && add('group', v, v)) search.value = '';
+      search.focus();
+    };
+    groupAdd.addEventListener('click', addGroup);
+    search.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addGroup();
+      }
+    });
+  } else if (search) {
+    const groups = initPeople(search, add, () => showError(err, ''), { results: ids.groupResults, status: ids.groupStatus, opt: ids.groupOpt }, { ...GROUPS, url: (/** @type {string} */ q) => GROUPS.url(q) + forKind });
     search.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
       // Enter only picks a suggestion; it never sends the form.
       if (!groups.key(e) && e.key === 'Enter') e.preventDefault();
@@ -817,6 +838,11 @@ function initRecipients(kind = 'recipients') {
     flush,
     clear: () => {
       items = initial();
+      draw();
+    },
+    /** Shows the given people and groups (editing). @param {string[]} users @param {string[]} groups */
+    set: (users, groups) => {
+      items = [...users.map((id) => ({ kind: /** @type {const} */ ('user'), id, name: id })), ...groups.map((id) => ({ kind: /** @type {const} */ ('group'), id, name: id }))];
       draw();
     },
   };
@@ -1651,6 +1677,7 @@ function initServices(owner = false) {
   dlg.addEventListener('close', () => {
     editing = '';
     $('svc-form').reset();
+    owners?.clear();
     $('svc-name').disabled = false;
     $('svc-form-title').textContent = t('svc.new');
     showError($('svc-form-error'), '');
@@ -1660,6 +1687,8 @@ function initServices(owner = false) {
       dlg.showModal();
       $('svc-name').focus();
     });
+  // The owners' people and group picker (admins only, API_SERVICE_ACCOUNT_OWNERS_ENABLE).
+  const owners = owner ? null : initRecipients('owners');
   /** @param {any} s */
   const edit = (s) => {
     editing = s.name;
@@ -1668,8 +1697,7 @@ function initServices(owner = false) {
     $('svc-description').value = s.description;
     $('svc-ips').value = s.ips.join('\n');
     if (!owner) {
-      $('svc-owners').value = s.owners.join('\n');
-      $('svc-owner-groups').value = s.ownerGroups.join('\n');
+      owners?.set(s.owners, s.ownerGroups);
       for (const x of RIGHTS) $(`svc-right-${x}`).checked = s.ownerRights.includes(x);
       $('svc-max').value = s.max === null ? '' : String(s.max);
       $('svc-enabled').checked = s.enabled;
@@ -1742,8 +1770,6 @@ function initServices(owner = false) {
       $('svc-owners-wrap').hidden = !ownersOn;
       // API_SERVICE_ACCOUNT_OWNER_TYPES: users, groups or both.
       ownerTypes = data.owners.types;
-      $('svc-owners-users').hidden = !ownerTypes.includes('users');
-      $('svc-owners-groups').hidden = !ownerTypes.includes('groups');
       // Only the rights API_SERVICE_ACCOUNT_OWNER_RIGHTS allows can be given.
       for (const x of RIGHTS) /** @type {HTMLElement} */ ($(`svc-right-${x}`).parentElement).hidden = !data.owners.rights.includes(x);
     }
@@ -1794,6 +1820,9 @@ function initServices(owner = false) {
   $('svc-cancel').addEventListener('click', () => dlg.close());
   $('svc-form').addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
+    // An address still in the owners' field counts too.
+    const typed = owners?.flush();
+    if (typed) return showError($('svc-form-error'), typed, $('owner-email'));
     const body = {
       name: $('svc-name').value.trim(),
       description: $('svc-description').value.trim(),
@@ -1803,9 +1832,8 @@ function initServices(owner = false) {
         : {
             ...(ownersOn
               ? {
-                  ...(ownerTypes.includes('users') ? { owners: $('svc-owners').value.split(/[\s,;]+/).filter(Boolean) } : {}),
-                  // One group per line: names may hold spaces and commas.
-                  ...(ownerTypes.includes('groups') ? { ownerGroups: $('svc-owner-groups').value.split('\n').map((/** @type {string} */ g) => g.trim()).filter(Boolean) } : {}),
+                  ...(ownerTypes.includes('users') ? { owners: owners?.users() || [] } : {}),
+                  ...(ownerTypes.includes('groups') ? { ownerGroups: owners?.groups() || [] } : {}),
                   // Rights the server does not allow stay as they were (hidden boxes keep their state).
                   ownerRights: RIGHTS.filter((x) => $(`svc-right-${x}`).checked),
                 }

@@ -157,8 +157,7 @@
       <div class="field"><label for="svc-description">{{ t:svc.description }}</label><input type="text" id="svc-description" maxlength="200"></div>
     </div>
     <div id="svc-owners-wrap" hidden>
-      <div class="field" id="svc-owners-users"><label for="svc-owners">{{ t:svc.owners }}</label><textarea id="svc-owners" rows="2" spellcheck="false" aria-describedby="svc-owners-hint"></textarea><div class="hint" id="svc-owners-hint">{{ t:svc.ownersHint }}</div></div>
-      <div class="field" id="svc-owners-groups"><label for="svc-owner-groups">{{ t:svc.ownerGroups }}</label><textarea id="svc-owner-groups" rows="2" spellcheck="false" aria-describedby="svc-owner-groups-hint"></textarea><div class="hint" id="svc-owner-groups-hint">{{ t:svc.ownerGroupsHint }}</div></div>
+      {{{ ownersBlock }}}
       <fieldset class="field scopes" id="svc-rights">
         <legend>{{ t:svc.rights }}</legend>
         <div class="check"><input type="checkbox" id="svc-right-issue" value="issue" checked><label for="svc-right-issue">{{ t:svc.right.issue }}</label></div>
