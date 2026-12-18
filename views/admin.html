@@ -132,7 +132,9 @@
     <div class="field"><label for="s-recipient">{{ t:secrets.f.recipient }}</label><input type="text" id="s-recipient" name="recipient" maxlength="200"></div>
     <div class="field"><label for="s-status">{{ t:secrets.f.status }}</label>
       <select id="s-status" name="status"><option value="">{{ t:admin.any }}</option><option value="open">{{ t:secrets.status.open }}</option><option value="partly_opened">{{ t:secrets.status.partly_opened }}</option><option value="opened">{{ t:secrets.status.opened }}</option><option value="expired">{{ t:secrets.status.expired }}</option><option value="burned">{{ t:secrets.status.burned }}</option></select></div>
+    <div class="field"><label for="s-q">{{ t:admin.f.q }}</label><input type="search" id="s-q" name="q" maxlength="200" aria-describedby="s-q-hint"><div class="hint" id="s-q-hint">{{ t:secrets.f.qHint }}</div></div>
     <div class="field"><label for="s-from">{{ t:admin.f.from }}</label><input type="datetime-local" id="s-from" name="from"></div>
+    <div class="field"><label for="s-to">{{ t:admin.f.to }}</label><input type="datetime-local" id="s-to" name="to"></div>
     <div class="filter-actions"><button type="submit" class="btn btn-primary">{{ t:admin.apply }}</button></div>
   </form>
   <p class="notice notice-error" id="secrets-error" role="alert" hidden></p>

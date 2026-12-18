@@ -341,6 +341,7 @@
   "mine.intro": "De geheimen die je hebt gemaakt en die met jou of een van je groepen zijn gedeeld, zoals het auditlogboek ze kent: voor wie, de opmerking, de vervaldatum, de status en wie ze heeft geopend. Nooit hun inhoud of sleutels.",
   "mine.loginText": "Log in om je geheimen te zien.",
   "secrets.f.creator": "Gemaakt door",
+  "secrets.f.qHint": "Deel van de opmerking, de referentie of wie het opende",
   "secrets.f.recipient": "Voor wie",
   "secrets.f.status": "Status",
   "secrets.status.open": "Niet geopend",

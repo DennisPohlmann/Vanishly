@@ -1546,8 +1546,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     await adminActor(req, res);
     const f = auditFilter(req);
     const status = secretStatus(req);
-    await ev(req, res, 'admin.secrets_viewed', { details: { filter: { creator: f.actor, recipient: f.recipient, status } } }, true);
-    const all = await audit.secrets({ creator: f.actor || (typeof req.query.creator === 'string' ? sanitizeText(req.query.creator, 200) : ''), recipient: f.recipient, status, from: f.from, to: f.to, all: true });
+    await ev(req, res, 'admin.secrets_viewed', { details: { filter: { creator: f.actor, recipient: f.recipient, status, q: f.q } } }, true);
+    const all = await audit.secrets({ creator: f.actor || (typeof req.query.creator === 'string' ? sanitizeText(req.query.creator, 200) : ''), recipient: f.recipient, status, q: f.q, from: f.from, to: f.to, all: true });
     const list = all.slice(f.offset, f.offset + f.limit);
     res.json({ count: list.length, total: all.length, offset: f.offset, details: adminDetailsOn, secrets: await showGroups(list) });
   });

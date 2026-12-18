@@ -376,7 +376,8 @@ export function normalize(r) {
  * keys): one entry per secret ref with creator, recipients, comment,
  * expiry, the openings (who, when, how) and the state, newest first.
  * @param {Iterable<any>} events normalized events, oldest first
- * @param {{ creator?: string, recipient?: string, status?: string, from?: number, to?: number, limit?: number, all?: boolean, match?: (s: any) => boolean }} [f]
+ * @param {{ creator?: string, recipient?: string, status?: string, q?: string, from?: number, to?: number, limit?: number, all?: boolean, match?: (s: any) => boolean }} [f]
+ *   q: part of the comment, the ref or who opened it
  *   match: keeps only these secrets (MY_SECRETS_ENABLE: the user's own), before the limit; all: no limit (the API pages the list)
  */
 export function secretsOverview(events, f = {}, now = Date.now()) {
@@ -424,6 +425,7 @@ export function secretsOverview(events, f = {}, now = Date.now()) {
     if (f.status && s.status !== f.status) continue;
     if (f.creator && !`${t(s.creator.user)} ${t(s.creator.name)} ${t(s.creator.token)}`.includes(t(f.creator))) continue;
     if (f.recipient && ![...s.recipients, ...(s.recipientNames || [])].some((/** @type {string} */ r) => t(r).includes(t(f.recipient)))) continue;
+    if (f.q && ![s.comment, s.ref, ...s.views.flatMap((/** @type {any} */ v) => [v.by, v.name, v.email, v.token])].some((x) => t(x).includes(t(f.q)))) continue;
     if (f.match && !f.match(s)) continue;
     out.push(s);
   }

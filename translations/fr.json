@@ -341,6 +341,7 @@
   "mine.intro": "Les secrets que vous avez créés et ceux partagés avec vous ou l'un de vos groupes, tels que le journal d'audit les connaît : pour qui, le commentaire, l'expiration, l'état et qui les a ouverts. Jamais leur contenu ni leurs clés.",
   "mine.loginText": "Connectez-vous pour voir vos secrets.",
   "secrets.f.creator": "Créé par",
+  "secrets.f.qHint": "Partie du commentaire, de la référence ou de qui l’a ouvert",
   "secrets.f.recipient": "Pour qui",
   "secrets.f.status": "État",
   "secrets.status.open": "Pas ouvert",

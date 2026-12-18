@@ -341,6 +341,7 @@
   "mine.intro": "Sekrety, które utworzyłeś, oraz te udostępnione Tobie lub jednej z Twoich grup, tak jak zna je dziennik audytu: dla kogo, komentarz, ważność, stan i kto je otworzył. Nigdy ich treść ani klucze.",
   "mine.loginText": "Zaloguj się, aby zobaczyć swoje sekrety.",
   "secrets.f.creator": "Utworzył(a)",
+  "secrets.f.qHint": "Część komentarza, odnośnika lub tego, kto go otworzył",
   "secrets.f.recipient": "Dla kogo",
   "secrets.f.status": "Stan",
   "secrets.status.open": "Nieotwarty",

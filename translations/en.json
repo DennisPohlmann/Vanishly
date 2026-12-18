@@ -341,6 +341,7 @@
   "mine.intro": "The secrets you created and those shared with you or one of your groups, as the audit log knows them: for whom, the comment, the expiry, the state and who opened them. Never their content or keys.",
   "mine.loginText": "Sign in to see your secrets.",
   "secrets.f.creator": "Created by",
+  "secrets.f.qHint": "Part of the comment, the reference or who opened it",
   "secrets.f.recipient": "For whom",
   "secrets.f.status": "State",
   "secrets.status.open": "Not opened",

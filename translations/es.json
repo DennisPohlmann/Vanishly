@@ -341,6 +341,7 @@
   "mine.intro": "Los secretos que has creado y los compartidos contigo o con uno de tus grupos, tal como los conoce el registro de auditoría: para quién, el comentario, la caducidad, el estado y quién los abrió. Nunca su contenido ni sus claves.",
   "mine.loginText": "Inicia sesión para ver tus secretos.",
   "secrets.f.creator": "Creado por",
+  "secrets.f.qHint": "Parte del comentario, de la referencia o de quién lo abrió",
   "secrets.f.recipient": "Para quién",
   "secrets.f.status": "Estado",
   "secrets.status.open": "No abierto",

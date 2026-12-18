@@ -3335,6 +3335,15 @@
             "description": "state"
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "part of the comment, the ref, or the address, name or token of who opened it"
+          },
+          {
             "name": "from",
             "in": "query",
             "required": false,

@@ -850,6 +850,10 @@ test('admin interface: tabs, Redis warnings, secrets overview from the audit str
   assert.ok(s.views[0].ip && 'userAgent' in s.views[0], 'admins see from where and with what it was opened');
   for (const bad of [PLAIN, 'other', one.data.id, one.data.shareUrl.split('#')[1]]) assert.ok(!list.text.includes(bad), 'no content, id or key');
   assert.equal((await a.call('/api/v1/admin/secrets?status=opened', { cookie: alice })).data.count, 1);
+  // Search: part of the comment, the ref or who opened it.
+  const q = async (/** @type {string} */ v) => (await a.call(`/api/v1/admin/secrets?q=${encodeURIComponent(v)}`, { cookie: alice })).data.secrets.map((/** @type {any} */ x) => x.ref);
+  for (const v of ['USER PW', s.ref.slice(2, 12), 'bob@']) assert.deepEqual(await q(v), [s.ref], v);
+  assert.deepEqual(await q('nothing like it'), []);
   // Paging: offset and limit pick the page, total counts all that match.
   const p2 = (await a.call('/api/v1/admin/secrets?offset=1&limit=1', { cookie: alice })).data;
   assert.deepEqual([p2.count, p2.total, p2.offset, p2.secrets[0].comment], [1, 2, 1, list.data.secrets[1].comment]);

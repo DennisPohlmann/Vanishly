@@ -341,6 +341,7 @@
   "mine.intro": "Die Geheimnisse, die Sie erstellt haben, und die für Sie oder eine Ihrer Gruppen, wie das Audit-Log sie kennt: für wen, Kommentar, Ablauf, Status und wer sie geöffnet hat. Nie ihr Inhalt oder Schlüssel.",
   "mine.loginText": "Melden Sie sich an, um Ihre Geheimnisse zu sehen.",
   "secrets.f.creator": "Erstellt von",
+  "secrets.f.qHint": "Teil des Kommentars, der Referenz oder wer es geöffnet hat",
   "secrets.f.recipient": "Für wen",
   "secrets.f.status": "Status",
   "secrets.status.open": "Nicht geöffnet",
