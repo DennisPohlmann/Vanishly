@@ -437,15 +437,16 @@ table.data .badge { font-size: .78rem; white-space: nowrap; }
 table.data td:has(> .btn) { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; padding-top: .65rem; border-top: 1px solid var(--border); }
 table.data td:has(> .btn)::before { content: none; }
 table.data .btn-small { min-height: 2rem; }
-/* Page controls under a list: "Showing 1 to 100 of N", « ‹ 1 2 … › », "Page [n] of N Go". */
+/* Page controls under a list: "Showing 1 to 10 of N", « ‹ 1 2 … › », "Page [n] of N Go", entries per page. */
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; }
 .pager .pager-status { margin: 0; }
-.pager-pages, .pager-jump { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.pager-pages, .pager-jump, .pager-size { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .pager .btn-small { min-width: 2.2rem; justify-content: center; }
 .pager [aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-on); font-weight: 600; }
 @media (forced-colors: active) { .pager [aria-current="page"] { forced-color-adjust: none; background: ButtonText; color: ButtonFace; } }
 .pager-gap { padding: 0 .2rem; color: var(--muted); }
 .pager-jump input { width: 4.5rem; min-height: 2rem; padding: .2rem .4rem; }
+.pager-size select { width: auto; min-height: 2rem; padding: .2rem .4rem; }
 /* A refused or failed event in the audit log: marked on the left edge. */
 table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px solid var(--bad); }
 /* Admin: tabs at the foot of the heading sheet */

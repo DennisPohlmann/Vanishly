@@ -33,9 +33,10 @@ With `AUDIT_COMMENT_MODE=optional` or `required` the form has a "Comment" field
 and onto the status page, not into the secret.
 
 Every list (audit log, secrets, "My secrets", API tokens, service accounts
-and their tokens, users, policies) shows 100 entries per page: "Showing 1
-to 100 of N entries", page buttons (first, previous, numbers, next, last)
-and a "Page [n] of N" box to jump to a page. The audit log and the secrets
+and their tokens, users, policies) shows 10 entries per page: "Showing 1
+to 10 of N entries", page buttons (first, previous, numbers, next, last),
+a "Page [n] of N" box to jump to a page and "Entries per page" to switch
+to 50 or 100 (kept in the browser for every list). The audit log and the secrets
 lists are paged by the server (`offset`, `limit`), so a long log stays fast.
 
 Screenshots of these pages, in English and in both built-in templates, are

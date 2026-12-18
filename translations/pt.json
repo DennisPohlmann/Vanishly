@@ -526,5 +526,6 @@
   "pager.pageInput": "Página",
   "pager.of": "de {n}",
   "pager.go": "Ir",
-  "pager.showing": "A mostrar {from} a {to} de {total} entradas"
+  "pager.showing": "A mostrar {from} a {to} de {total} entradas",
+  "pager.size": "Entradas por página"
 }

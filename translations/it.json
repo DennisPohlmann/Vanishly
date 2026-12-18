@@ -526,5 +526,6 @@
   "pager.pageInput": "Pagina",
   "pager.of": "di {n}",
   "pager.go": "Vai",
-  "pager.showing": "Voci da {from} a {to} di {total}"
+  "pager.showing": "Voci da {from} a {to} di {total}",
+  "pager.size": "Voci per pagina"
 }

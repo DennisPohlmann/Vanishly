@@ -526,5 +526,6 @@
   "pager.pageInput": "Pagina",
   "pager.of": "van {n}",
   "pager.go": "Ga",
-  "pager.showing": "{from} tot {to} van {total} items"
+  "pager.showing": "{from} tot {to} van {total} items",
+  "pager.size": "Items per pagina"
 }

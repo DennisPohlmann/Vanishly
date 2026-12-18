@@ -504,11 +504,14 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.goto(`${base}/admin?tab=users`);
         await page.waitForSelector('#users-rows tr');
         problems.push(...(await scan(page, at('admin-users'))));
-        // Every list pages: "Showing 1 to 100 of N", the page buttons and the jump box.
+        // Every list pages: "Showing 1 to 10 of N", the page buttons, the jump box and entries per page.
         await page.goto(`${base}/admin?tab=audit`);
         await page.waitForSelector('.pager .pager-status');
-        assert.equal(await page.locator('#audit-rows tr').count(), 100);
+        assert.equal(await page.locator('#audit-rows tr').count(), 10);
         problems.push(...(await scan(page, at('admin-audit-pager'))));
+        await page.selectOption('.pager-size select', '100');
+        await page.waitForFunction(() => document.querySelectorAll('#audit-rows tr').length === 100);
+        assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'SELECT', 'focus stays on the choice');
         await page.click('.pager [data-key="next"]');
         await page.waitForSelector('.pager [data-key="2"][aria-current="page"]');
         assert.ok(await page.evaluate(() => document.activeElement?.getAttribute('data-key') === 'next'), 'focus stays on Next');

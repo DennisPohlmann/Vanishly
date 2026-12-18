@@ -526,5 +526,6 @@
   "pager.pageInput": "Strona",
   "pager.of": "z {n}",
   "pager.go": "Przejdź",
-  "pager.showing": "Wpisy od {from} do {to} z {total}"
+  "pager.showing": "Wpisy od {from} do {to} z {total}",
+  "pager.size": "Wpisy na stronę"
 }

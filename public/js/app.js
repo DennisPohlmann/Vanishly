@@ -1258,12 +1258,18 @@ function labelCells(tbody) {
   for (const tr of tbody.querySelectorAll('tr')) [...tr.children].forEach((td, i) => heads[i] && /** @type {HTMLElement} */ (td).setAttribute('data-label', heads[i]));
 }
 
-/** Rows per page of every list. */
-const PAGE = 100;
+/** The choices of rows per page; the first is the default. */
+const PAGE_SIZES = [10, 50, 100];
+/** Rows per page of every list, as chosen under a list (kept in this browser). */
+const pageSize = () => {
+  const n = Number(localStorage.getItem('vanishly-page-size'));
+  return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0];
+};
 
 /**
- * Page controls under the table of tbody: "Showing 1 to 100 of N entries",
- * « ‹ 1 2 3 4 5 … N › » and "Page [n] of N Go"; hidden while one page holds all.
+ * Page controls under the table of tbody: "Showing 1 to 10 of N entries",
+ * « ‹ 1 2 3 4 5 … N › », "Page [n] of N Go" and "Entries per page" (10, 50, 100);
+ * hidden while the smallest page holds all, the page buttons while this one does.
  * go(offset) shows that page and calls the returned function with (offset, total).
  * @param {HTMLElement} tbody @param {(offset: number) => void} go
  */
@@ -1277,9 +1283,10 @@ function pager(tbody, go) {
   let focusKey = '';
   /** @param {number} offset @param {number} total */
   return (offset, total) => {
-    const pages = Math.max(1, Math.ceil(total / PAGE));
-    const page = Math.min(Math.floor(offset / PAGE) + 1, pages);
-    nav.hidden = pages < 2;
+    const size = pageSize();
+    const pages = Math.max(1, Math.ceil(total / size));
+    const page = Math.min(Math.floor(offset / size) + 1, pages);
+    nav.hidden = total <= PAGE_SIZES[0];
     if (nav.hidden) return void nav.replaceChildren();
     /** @param {string} key @param {string} text @param {number} to @param {string} label */
     const btn = (key, text, to, label) => {
@@ -1295,7 +1302,7 @@ function pager(tbody, go) {
       }
       b.addEventListener('click', () => {
         focusKey = key;
-        go((to - 1) * PAGE);
+        go((to - 1) * size);
       });
       return b;
     };
@@ -1318,14 +1325,25 @@ function pager(tbody, go) {
       e.preventDefault();
       const n = Math.min(Math.max(Number.parseInt(input.value, 10) || 1, 1), pages);
       focusKey = 'input';
-      go((n - 1) * PAGE);
+      go((n - 1) * size);
     });
-    const status = Object.assign(document.createElement('p'), { className: 'hint pager-status', textContent: t('pager.showing', { from: num(offset + 1), to: num(Math.min(offset + PAGE, total)), total: num(total) }) });
+    const status = Object.assign(document.createElement('p'), { className: 'hint pager-status', textContent: t('pager.showing', { from: num(offset + 1), to: num(Math.min(offset + size, total)), total: num(total) }) });
     status.setAttribute('role', 'status');
-    nav.replaceChildren(status, list, form);
-    // The clicked control was redrawn: focus its new copy (the current page where it is now disabled).
+    // Entries per page: the same choice for every list; the first entry shown stays on the page.
+    const sizeWrap = document.createElement('div');
+    sizeWrap.className = 'pager-size';
+    const select = Object.assign(document.createElement('select'), { id: `${tbody.id}-size` });
+    select.append(...PAGE_SIZES.map((n) => Object.assign(document.createElement('option'), { value: String(n), textContent: String(n), selected: n === size })));
+    select.addEventListener('change', () => {
+      localStorage.setItem('vanishly-page-size', select.value);
+      focusKey = 'size';
+      go(Math.floor(offset / Number(select.value)) * Number(select.value));
+    });
+    sizeWrap.append(Object.assign(document.createElement('label'), { htmlFor: select.id, textContent: t('pager.size') }), select);
+    nav.replaceChildren(status, ...(pages > 1 ? [list, form] : []), sizeWrap);
+    // The used control was redrawn: focus its new copy (the current page where it is now disabled).
     if (focusKey) {
-      const el = /** @type {HTMLButtonElement | HTMLInputElement | null} */ (focusKey === 'input' ? input : list.querySelector(`[data-key="${focusKey}"]`));
+      const el = /** @type {HTMLButtonElement | HTMLInputElement | HTMLSelectElement | null} */ (focusKey === 'size' ? select : focusKey === 'input' ? input : list.querySelector(`[data-key="${focusKey}"]`));
       /** @type {HTMLElement | null} */ (el && !el.disabled ? el : list.querySelector('[aria-current]'))?.focus();
       focusKey = '';
     }
@@ -1345,8 +1363,9 @@ function showRows(tbody, rows) {
     let all = /** @type {HTMLElement[]} */ ([]);
     let offset = 0;
     const show = (/** @type {number} */ off) => {
-      offset = Math.max(0, Math.min(off, Math.floor(Math.max(all.length - 1, 0) / PAGE) * PAGE));
-      tbody.replaceChildren(...all.slice(offset, offset + PAGE));
+      const size = pageSize();
+      offset = Math.max(0, Math.min(off, Math.floor(Math.max(all.length - 1, 0) / size) * size));
+      tbody.replaceChildren(...all.slice(offset, offset + size));
       labelCells(tbody);
       draw(offset, all.length);
     };
@@ -1491,7 +1510,7 @@ function initAdmin() {
       showError($('audit-error'), '');
       const p = query();
       p.set('offset', String(offset));
-      p.set('limit', String(PAGE));
+      p.set('limit', String(pageSize()));
       const { status, data } = await api(`/api/v1/admin/audit?${p}`);
       if (status !== 200) return showError($('audit-error'), data.message || errorText(status));
       $('audit-count').textContent = data.total ? t('admin.count', { n: data.total, source: data.source }) : t('admin.none');
@@ -1598,7 +1617,7 @@ function initSecrets(url) {
       if (v) p.set(el.name, el.type === 'datetime-local' ? new Date(v).toISOString() : v);
     }
     p.set('offset', String(offset));
-    p.set('limit', String(PAGE));
+    p.set('limit', String(pageSize()));
     const { status, data } = await api(`${url}?${p}`);
     if (status !== 200) return showError($('secrets-error'), data.message || errorText(status));
     showError($('secrets-error'), '');
