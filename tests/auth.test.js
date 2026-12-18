@@ -444,6 +444,16 @@ test('people search for the owners of a service account: only API_SERVICE_ACCOUN
   assert.deepEqual(await names('/api/v1/people?q=bo&for=owners'), ['bob@example.com']);
 });
 
+test('service accounts from before 5.2: the creator\'s name from the people search', opts, async () => {
+  const { call, login, app } = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'alice@example.com' });
+  mock.members[IT] = [{ displayName: 'Bob Example', mail: 'bob@example.com', userPrincipalName: 'bob@example.com' }];
+  // Stored without a name, as before 5.2.
+  await app.locals.tokens.saveService({ name: 'old_one' }, 'bob@example.com', true);
+  await app.locals.tokens.saveService({ name: 'old_gone' }, 'gone@example.com', true);
+  const list = (await call('/api/v1/admin/service-accounts', { cookie: (await login(ALICE)).cookie })).data.services;
+  assert.deepEqual(list.map((/** @type {any} */ s) => [s.name, s.by, s.byName]), [['old_gone', 'gone@example.com', ''], ['old_one', 'bob@example.com', 'Bob Example']]);
+});
+
 test('RECIPIENTS_USER_GROUP: people search from one group, picked person can open', opts, async () => {
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', RECIPIENTS_USER_GROUP: IT }), /RECIPIENTS_USER_GROUP|required/);
   const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT.toUpperCase(), ENTRA_GRAPH_ENABLE: 'true' });

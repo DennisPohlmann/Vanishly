@@ -249,7 +249,7 @@ test('admin API: users, last admin, self, disabled and new passwords end session
 });
 
 test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no promotion, no admin password resets', opts, async () => {
-  const { base, call, login, users } = await startApp({ API_TOKEN_ENABLE: 'true', API_TOKEN_ADMIN_POLICY_ENABLE: 'true', API_ADMIN_TOKEN_ENABLE: 'true', API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: 'false', ADMIN_GROUPS: 'ops-admins' });
+  const { base, call, login, users, store, config } = await startApp({ API_TOKEN_ENABLE: 'true', API_TOKEN_ADMIN_POLICY_ENABLE: 'true', API_ADMIN_TOKEN_ENABLE: 'true', API_ADMIN_TOKEN_CAN_ISSUE_ADMIN: 'false', ADMIN_GROUPS: 'ops-admins' });
   const admin = (await login(ADMIN, PW)).cookie;
   assert.equal((await call('/api/v1/admin/service-accounts', { cookie: admin, body: { name: 'ops' } })).status, 201);
   const adm = (await call('/api/v1/admin/service-accounts/ops/tokens', { cookie: admin, body: { name: 'adm', scopes: ['admin'], ips: ['127.0.0.1/32'], expires: '30d' } })).data.token;
@@ -264,6 +264,10 @@ test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no 
   const me = (await call('/api/v1/me', { cookie: admin })).data;
   assert.deepEqual(svcs.map((/** @type {any} */ s) => [s.name, s.by, s.byName]), [['ops', ADMIN, me.name], ['pipe', 'svc:ops', 'ops']]);
   assert.equal((await call('/api/v1/admin/service-accounts/pipe', { cookie: admin, body: { description: 'changed' } })).data.service.by, 'svc:ops', 'a change keeps the creator');
+  // No name stored (before 5.2) and no people search: nothing to look up.
+  await store.redis.hDel(`${config.redisPrefix}svc:ops`, 'byn');
+  const old = (await call('/api/v1/admin/service-accounts', { cookie: admin })).data.services.find((/** @type {any} */ s) => s.name === 'ops');
+  assert.equal(old.byName, '', 'no people search: the address only');
   const denied = (/** @type {any} */ r) => assert.deepEqual([r.status, r.data.error], [403, 'admin_scope_not_allowed']);
   denied(await byToken('/api/v1/admin/users', { user: 'mallory@example.com', password: 'mallorys-password-1', role: 'admin' }));
   denied(await byToken('/api/v1/admin/users', { user: 'mallory@example.com', password: 'mallorys-password-1', groups: ['ops-admins'] }));

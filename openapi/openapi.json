@@ -7493,7 +7493,7 @@
           },
           "byName": {
             "type": "string",
-            "description": "The creator's name (the service account's name for svc:<name>); empty on accounts created before 5.2"
+            "description": "The creator's name (the service account's name for svc:<name>); for accounts created before 5.2 looked up in the people search, empty if not found"
           },
           "updated": {
             "type": [
