@@ -581,6 +581,15 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('.app-dialog button[value="ok"]');
         await page.waitForSelector('.app-dialog', { state: 'detached' });
         await page.waitForSelector('#svc-token-new:not([hidden])');
+        // "Create token" on "My API tokens" opens in a window; Create closes it and shows the token.
+        await page.goto(`${base}/settings/tokens`);
+        await page.click('#token-open');
+        await page.waitForSelector('#token-dialog[open]');
+        problems.push(...(await scan(page, at('tokens-create'))));
+        await page.fill('#token-name', `e2e ${mode} ${device}`);
+        await page.click('#token-submit');
+        await page.waitForSelector('#token-dialog:not([open])', { state: 'attached' });
+        await page.waitForSelector('#token-new:not([hidden])');
         await page.goto(`${base}/settings/password`);
         problems.push(...(await scan(page, at('password'))));
         await page.fill('#pw-current', 'nope');

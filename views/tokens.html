@@ -4,7 +4,10 @@
   <p class="notice" id="tokens-not-allowed" hidden>{{ t:tokens.notAllowed }}</p>
   <p class="hint" id="token-count" aria-live="polite"></p>
   <p class="notice" id="token-limit" role="status" hidden></p>
+  <div class="filter-actions"><button type="button" class="btn btn-primary" id="token-open">{{ t:tokens.create }}</button></div>
+  <dialog id="token-dialog" class="pwgen-dialog svc-dialog" aria-labelledby="token-form-title">
   <form id="token-form" autocomplete="off" novalidate>
+    <h2 id="token-form-title">{{ t:tokens.create }}</h2>
     <div class="field">
       <label for="token-name">{{ t:tokens.name }}</label>
       <input type="text" id="token-name" maxlength="64" required aria-describedby="token-name-hint">
@@ -26,8 +29,9 @@
       <div class="hint" id="token-ips-hint">{{ ipsHint }}</div>
     </div>
     <p class="notice notice-error" id="token-error" role="alert" hidden></p>
-    <button type="submit" class="btn btn-primary btn-block" id="token-submit">{{ t:tokens.create }}</button>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary" id="token-submit">{{ t:tokens.create }}</button><button type="button" class="btn btn-ghost" id="token-cancel">{{ t:dialog.cancel }}</button></div>
   </form>
+  </dialog>
   <div id="token-new" hidden>
     <p class="notice notice-ok" role="status">{{ t:tokens.created }}</p>
     <label for="token-value">{{ t:tokens.yourToken }}</label>

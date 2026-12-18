@@ -1443,10 +1443,21 @@ function initTokens() {
   const card = $('tokens-card');
   const form = $('token-form');
   const err = $('token-error');
+  // "Create token" opens the form in a window; Cancel, × and Esc close it, it opens empty.
+  const dlg = $('token-dialog');
+  $('token-open').addEventListener('click', () => {
+    dlg.showModal();
+    $('token-name').focus();
+  });
+  $('token-cancel').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => {
+    form.reset();
+    showError(err, '');
+  });
   forgetOnLeave('token-new', ['token-value', 'token-example']);
   if (card.dataset.allowed !== '1') {
     $('tokens-not-allowed').hidden = false;
-    form.hidden = true;
+    $('token-open').hidden = true;
   }
   const load = async () => {
     const { status, data } = await api('/api/v1/tokens');
@@ -1461,7 +1472,7 @@ function initTokens() {
     const full = Boolean(max) && active >= max && card.dataset.allowed === '1';
     $('token-limit').hidden = !full;
     $('token-limit').textContent = full ? t('tokens.limitReached', { max }) : '';
-    if (card.dataset.allowed === '1') form.hidden = full;
+    if (card.dataset.allowed === '1') $('token-open').hidden = full;
   };
   form.addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
@@ -1491,7 +1502,7 @@ function initTokens() {
         `  -H "X-Run-Id: <your run id>" -H "X-Audit-Comment: reset a user pw" \\\n` +
         `  -d '{"secret":"...","ttl":3600}'`;
       $('token-new').hidden = false;
-      form.reset();
+      dlg.close();
       $('token-value').focus();
       $('token-value').select();
       announce(t('tokens.created'));
