@@ -1875,7 +1875,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const { u, svc } = await ownedSvc(req, res, 'edit');
     auditReady();
     const b = req.body || {};
-    const r = await tokens.saveService({ name: svc.name, description: b.description, responsible: b.responsible, ips: b.ips }, u.user, false);
+    const r = await tokens.saveService({ name: svc.name, description: b.description, ips: b.ips }, u.user, false);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : 400, r.error, r.message);
     await ev(req, res, 'owner.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, b) }, true);
     res.json({ service: svcView(r.new) });

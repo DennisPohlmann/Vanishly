@@ -993,6 +993,7 @@ test('technical users: create, tokens act as the technical user, disable/delete 
   assert.equal((await admin('', { name: 'API AAP' })).data.error, 'invalid_name');
   const c = await admin('', { name: 'api_aap', description: 'password resets', responsible: 'alice@example.com', ips: ['127.0.0.1/32'] });
   assert.equal(c.status, 201);
+  assert.equal(c.data.service.responsible, undefined, 'a responsible person is no longer kept');
   assert.equal((await admin('', { name: 'api_aap' })).status, 409);
   const issued = await admin('/api_aap/tokens', { name: 'prod', scopes: ['create'], expires: '30d' });
   assert.equal(issued.status, 201);

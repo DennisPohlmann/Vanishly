@@ -3913,7 +3913,7 @@
             }
           },
           "400": {
-            "description": "`invalid_name`, `invalid_responsible`, `invalid_ips`, `invalid_max`; `owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `owner_not_allowed`: addresses or groups API_SERVICE_ACCOUNT_OWNER_USERS_FILTER / API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER does not match; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
+            "description": "`invalid_name`, `invalid_ips`, `invalid_max`; `owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `owner_not_allowed`: addresses or groups API_SERVICE_ACCOUNT_OWNER_USERS_FILTER / API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER does not match; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4804,7 +4804,7 @@
         ],
         "operationId": "changeOwnServiceAccount",
         "summary": "Change your technical user",
-        "description": "Only `description`, `responsible` and `ips`; other fields are ignored (owners, limit, state and deletion stay with admins). Logged as `owner.service_changed` with old and new. API_SERVICE_ACCOUNT_OWNERS_ENABLE. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
+        "description": "Only `description` and `ips`; other fields are ignored (owners, limit, state and deletion stay with admins). Logged as `owner.service_changed` with old and new. API_SERVICE_ACCOUNT_OWNERS_ENABLE. Owners of the technical user (and admins), only with a session: never with a token. Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -4886,7 +4886,7 @@
             }
           },
           "400": {
-            "description": "`invalid_responsible`, `invalid_ips`",
+            "description": "`invalid_ips`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4916,10 +4916,6 @@
                   "description": {
                     "type": "string",
                     "maxLength": 200
-                  },
-                  "responsible": {
-                    "type": "string",
-                    "format": "email"
                   },
                   "ips": {
                     "type": "array",
@@ -7424,9 +7420,6 @@
           "description": {
             "type": "string"
           },
-          "responsible": {
-            "type": "string"
-          },
           "owners": {
             "type": "array",
             "items": {
@@ -7500,10 +7493,6 @@
           "description": {
             "type": "string",
             "maxLength": 200
-          },
-          "responsible": {
-            "type": "string",
-            "format": "email"
           },
           "owners": {
             "type": "array",

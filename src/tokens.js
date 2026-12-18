@@ -74,7 +74,7 @@ export function ipAllowed(ipIn, nets) {
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
  *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string }} TokenRecord
  *   svc: the technical user it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
- * @typedef {{ name: string, description: string, responsible: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
+ * @typedef {{ name: string, description: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
  *   max: number | null, created: number, by: string, updated: number }} Service a technical user;
  *   owners: the people (sign-in addresses) who may manage it and its tokens without being admins;
  *   ownerGroups: the groups (as in the groups claim) whose members may do so too;
@@ -497,7 +497,7 @@ export class Tokens {
   }
 
   // ------------------------------------------------------------ technical users
-  // Keys: svc:<name> hash  name desc resp own owng orights ips on max created by updated; svc:all set;
+  // Keys: svc:<name> hash  name desc own owng orights ips on max created by updated; svc:all set;
   // orights missing (made before): owners may do all.
   // svc:own:<recipient hash of an owner or owner group> set  the names of the technical users it owns.
   /** @param {string} name */
@@ -512,7 +512,6 @@ export class Tokens {
     return {
       name: h.name,
       description: h.desc || '',
-      responsible: h.resp || '',
       owners: (h.own || '').split(' ').filter(Boolean),
       ownerGroups: (h.owng || '').split('\n').filter(Boolean),
       ownerRights: h.orights === undefined ? [...OWNER_RIGHTS] : OWNER_RIGHTS.filter((x) => h.orights.split(' ').includes(x)),
@@ -540,7 +539,7 @@ export class Tokens {
   /**
    * Creates (create: true) or changes a technical user; returns the old and
    * the new state for the audit log.
-   * @param {{ name?: unknown, description?: unknown, responsible?: unknown, owners?: unknown, ownerGroups?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
+   * @param {{ name?: unknown, description?: unknown, owners?: unknown, ownerGroups?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
    * @param {string} by @param {boolean} create
    * @returns {Promise<{ old: Service | null, new: Service } | { error: string, message: string }>}
    */
@@ -553,8 +552,6 @@ export class Tokens {
     /** @param {unknown} v @param {number} max */
     const text = (v, max) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
     const description = b.description === undefined && old ? old.description : text(b.description, 200);
-    const responsible = b.responsible === undefined && old ? old.responsible : text(b.responsible, 254).toLowerCase();
-    if (responsible && !EMAIL.test(responsible)) return { error: 'invalid_responsible', message: 'responsible: an e-mail address' };
     let owners = old ? old.owners : [];
     if (b.owners !== undefined) {
       if (!Array.isArray(b.owners) || !b.owners.every((o) => typeof o === 'string' && o.length <= 254 && EMAIL.test(o.trim().toLowerCase()))) {
@@ -585,14 +582,15 @@ export class Tokens {
     if (max !== null && (!Number.isInteger(max) || max < 0 || max > 1000)) return { error: 'invalid_max', message: 'max: 0 to 1000 (0 = no limit), or empty for API_TOKEN_MAX_PER_USER' };
     const now = Date.now();
     /** @type {Service} */
-    const svc = { name, description, responsible, owners, ownerGroups, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
+    const svc = { name, description, owners, ownerGroups, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, updated: now };
     const m = this.redis.multi();
     for (const o of old?.owners || []) if (!owners.includes(o)) m.sRem(this.ownedKey(o), name);
     for (const o of owners) m.sAdd(this.ownedKey(o), name);
     for (const g of old?.ownerGroups || []) if (!ownerGroups.includes(g)) m.sRem(this.ownedKey(g, 'g'), name);
     for (const g of ownerGroups) m.sAdd(this.ownedKey(g, 'g'), name);
     await m
-      .hSet(`${this.p}svc:${name}`, { name, desc: description, resp: responsible, own: owners.join(' '), owng: ownerGroups.join('\n'), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
+      .hSet(`${this.p}svc:${name}`, { name, desc: description, own: owners.join(' '), owng: ownerGroups.join('\n'), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, updated: String(now) })
+      .hDel(`${this.p}svc:${name}`, 'resp') // the responsible address of older versions
       .sAdd(`${this.p}svc:all`, name)
       .exec();
     return { old, new: svc };

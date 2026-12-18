@@ -172,7 +172,7 @@ only for technical users' tokens, everything else answers `403`
 | `admin_secrets` (filters) | `creator`, `recipient`, `status`, `from`, `to`, `limit` |
 | `audit` (filters) | `type`, `outcome`, `actor`, `recipient`, `runId`, `q`, `from`, `to`, `limit`, `format` (`json`, `csv`, `jsonl`) |
 | `set_token_policy` | `type*`, `subject*`, `scopes`, `max`, `remove`, `revokeExceeding` |
-| `create_service_account`, `change_service_account` | `name`, `description`, `responsible`, `ips`, `enabled`, `max` |
+| `create_service_account`, `change_service_account` | `name`, `description`, `owners`, `ownerGroups`, `ownerRights`, `ips`, `enabled`, `max` |
 | `issue_service_account_token` | `name`, `scopes`, `expires`, `ips` |
 | `rotate_service_account_token` | `graceSeconds`, `expires` |
 | `create_user` | `user*`, `password*`, `name`, `role`, `groups`, `disabled`, `comment` |

@@ -1661,7 +1661,6 @@ function initServices(owner = false) {
     $('svc-name').value = s.name;
     $('svc-name').disabled = true;
     $('svc-description').value = s.description;
-    $('svc-responsible').value = s.responsible;
     $('svc-ips').value = s.ips.join('\n');
     if (!owner) {
       $('svc-owners').value = s.owners.join('\n');
@@ -1780,7 +1779,7 @@ function initServices(owner = false) {
           if (current === s.name) $('svc-detail').hidden = true;
           await load();
         });
-        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.responsible), cell(s.owners), cell(s.ownerGroups), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.owners), cell(s.ownerGroups), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
         return tr;
       }),
     ]);
@@ -1793,7 +1792,6 @@ function initServices(owner = false) {
     const body = {
       name: $('svc-name').value.trim(),
       description: $('svc-description').value.trim(),
-      responsible: $('svc-responsible').value.trim(),
       ips: $('svc-ips').value.split(/[\s,;]+/).filter(Boolean),
       ...(owner
         ? {}
