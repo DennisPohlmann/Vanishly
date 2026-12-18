@@ -7488,7 +7488,8 @@
             "format": "date-time"
           },
           "by": {
-            "type": "string"
+            "type": "string",
+            "description": "Who created it: the sign-in address of an admin, or svc:<name> for a service account's admin API token; empty if unknown"
           },
           "updated": {
             "type": [
