@@ -1528,6 +1528,8 @@ function initServices(owner = false) {
     return r;
   };
   const resetForm = () => {
+    // Edit jumped down to the form: Save or Cancel takes the page back up.
+    if (editing) window.scrollTo(0, 0);
     editing = '';
     $('svc-form').reset();
     $('svc-form').hidden = owner;

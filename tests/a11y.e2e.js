@@ -499,6 +499,11 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.goto(`${base}/admin?tab=services`);
         await page.waitForSelector('#svc-rows tr');
         problems.push(...(await scan(page, at('admin-services'))));
+        // Cancel after Edit takes the page back to the top.
+        await page.click('#svc-rows tr:first-child td:last-child button:nth-child(2)');
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.click('#svc-cancel');
+        assert.equal(await page.evaluate(() => window.scrollY), 0);
         await page.goto(`${base}/settings/service-accounts`);
         await page.click('#svc-rows button');
         await page.waitForFunction(() => !document.getElementById('svc-detail')?.hidden);
