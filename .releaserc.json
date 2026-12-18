@@ -7,7 +7,11 @@
     [
       "@semantic-release/commit-analyzer",
       {
-        "preset": "conventionalcommits"
+        "preset": "conventionalcommits",
+        "releaseRules": [
+          { "hash": "fcf5879ff847a96fb60ec1dbce93f8fe560deb55", "release": "minor" },
+          { "hash": "abb0f0e7d6d85d8004819239f37b1c5d0fc09f35", "release": "minor" }
+        ]
       }
     ],
     [
