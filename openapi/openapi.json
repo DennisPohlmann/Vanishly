@@ -4929,7 +4929,7 @@
                   "note": {
                     "type": "string",
                     "maxLength": 200,
-                    "description": "The service account's comment (\"Comment\" in the UI)"
+                    "description": "A note on the service account (\"Note\" in the UI)"
                   },
                   "description": {
                     "type": "string",
@@ -7439,7 +7439,7 @@
           },
           "note": {
             "type": "string",
-            "description": "The service account's comment (\"Comment\" in the UI)"
+            "description": "A note on the service account (\"Note\" in the UI)"
           },
           "description": {
             "type": "string",
@@ -7539,7 +7539,7 @@
           "note": {
             "type": "string",
             "maxLength": 200,
-            "description": "The service account's comment (\"Comment\" in the UI)"
+            "description": "A note on the service account (\"Note\" in the UI)"
           },
           "description": {
             "type": "string",
