@@ -328,8 +328,8 @@ service account and token, the comment and the run id.
 **Scope `services`** (for pipelines that create service accounts): a token
 with it reaches only the service accounts part, `GET/POST /admin/service-accounts`,
 `POST /admin/service-accounts/{name}`, `GET/POST .../{name}/tokens`,
-`.../tokens/{id}/rotate` and `POST /admin/tokens/{id}/revoke` for technical
-users' tokens. It issues only `create`, `read`, `status` and `burn`
+`.../tokens/{id}/rotate` and `POST /admin/tokens/{id}/revoke` for service
+accounts' tokens. It issues only `create`, `read`, `status` and `burn`
 (`admin` or `services`: `403 admin_scope_not_allowed`), cannot delete, and
 never touches a service account that holds an active `admin` or `services`
 token, itself included (`403 privileged_service`, logged as

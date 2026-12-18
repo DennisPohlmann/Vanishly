@@ -1497,8 +1497,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   /**
    * MY_SECRETS_DETAILS_ENABLE: the receipt of a secret the signed-in user created, by
-   * its audit ref (no link needed). Only the creator and the owners of the technical
-   * user that created it (right "secrets"): recipients see the list row, not the status page.
+   * its audit ref (no link needed). Only the creator and the owners of the service
+   * account that created it (right "secrets"): recipients see the list row, not the status page.
    * @param {import('express').Request} req @param {import('express').Response} res @param {'status' | 'burn'} scope
    */
   const myReceipt = async (req, res, scope) => {

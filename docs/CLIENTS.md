@@ -179,8 +179,8 @@ only for service accounts' tokens, everything else answers `403`
 | `change_user` | `name`, `role`, `groups`, `disabled`, `comment` |
 | `reset_user_password` | `password*`, `comment` |
 
-Token scopes are `create`, `read`, `status`, `burn` and, for technical
-users, `admin`; durations such as `expires` use the
+Token scopes are `create`, `read`, `status`, `burn` and, for service
+accounts, `admin`; durations such as `expires` use the
 [duration format](CONFIG.md#durations).
 
 ### Answers and errors

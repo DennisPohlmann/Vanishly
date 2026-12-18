@@ -1683,8 +1683,8 @@ function initSecrets(url) {
 }
 
 /**
- * Admins: service accounts (API only) and their tokens. owner: "My technical
- * users", the ones this person owns (no create, delete, enable, owners, limit).
+ * Admins: service accounts (API only) and their tokens. owner: "My service
+ * accounts", the ones this person owns (no create, delete, enable, owners, limit).
  */
 function initServices(owner = false) {
   const base = owner ? '/api/v1/service-accounts' : '/api/v1/admin/service-accounts';
