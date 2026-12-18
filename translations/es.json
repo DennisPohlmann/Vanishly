@@ -145,6 +145,7 @@
   "error.recipientInvalid": "{name} no es una dirección de correo electrónico válida.",
   "error.recipientDomain": "Solo se permiten direcciones de {list}.",
   "error.recipientUnknown": "{name} no es un usuario del directorio.",
+  "error.responsibleNotAllowed": "{name} no puede ser responsable aquí.",
   "error.recipientsRequired": "Añade al menos un destinatario.",
   "error.recipientsMax": "Como máximo {n} destinatarios.",
   "error.loginRequired": "Tu sesión ha caducado. Vuelve a iniciar sesión.",

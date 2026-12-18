@@ -145,6 +145,7 @@
   "error.recipientInvalid": "{name} nie jest prawidłowym adresem e-mail.",
   "error.recipientDomain": "Dozwolone są tylko adresy z {list}.",
   "error.recipientUnknown": "{name} nie jest użytkownikiem w katalogu.",
+  "error.responsibleNotAllowed": "{name} nie może być tutaj osobą odpowiedzialną.",
   "error.recipientsRequired": "Dodaj co najmniej jednego odbiorcę.",
   "error.recipientsMax": "Maksymalnie {n} odbiorców.",
   "error.loginRequired": "Twoja sesja wygasła. Zaloguj się ponownie.",

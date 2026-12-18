@@ -243,7 +243,7 @@
             }
           },
           "400": {
-            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX_ENABLE on and no `\"confirmed\": true`), `too_short` (below SECRET_MIN_CHARS, judged from the ciphertext size) or `passphrase_required` (PASSPHRASE_REQUIRED=true and no verifier, or PASSPHRASE_REQUIRED=unless-recipients with neither verifier nor recipients) (`passphrase_disabled` when PASSPHRASE_ENABLE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT_MODE: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
+            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX_ENABLE on and no `\"confirmed\": true`), `too_short` (below SECRET_MIN_CHARS, judged from the ciphertext size) or `passphrase_required` (PASSPHRASE_REQUIRED=true and no verifier, or PASSPHRASE_REQUIRED=unless-recipients with neither verifier nor recipients) (`passphrase_disabled` when PASSPHRASE_ENABLE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `responsible_not_allowed` (RESPONSIBLE_USERS_FILTER), `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT_MODE: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
             "content": {
               "application/json": {
                 "schema": {
@@ -423,7 +423,7 @@
             }
           },
           "400": {
-            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX_ENABLE on and no `\"confirmed\": true`), `too_short`, `passphrase_required` (PASSPHRASE_REQUIRED=true without passphrase, or unless-recipients with neither passphrase nor recipients), `passphrase_too_short` (PASSPHRASE_MIN_LENGTH) or `passphrase_too_weak` (PASSPHRASE_COMPLEXITY; `missing` lists the classes) (`passphrase_disabled` when PASSPHRASE_ENABLE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT_MODE: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
+            "description": "Invalid field; `confirmation_required` (CONFIRM_CHECKBOX_ENABLE on and no `\"confirmed\": true`), `too_short`, `passphrase_required` (PASSPHRASE_REQUIRED=true without passphrase, or unless-recipients with neither passphrase nor recipients), `passphrase_too_short` (PASSPHRASE_MIN_LENGTH) or `passphrase_too_weak` (PASSPHRASE_COMPLEXITY; `missing` lists the classes) (`passphrase_disabled` when PASSPHRASE_ENABLE=false); with sign-in: `recipients_disabled`, `recipients_required`, `responsibles_disabled`, `responsibles_required`, `invalid_responsible`, `responsible_domain`, `responsible_not_allowed` (RESPONSIBLE_USERS_FILTER), `too_many_responsibles`, `too_many_recipients`, `invalid_recipient`, `recipient_domain`, `unknown_recipient` / `unknown_responsible` (RECIPIENTS_DIRECTORY_ONLY: not a user in the directory), `groups_disabled`, `invalid_group`, `invalid_recipients` With AUDIT_COMMENT_MODE: `comment_required`, `comment_disabled`, `invalid_comment`; with API_TOKEN_COMMENT=required also for every POST with a token.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1807,6 +1807,18 @@
               "type": "string",
               "minLength": 2,
               "maxLength": 64
+            }
+          },
+          {
+            "name": "for",
+            "in": "query",
+            "required": false,
+            "description": "responsible: the search of the responsible field (RESPONSIBLE_GROUPS_FILTER instead of RECIPIENTS_GROUPS_FILTER when set)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "responsible"
+              ]
             }
           },
           {
@@ -3837,7 +3849,7 @@
             }
           },
           "400": {
-            "description": "`invalid_name`, `invalid_responsible`, `invalid_ips`, `invalid_max`; `owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
+            "description": "`invalid_name`, `invalid_responsible`, `invalid_ips`, `invalid_max`; `owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `owner_not_allowed`: addresses or groups API_SERVICE_ACCOUNT_OWNER_USERS_FILTER / API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER does not match; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4001,7 +4013,7 @@
             }
           },
           "400": {
-            "description": "`owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
+            "description": "`owner_type_not_allowed`: owners of a type API_SERVICE_ACCOUNT_OWNER_TYPES leaves out; `owner_not_allowed`: addresses or groups API_SERVICE_ACCOUNT_OWNER_USERS_FILTER / API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER does not match; `invalid_owners`, `invalid_owner_groups`, `invalid_owner_rights`",
             "content": {
               "application/json": {
                 "schema": {

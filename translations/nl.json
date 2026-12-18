@@ -145,6 +145,7 @@
   "error.recipientInvalid": "{name} is geen geldig e-mailadres.",
   "error.recipientDomain": "Alleen adressen van {list} zijn toegestaan.",
   "error.recipientUnknown": "{name} is geen gebruiker in de directory.",
+  "error.responsibleNotAllowed": "{name} mag hier niet verantwoordelijk zijn.",
   "error.recipientsRequired": "Voeg minstens één ontvanger toe.",
   "error.recipientsMax": "Maximaal {n} ontvangers.",
   "error.loginRequired": "Je sessie is verlopen. Log opnieuw in.",

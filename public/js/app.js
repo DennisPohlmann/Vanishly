@@ -800,7 +800,7 @@ function initRecipients(kind = 'recipients') {
   });
   const search = /** @type {HTMLInputElement | null} */ ($(ids.groupSearch));
   if (search) {
-    const groups = initPeople(search, add, () => showError(err, ''), { results: ids.groupResults, status: ids.groupStatus, opt: ids.groupOpt }, GROUPS);
+    const groups = initPeople(search, add, () => showError(err, ''), { results: ids.groupResults, status: ids.groupStatus, opt: ids.groupOpt }, kind === 'recipients' ? GROUPS : { ...GROUPS, url: (/** @type {string} */ q) => `${GROUPS.url(q)}&for=responsible` });
     search.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
       // Enter only picks a suggestion; it never sends the form.
       if (!groups.key(e) && e.key === 'Enter') e.preventDefault();
@@ -921,6 +921,7 @@ function initHome() {
         if (data.error === 'responsibles_required') return showError(err, t('error.responsibleRequired'), $('responsible-email'));
         if (data.error === 'invalid_responsible') return showError(err, t('error.recipientInvalid', { name: data.responsible }), $('responsible-email'));
         if (data.error === 'responsible_domain') return showError(err, t('error.recipientDomain', { list: data.domains.join(', ') }), $('responsible-email'));
+        if (data.error === 'responsible_not_allowed') return showError(err, t('error.responsibleNotAllowed', { name: data.responsible }), $('responsible-email'));
         if (data.error === 'unknown_responsible') return showError(err, t('error.recipientUnknown', { name: data.responsible }), $('responsible-email'));
         if (data.error === 'too_many_responsibles') return showError(err, t('error.recipientsMax', { n: data.max }), $('responsible-email'));
         if (data.error === 'too_short') return showError(err, t('error.tooShort', { n: minChars }), secret);

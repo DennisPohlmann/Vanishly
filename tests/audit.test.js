@@ -1155,6 +1155,20 @@ test('owners of technical users: right "secrets" shows the status of the secrets
   assert.equal((await b.call('/api/v1/me/secrets', { cookie: bo })).data.count, 0);
 });
 
+test('owners of technical users: only addresses API_SERVICE_ACCOUNT_OWNER_USERS_FILTER matches', opts, async () => {
+  const a = await adminApp({ API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '^bob@' });
+  const alice = await a.login(ALICE);
+  const bob = await a.login(BOB);
+  const r = await a.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com', 'mallory@example.org'] } });
+  assert.deepEqual([r.status, r.data.error, r.data.refused], [400, 'owner_not_allowed', ['mallory@example.org']]);
+  assert.equal((await a.call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap', owners: ['bob@example.com'] } })).status, 201);
+  assert.equal((await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob })).status, 200);
+  // Stored before the filter: does not count.
+  const carol = await a.login({ oid: '00000000-0000-0000-0000-00000000000c', tid: TENANT, name: 'Carol', preferred_username: 'carol@example.com' });
+  await a.app.locals.tokens.saveService({ name: 'old2', owners: ['carol@example.com'] }, 'alice@example.com', true);
+  assert.equal((await a.call('/api/v1/service-accounts/old2/tokens', { cookie: carol })).data.error, 'not_owner');
+});
+
 test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER_TYPES', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);

@@ -145,6 +145,7 @@
   "error.recipientInvalid": "{name} non è un indirizzo e-mail valido.",
   "error.recipientDomain": "Sono consentiti solo indirizzi di {list}.",
   "error.recipientUnknown": "{name} non è un utente della directory.",
+  "error.responsibleNotAllowed": "{name} non può essere responsabile qui.",
   "error.recipientsRequired": "Aggiungi almeno un destinatario.",
   "error.recipientsMax": "Al massimo {n} destinatari.",
   "error.loginRequired": "La tua sessione è scaduta. Accedi di nuovo.",

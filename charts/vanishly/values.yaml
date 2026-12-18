@@ -322,6 +322,10 @@ config:
   RECEIPT_SHOW_VIEWER: ""
   # Responsible people/groups of a secret: off, optional or required (off).
   RESPONSIBLE_MODE: ""
+  # Only addresses matching this regular expression can be responsible (any).
+  RESPONSIBLE_USERS_FILTER: ""
+  # Group search of the responsible field: only names matching this regular expression (RECIPIENTS_GROUPS_FILTER).
+  RESPONSIBLE_GROUPS_FILTER: ""
   # Who sees the status page: link or signed-in (signed-in with sign-in, else link).
   RECEIPT_ACCESS: ""
   # == Audit log (docs/CONFIG.md#audit-log)
@@ -439,6 +443,10 @@ config:
   API_SERVICE_ACCOUNT_OWNER_RIGHTS: ""
   # Who can be an owner: users, groups or users,groups (users,groups).
   API_SERVICE_ACCOUNT_OWNER_TYPES: ""
+  # Only addresses matching this regular expression can be owners (any).
+  API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: ""
+  # Only owner groups (name or path; not Entra ID) matching this regular expression (any).
+  API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: ""
   # The "admin" scope for technical users' tokens: the admin API by token; and "services": only technical users, for pipelines (true, with admins).
   API_ADMIN_TOKEN_ENABLE: ""
   # Admin tokens must be bound to IP networks (true).

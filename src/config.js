@@ -259,6 +259,19 @@ function named(name, fn) {
   }
 }
 
+/** A *_FILTER setting: a case-insensitive regular expression, or null when unset. @param {Record<string, string | undefined>} env @param {string} name */
+function regexSetting(env, name) {
+  return named(name, () => {
+    const v = env[name] || '';
+    if (!v) return null;
+    try {
+      return new RegExp(v, 'i');
+    } catch (err) {
+      throw new Error(`not a regular expression: ${/** @type {Error} */ (err).message}`);
+    }
+  });
+}
+
 /**
  * RECEIPT_SHOW_VIEWER: "name", "email" or both; true = both (the default),
  * false/off = none.
@@ -332,12 +345,13 @@ export const SETTINGS = [
   'DIRECTORY_CLIENT_ID', 'DIRECTORY_CLIENT_SECRET', 'DIRECTORY_CLIENT_SECRET_FILE', 'DIRECTORY_API_TOKEN',
   'DIRECTORY_API_TOKEN_FILE', 'DIRECTORY_GOOGLE_CREDENTIALS_FILE', 'DIRECTORY_GOOGLE_ADMIN',
   'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS', 'RECIPIENTS_GROUPS_FILTER',
+  'RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER',
   'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
   'ADMIN_USERS', 'ADMIN_GROUPS', 'ADMIN_AUDIT_VIEW_ENABLE', 'ADMIN_BURN_ENABLE',
   'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
   'API_TOKEN_EXPIRY_OPTIONS', 'API_TOKEN_DEFAULT_EXPIRY', 'API_TOKEN_MAX_EXPIRY', 'API_TOKEN_MAX_PER_USER',
   'API_TOKEN_RATE_LIMIT', 'API_TOKEN_COMMENT', 'API_TOKEN_ALLOWED_SCOPES', 'API_TOKEN_DEFAULT_SCOPES',
-  'API_TOKEN_SCOPES_BY_GROUP', 'API_TOKEN_ADMIN_POLICY_ENABLE', 'API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_ADMIN_TOKEN_ENABLE',
+  'API_TOKEN_SCOPES_BY_GROUP', 'API_TOKEN_ADMIN_POLICY_ENABLE', 'API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', 'API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER', 'API_ADMIN_TOKEN_ENABLE',
   'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT', 'ADMIN_ENABLE', 'MY_SECRETS_ENABLE', 'MY_SECRETS_DETAILS_ENABLE',
 ];
 const AUTH_SETTINGS = SETTINGS.slice(SETTINGS.indexOf('ENTRA_TENANT_ID'));
@@ -708,16 +722,12 @@ function authConfig(env, baseUrl) {
   const groupPaths = Boolean(preset?.paths);
   const groups = named('RECIPIENTS_GROUPS', () => recipientGroups(env.RECIPIENTS_GROUPS || '', entra, (id) => groupValue(id, lower, groupPaths)));
   // Only groups whose name matches are offered in the group search (case-insensitive).
-  groups.filter = named('RECIPIENTS_GROUPS_FILTER', () => {
-    const v = env.RECIPIENTS_GROUPS_FILTER || '';
-    if (!v) return null;
-    if (!groups.any) throw new Error('needs RECIPIENTS_GROUPS=* (list the groups otherwise)');
-    try {
-      return new RegExp(v, 'i');
-    } catch (err) {
-      throw new Error(`not a regular expression: ${/** @type {Error} */ (err).message}`);
-    }
-  });
+  groups.filter = regexSetting(env, 'RECIPIENTS_GROUPS_FILTER');
+  if (groups.filter && !groups.any) throw new Error('RECIPIENTS_GROUPS_FILTER: needs RECIPIENTS_GROUPS=* (list the groups otherwise)');
+  // RESPONSIBLE_GROUPS_FILTER: the same for the group search of the responsible field
+  // (unset: RECIPIENTS_GROUPS_FILTER); RESPONSIBLE_USERS_FILTER: the addresses allowed as responsible.
+  const responsibleFilter = { users: regexSetting(env, 'RESPONSIBLE_USERS_FILTER'), groups: regexSetting(env, 'RESPONSIBLE_GROUPS_FILTER') };
+  if (responsibleFilter.groups && !groups.any) throw new Error('RESPONSIBLE_GROUPS_FILTER: needs RECIPIENTS_GROUPS=* (list the groups otherwise)');
   if (groups.any && !groupSearch) {
     throw new Error(
       entra
@@ -800,7 +810,7 @@ function authConfig(env, baseUrl) {
   if (!tokensOn) {
     const set = SETTINGS.filter((k) => k.startsWith('API_TOKEN_') && k !== 'API_TOKEN_ENABLE').find((k) => env[k]);
     if (set) throw new Error(`${set} needs API_TOKEN_ENABLE=true`);
-    const svc = ['API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_ADMIN_TOKEN_ENABLE', 'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT'].find((k) => env[k]);
+    const svc = ['API_SERVICE_ACCOUNT_ENABLE', 'API_SERVICE_ACCOUNT_OWNERS_ENABLE', 'API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', 'API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER', 'API_ADMIN_TOKEN_ENABLE', 'API_ADMIN_TOKEN_REQUIRE_IP', 'API_ADMIN_TOKEN_MAX_EXPIRY', 'API_ADMIN_TOKEN_CAN_ISSUE_ADMIN', 'API_ADMIN_COMMENT'].find((k) => env[k]);
     if (svc) throw new Error(`${svc} needs API_TOKEN_ENABLE=true`);
   }
   const tokens = tokensOn ? tokenConfig(env, { num, sw, addresses, groupList, normGroup: (g) => groupValue(g, lower, groupPaths), entra }) : null;
@@ -823,6 +833,8 @@ function authConfig(env, baseUrl) {
     tokens.owners.types = tokens.owners.types.filter((x) => x !== 'groups');
     if (!tokens.owners.types.length) tokens.owners.enabled = false;
   }
+  // Entra owner groups are object ids: a name filter cannot apply.
+  if (entra && tokens?.owners.groupsFilter) throw new Error('API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER is not available with AUTH_PROVIDER=entra (owner groups are object ids there)');
   if (tokens?.adminTokens.enabled && !tokens.services) {
     if (env.API_ADMIN_TOKEN_ENABLE) throw new Error('API_ADMIN_TOKEN_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true, ADMIN_USERS or ADMIN_GROUPS and ADMIN_ENABLE=true');
     tokens.adminTokens.enabled = false;
@@ -853,6 +865,7 @@ function authConfig(env, baseUrl) {
     recipients: /** @type {'off' | 'optional' | 'required'} */ (recipients),
     recipientsMax: num('RECIPIENTS_MAX', 10, 1, 50),
     groups,
+    responsibleFilter,
     userGroup,
     domains,
     logout: /** @type {'provider' | 'local'} */ (logout),
@@ -981,7 +994,7 @@ function tokenScopes(env, h) {
         return { group: h.normGroup(group), scopes: parseScopes(part.slice(i + 1)) };
       }),
   );
-  const ownerSet = ['API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES'].find((k) => env[k]);
+  const ownerSet = ['API_SERVICE_ACCOUNT_OWNER_RIGHTS', 'API_SERVICE_ACCOUNT_OWNER_TYPES', 'API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', 'API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER'].find((k) => env[k]);
   if (ownerSet && !h.sw('API_SERVICE_ACCOUNT_OWNERS_ENABLE', true)) throw new Error(`${ownerSet} needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true`);
   const adminComment = env.API_ADMIN_COMMENT || 'required';
   if (!/^(optional|required)$/.test(adminComment)) throw new Error('API_ADMIN_COMMENT: optional or required');
@@ -1003,6 +1016,9 @@ function tokenScopes(env, h) {
         if (!list.length || list.some((x) => x !== 'users' && x !== 'groups')) throw new Error('users, groups or users,groups');
         return /** @type {('users' | 'groups')[]} */ (['users', 'groups'].filter((x) => list.includes(x)));
       }),
+      // API_SERVICE_ACCOUNT_OWNER_*_FILTER: only addresses / group names that match can be owners.
+      usersFilter: regexSetting(env, 'API_SERVICE_ACCOUNT_OWNER_USERS_FILTER'),
+      groupsFilter: regexSetting(env, 'API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER'),
     },
     // API_ADMIN_TOKEN_ENABLE: the "admin" scope for technical users' tokens (the admin API).
     adminTokens: {
@@ -1441,6 +1457,8 @@ export function loadConfig(env = process.env) {
   if (!config.features.receipts) config.features.burn = config.features.viewLog = config.features.receiptShareLink = false;
   if (!config.features.views) config.maxViews = 1;
   if (!config.auth && config.responsible !== 'off') throw new Error('RESPONSIBLE_MODE needs sign-in (AUTH_PROVIDER)');
+  const respFilter = ['RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER'].find((k) => env[k]);
+  if (respFilter && config.responsible === 'off') throw new Error(`${respFilter} needs RESPONSIBLE_MODE=optional or required`);
   if (!config.auth && config.statusAccess === 'signed-in') throw new Error('RECEIPT_ACCESS=signed-in needs sign-in (AUTH_PROVIDER)');
   if (auth?.tokens?.comment === 'required' && !config.audit) throw new Error('API_TOKEN_COMMENT=required needs AUDIT_LOG_ENABLE=true (the comment goes into the audit log)');
   if (auth && config.audit === null && env.ADMIN_AUDIT_VIEW_ENABLE && flag(env.ADMIN_AUDIT_VIEW_ENABLE, true)) throw new Error('ADMIN_AUDIT_VIEW_ENABLE needs AUDIT_LOG_ENABLE=true');

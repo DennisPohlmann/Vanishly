@@ -1310,6 +1310,20 @@
             }
           ]
         },
+        "RESPONSIBLE_USERS_FILTER": {
+          "anyOf": [
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "RESPONSIBLE_GROUPS_FILTER": {
+          "anyOf": [
+            {
+              "type": "string"
+            }
+          ]
+        },
         "RESPONSIBLE_MODE": {
           "anyOf": [
             {
@@ -1783,6 +1797,20 @@
             {
               "type": "string",
               "pattern": "^$|^(?i:none|(issue|rotate|revoke|edit|secrets)([\\s,+]+(issue|rotate|revoke|edit|secrets))*)$"
+            }
+          ]
+        },
+        "API_SERVICE_ACCOUNT_OWNER_USERS_FILTER": {
+          "anyOf": [
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER": {
+          "anyOf": [
+            {
+              "type": "string"
             }
           ]
         },

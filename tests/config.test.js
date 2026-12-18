@@ -328,6 +328,14 @@ test('sign-in settings: off by default, checked when on', () => {
   assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '(' }), /RECIPIENTS_GROUPS_FILTER: not a regular expression/);
   assert.throws(() => loadConfig({ ...entra, RECIPIENTS_GROUPS_FILTER: '^team-' }), /RECIPIENTS_GROUPS_FILTER: needs RECIPIENTS_GROUPS=\*/);
   assert.ok(loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '^team-' }).auth.groups.filter.test('Team-A'));
+  const resp = { ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_GROUPS: '*', RESPONSIBLE_MODE: 'optional' };
+  const rf = loadConfig({ ...resp, RESPONSIBLE_USERS_FILTER: '@example\\.com$', RESPONSIBLE_GROUPS_FILTER: '^ops-' }).auth.responsibleFilter;
+  assert.ok(rf.users.test('Bob@EXAMPLE.com') && !rf.users.test('bob@example.org') && rf.groups.test('OPS-1'));
+  assert.deepEqual(loadConfig(resp).auth.responsibleFilter, { users: null, groups: null });
+  assert.throws(() => loadConfig({ ...resp, RESPONSIBLE_USERS_FILTER: '(' }), /RESPONSIBLE_USERS_FILTER: not a regular expression/);
+  assert.throws(() => loadConfig({ ...resp, RESPONSIBLE_MODE: 'off', RESPONSIBLE_USERS_FILTER: 'x' }), /RESPONSIBLE_USERS_FILTER needs RESPONSIBLE_MODE=optional or required/);
+  assert.throws(() => loadConfig({ ...entra, API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: '^team-' }), /not available with AUTH_PROVIDER=entra/);
+  assert.throws(() => loadConfig({ ...entra, RESPONSIBLE_MODE: 'optional', RESPONSIBLE_GROUPS_FILTER: 'x' }), /RESPONSIBLE_GROUPS_FILTER: needs RECIPIENTS_GROUPS=\*/);
   assert.throws(() => loadConfig({ ...entra, RECIPIENTS_GROUPS: 'IT=it' }), /GUID/);
   assert.throws(() => loadConfig({ ...entra, OIDC_ISSUER: 'https://x.example.com' }), /does not apply/);
   assert.throws(() => loadConfig({ ...entra, AUTH_CREATE: 'nobody' }), /AUTH_CREATE/);
@@ -541,7 +549,11 @@ test('MCP_PROTOCOL_VERSIONS and MCP_OAUTH_TOKEN_EXPIRY: checked, ordered, within
 
 test('owners of technical users: switch and rights, checked', () => {
   const signIn = { AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true' };
-  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'], types: ['users', 'groups'] });
+  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'], types: ['users', 'groups'], usersFilter: null, groupsFilter: null });
+  const of = loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '@example\\.com$', API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: '^team-' }).auth?.tokens?.owners;
+  assert.ok(of?.usersFilter?.test('Bob@EXAMPLE.com') && of.groupsFilter?.test('Team-A') && !of.groupsFilter.test('ops'));
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: '(' }), /API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: not a regular expression/);
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: 'x' }), /needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true/);
   assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'Revoke, issue' }).auth?.tokens?.owners.rights, ['issue', 'revoke']);
   assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'none' }).auth?.tokens?.owners.rights, []);
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue,delete' }), /API_SERVICE_ACCOUNT_OWNER_RIGHTS: "delete"/);

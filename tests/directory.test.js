@@ -122,6 +122,11 @@ test('okta: API token, paging only on the same server, group names', async () =>
   assert.deepEqual(await only.searchGroups('it'), []); // RECIPIENTS_GROUPS_FILTER on the name
   const it = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '^it ' }, f);
   assert.deepEqual(await it.searchGroups('it'), [{ id: 'IT Admins', name: 'IT Admins' }]); // case-insensitive
+  // RESPONSIBLE_GROUPS_FILTER: only the search of the responsible field, which else uses RECIPIENTS_GROUPS_FILTER.
+  const resp = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_GROUPS: '*', RECIPIENTS_GROUPS_FILTER: '^team-', RESPONSIBLE_MODE: 'optional', RESPONSIBLE_GROUPS_FILTER: '^it ' }, f);
+  assert.deepEqual(await resp.searchGroups('it'), []);
+  assert.deepEqual(await resp.searchGroups('it', true), [{ id: 'IT Admins', name: 'IT Admins' }]);
+  assert.deepEqual(await only.searchGroups('it', true), []);
 });
 
 test('auth0: management token for the tenant, users of a role', async () => {

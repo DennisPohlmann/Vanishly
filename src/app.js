@@ -355,9 +355,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * @param {import('./tokens.js').Service} svc @param {import('./auth.js').User} u
    */
   const isOwnerOf = (svc, u) => {
-    const types = tokens?.c.owners.types || [];
-    if (types.includes('users') && (svc.owners.includes(u.user) || Boolean(u.mail && svc.owners.includes(u.mail)))) return true;
-    return Boolean(auth) && types.includes('groups') && svc.ownerGroups.some((g) => u.ids.includes(/** @type {Auth} */ (auth).hash('g', g)));
+    const { types = [], usersFilter = null, groupsFilter = null } = tokens?.c.owners || {};
+    // API_SERVICE_ACCOUNT_OWNER_*_FILTER: stored owners that no longer match do not count.
+    const mine = (/** @type {string | undefined} */ a) => Boolean(a && svc.owners.includes(a) && (!usersFilter || usersFilter.test(a)));
+    if (types.includes('users') && (mine(u.user) || mine(u.mail))) return true;
+    return Boolean(auth) && types.includes('groups') && svc.ownerGroups.some((g) => (!groupsFilter || groupsFilter.test(g)) && u.ids.includes(/** @type {Auth} */ (auth).hash('g', g)));
   };
   // The endpoints switched on (*_ENABLE, sign-in features): the /api index
   // and the served OpenAPI document both list exactly these.
@@ -646,7 +648,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * People and groups of a new secret (recipients or responsible), checked
    * the same way and returned as hashes, with what the status page shows.
    * @param {unknown} usersIn @param {unknown} groupsIn @param {import('express').Response} res
-   * @param {{ field: string, groupField: string, mode: string, code: string, what: string, required: string }} k
+   * @param {{ field: string, groupField: string, mode: string, code: string, what: string, required: string, filter?: RegExp | null }} k
    */
   const peopleOf = async (usersIn, groupsIn, res, k) => {
     const users = usersIn ?? [];
@@ -670,6 +672,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       if (!auth.domainAllowed(u)) {
         throw new ApiError(400, `${k.code}_domain`, `${k.what[0].toUpperCase()}${k.what.slice(1)}s must have an address of ${auth.c.domains.join(', ')}`, { [k.code]: u, domains: auth.c.domains });
       }
+      // RESPONSIBLE_USERS_FILTER: only matching addresses.
+      if (k.filter && !k.filter.test(String(u).trim())) throw new ApiError(400, `${k.code}_not_allowed`, `This address may not be a ${k.what} here`, { [k.code]: String(u).slice(0, 254) });
       ids.add(auth.hash('u', u));
       names.push(String(u).trim().toLowerCase());
     }
@@ -710,7 +714,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * may see the status and burn it (RECEIPT_ACCESS=signed-in).
    * @param {any} b @param {import('express').Response} res
    */
-  const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', mode: config.responsible, code: 'responsible', what: 'responsible person', required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
+  const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', mode: config.responsible, code: 'responsible', what: 'responsible person', filter: auth?.c.responsibleFilter.users, required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
   /**
    * What the receipt keeps for the status page (RECEIPT_ACCESS=signed-in):
    * the creator, the responsible people, the recipients and their names to show.
@@ -942,7 +946,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (!userOf(res)) throw new ApiError(401, 'login_required', 'Sign in first');
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     try {
-      res.json({ groups: await auth.searchGroups(q) });
+      res.json({ groups: await auth.searchGroups(q, req.query.for === 'responsible') });
     } catch (err) {
       console.error(`auth: group search failed: ${/** @type {Error} */ (err).message}`);
       throw new ApiError(502, 'directory_unavailable', 'The group search is not available right now');
@@ -1719,6 +1723,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       // API_SERVICE_ACCOUNT_OWNER_TYPES: only the types switched on; with Entra groups by object id.
       const types = tokens.c.owners.types;
       if (Array.isArray(b.owners) && b.owners.length && !types.includes('users')) throw new ApiError(400, 'owner_type_not_allowed', 'owners: only groups may be owners here (API_SERVICE_ACCOUNT_OWNER_TYPES)');
+      // API_SERVICE_ACCOUNT_OWNER_USERS_FILTER / _GROUPS_FILTER: only matching addresses and group names.
+      const { usersFilter, groupsFilter } = tokens.c.owners;
+      for (const [list, filter, field] of /** @type {const} */ ([[b.owners, usersFilter, 'owners'], [b.ownerGroups, groupsFilter, 'ownerGroups']])) {
+        const refused = filter && Array.isArray(list) ? list.filter((/** @type {unknown} */ o) => typeof o === 'string' && !filter.test(o.trim())) : [];
+        if (refused.length) throw new ApiError(400, 'owner_not_allowed', `${field}: ${refused.join(', ')} may not be owners here`, { refused });
+      }
       if (Array.isArray(b.ownerGroups) && b.ownerGroups.length) {
         if (!types.includes('groups')) throw new ApiError(400, 'owner_type_not_allowed', 'ownerGroups: only users may be owners here (API_SERVICE_ACCOUNT_OWNER_TYPES)');
         if (auth?.c.provider === 'entra' && !b.ownerGroups.every((/** @type {unknown} */ g) => typeof g === 'string' && /^[0-9a-f-]{36}$/i.test(g.trim()))) throw new ApiError(400, 'invalid_owner_groups', 'ownerGroups: the object ids of the groups');

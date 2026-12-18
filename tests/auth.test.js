@@ -746,6 +746,13 @@ test('RESPONSIBLE_MODE: off, optional and required, checked like recipients', op
   assert.equal((await create(req.call, a, { responsibleGroups: ['f0000000-0000-0000-0000-000000000000'] })).data.error, 'invalid_group');
   assert.equal((await create(req.call, a, { responsible: ['carol@example.com'] })).status, 201);
   assert.equal((await create(req.call, a, { responsibleGroups: [IT] })).status, 201);
+  // RESPONSIBLE_USERS_FILTER: only matching addresses.
+  const flt = await startApp({ RESPONSIBLE_MODE: 'optional', RESPONSIBLE_USERS_FILTER: '^carol@' });
+  const af = (await flt.login(ALICE)).cookie;
+  const refused = await create(flt.call, af, { responsible: ['bob@example.com'] });
+  assert.deepEqual([refused.status, refused.data.error, refused.data.responsible], [400, 'responsible_not_allowed', 'bob@example.com']);
+  assert.equal((await create(flt.call, af, { responsible: ['Carol@example.com'] })).status, 201);
+  assert.equal((await create(flt.call, af, { recipients: ['bob@example.com'] })).status, 201, 'recipients are not filtered');
   assert.throws(() => loadConfig({ RESPONSIBLE_MODE: 'optional' }), /RESPONSIBLE_MODE needs sign-in/);
   assert.throws(() => loadConfig({ RECEIPT_ACCESS: 'signed-in' }), /RECEIPT_ACCESS=signed-in needs sign-in/);
   assert.equal(loadConfig({}).statusAccess, 'link');

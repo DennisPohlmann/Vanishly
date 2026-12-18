@@ -145,6 +145,7 @@
   "error.recipientInvalid": "{name} n'est pas une adresse e-mail valide.",
   "error.recipientDomain": "Seules les adresses de {list} sont autorisées.",
   "error.recipientUnknown": "{name} n'est pas un utilisateur de l'annuaire.",
+  "error.responsibleNotAllowed": "{name} ne peut pas être responsable ici.",
   "error.recipientsRequired": "Ajoutez au moins un destinataire.",
   "error.recipientsMax": "Au plus {n} destinataires.",
   "error.loginRequired": "Votre session a expiré. Reconnectez-vous.",
