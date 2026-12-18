@@ -124,7 +124,7 @@ async function startApp(env = {}) {
     const cookie = String(done.headers.get('set-cookie') || '').split(';')[0];
     return { status: done.status, location: done.headers.get('location'), cookie, callback, state };
   };
-  return { base, call, login, config };
+  return { base, call, login, config, app };
 }
 
 /** @param {any} call @param {string} cookie @param {any} extra */
@@ -612,6 +612,16 @@ test('group filters also hold for groups sent with a secret (Keycloak: the path)
     assert.equal((await create(call, a, { recipientGroups: ['team-a'] })).status, 201); // path normalized, case-insensitive
     assert.equal((await create(call, a, { responsibleGroups: ['/team-a'] })).data.error, 'responsible_group_not_allowed');
     assert.equal((await create(call, a, { responsibleGroups: ['/OPS-1'] })).status, 201);
+    // API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: refused when saving; a stored group outside it does not count.
+    const own = await startApp({ ...off, AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET, OIDC_GROUPS_CLAIM: 'groups', ADMIN_USERS: 'alice@example.org', API_TOKEN_ENABLE: 'true', AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_REDIS_ENABLE: 'true', AUDIT_LOG_STDOUT_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: '^/team-' });
+    const al = (await own.login({ sub: 'a', email: 'alice@example.org' })).cookie;
+    const dave = (await own.login({ sub: 'd', email: 'dave@example.org', groups: ['/team-a', '/finance'] })).cookie;
+    const saved1 = await own.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_ok', ownerGroups: ['/team-a', '/finance'] } });
+    assert.deepEqual([saved1.status, saved1.data.error, saved1.data.refused], [400, 'owner_not_allowed', ['/finance']]);
+    assert.equal((await own.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_ok', ownerGroups: ['/team-a'] } })).status, 201);
+    assert.equal((await own.call('/api/v1/service-accounts/api_ok/tokens', { cookie: dave })).status, 200);
+    await own.app.locals.tokens.saveService({ name: 'api_old', ownerGroups: ['/finance'] }, 'alice@example.org', true);
+    assert.equal((await own.call('/api/v1/service-accounts/api_old/tokens', { cookie: dave })).data.error, 'not_owner');
   } finally {
     mock = saved;
   }
