@@ -13,3 +13,8 @@ CVE-2026-140044 exp:2026-12-31
 # (Compose examples): only the image's own entrypoint script runs in that shell,
 # no outside input; fixed in Alpine (1.37.0-r32), image rebuild pending
 CVE-2026-38754 exp:2026-12-31
+
+# busybox wget FTP resume heap overflow in the upstream redis:8-alpine image
+# (Compose examples): Redis and its entrypoint never run wget; fixed in Alpine
+# (1.37.0-r34), image rebuild pending
+CVE-2026-124747 exp:2026-12-31
