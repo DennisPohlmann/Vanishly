@@ -840,9 +840,9 @@ function initRecipients(kind = 'recipients') {
       items = initial();
       draw();
     },
-    /** Shows the given people and groups (editing). @param {string[]} users @param {string[]} groups */
-    set: (users, groups) => {
-      items = [...users.map((id) => ({ kind: /** @type {const} */ ('user'), id, name: id })), ...groups.map((id) => ({ kind: /** @type {const} */ ('group'), id, name: id }))];
+    /** Shows the given people and groups (editing). @param {string[]} users @param {string[]} groups @param {string[]} [names] of the groups */
+    set: (users, groups, names = []) => {
+      items = [...users.map((id) => ({ kind: /** @type {const} */ ('user'), id, name: id })), ...groups.map((id, i) => ({ kind: /** @type {const} */ ('group'), id, name: names[i] || id }))];
       draw();
     },
   };
@@ -1231,6 +1231,20 @@ function cell(text, cls = '') {
   if (Array.isArray(text)) td.append(...text.filter(Boolean).map((x) => Object.assign(document.createElement('div'), { textContent: x })));
   else td.textContent = text;
   if (cls) td.className = cls;
+  return td;
+}
+
+/**
+ * A cell with people or groups as chips, like the picker shows them.
+ * @param {string[]} list @param {'user' | 'group'} kind
+ */
+function chipCell(list, kind) {
+  const td = document.createElement('td');
+  if (!list.length) return td;
+  const ul = document.createElement('ul');
+  ul.className = 'chips chips-static';
+  ul.append(...list.map((x) => Object.assign(document.createElement('li'), { className: `chip chip-${kind}`, textContent: x })));
+  td.append(ul);
   return td;
 }
 
@@ -1697,7 +1711,7 @@ function initServices(owner = false) {
     $('svc-description').value = s.description;
     $('svc-ips').value = s.ips.join('\n');
     if (!owner) {
-      owners?.set(s.owners, s.ownerGroups);
+      owners?.set(s.owners, s.ownerGroups, s.ownerGroupNames);
       for (const x of RIGHTS) $(`svc-right-${x}`).checked = s.ownerRights.includes(x);
       $('svc-max').value = s.max === null ? '' : String(s.max);
       $('svc-enabled').checked = s.enabled;
@@ -1810,7 +1824,7 @@ function initServices(owner = false) {
           if (current === s.name) $('svc-detail').hidden = true;
           await load();
         });
-        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), cell(s.owners), cell(s.ownerGroups), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), chipCell(s.owners, 'user'), chipCell(s.ownerGroupNames, 'group'), cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), st, act);
         return tr;
       }),
     ]);

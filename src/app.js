@@ -1697,6 +1697,17 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     return svc;
   };
   /** @param {import('./tokens.js').Service} s */
+  /**
+   * The names to show for the owner groups (ownerGroupNames, same order): a
+   * listed group (RECIPIENTS_GROUPS) by its name, others as the directory
+   * names them, else as stored (Keycloak: the path).
+   * @template {{ ownerGroups: string[] }} S @param {S[]} list @returns {Promise<(S & { ownerGroupNames: string[] })[]>}
+   */
+  const withGroupNames = async (list) => {
+    const listed = (/** @type {string} */ g) => auth?.c.groups.list.find((x) => x.id === g)?.name;
+    const labels = auth ? await auth.groupLabels(list.flatMap((s) => s.ownerGroups).filter((g) => !listed(g))) : new Map();
+    return list.map((s) => ({ ...s, ownerGroupNames: s.ownerGroups.map((g) => listed(g) || labels.get(g) || g) }));
+  };
   const svcView = (s) => ({ ...s, created: new Date(s.created).toISOString(), updated: s.updated ? new Date(s.updated).toISOString() : null });
 
   api.get('/v1/admin/service-accounts', limit('read'), async (req, res) => {
@@ -1712,7 +1723,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       maxPerUser: tokens.c.maxPerUser,
       // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the owners fields of the form, and what owners may do at most.
       owners: { enabled: ownersOn, rights: tokens.c.owners.rights, types: tokens.c.owners.types },
-      services: list.map((s) => ({ ...svcView(s), activeTokens: all.filter((t) => t.svc === s.name && Tokens.active(t)).length })),
+      services: await withGroupNames(list.map((s) => ({ ...svcView(s), activeTokens: all.filter((t) => t.svc === s.name && Tokens.active(t)).length }))),
     });
   });
 
@@ -1872,7 +1883,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const u = sessionUser(res);
     const list = await tokens.ownedServices(u.ids, (s) => isOwnerOf(s, u));
     const active = await Promise.all(list.map(async (s) => (await tokens.serviceTokens(s.name)).filter((t) => Tokens.active(t)).length));
-    res.json({ expiry: tokens.c.expiryOptions, defaultExpiry: tokens.c.defaultExpiry, services: list.map((s, i) => ({ ...svcView(s), activeTokens: active[i], rights: ownerRights(s) })) });
+    res.json({ expiry: tokens.c.expiryOptions, defaultExpiry: tokens.c.defaultExpiry, services: await withGroupNames(list.map((s, i) => ({ ...svcView(s), activeTokens: active[i], rights: ownerRights(s) }))) });
   });
 
   api.post('/v1/service-accounts/:name', limit('create'), async (req, res) => {

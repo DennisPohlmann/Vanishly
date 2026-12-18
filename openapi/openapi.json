@@ -7447,6 +7447,13 @@
             },
             "description": "groups whose members are owners too"
           },
+          "ownerGroupNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "in lists: the name to show for each of ownerGroups, same order (a listed group by its name, else as the directory names it, else as stored)"
+          },
           "ownerRights": {
             "type": "array",
             "items": {

@@ -1208,6 +1208,8 @@ test('owners of service accounts: groups as owners, and API_SERVICE_ACCOUNT_OWNE
   assert.equal((await admin('', { name: 'x1', ownerGroups: ['it-team'] })).data.error, 'invalid_owner_groups', 'Entra: object ids');
   const c = await admin('', { name: 'api_aap', ownerGroups: [IT.toUpperCase(), IT], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   assert.equal(c.status, 201);
+  const shown = (await a.call('/api/v1/admin/service-accounts', { cookie: alice })).data.services.find((/** @type {any} */ s) => s.name === 'api_aap');
+  assert.equal(shown.ownerGroupNames.length, shown.ownerGroups.length, 'a name to show for each owner group');
   await admin('', { name: 'other', ownerGroups: [HR], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   // The form's people and group picker for the owners (API_SERVICE_ACCOUNT_OWNER_TYPES).
   const form = async (/** @type {any} */ app, /** @type {string} */ cookie) => (await (await fetch(`${app.base}/admin?tab=services`, { headers: { Cookie: cookie } })).text());
