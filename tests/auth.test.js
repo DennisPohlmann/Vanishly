@@ -861,12 +861,16 @@ test('the form: a folded "Responsible" section with the same picker, open when r
   const a = (await opt.login(ALICE)).cookie;
   const html = String((await opt.call('/', { cookie: a })).data);
   assert.match(html, /<details class="field picker-box"><summary>Responsible \(optional\)<\/summary><fieldset class="field recipients responsible" id="responsible-wrap" data-kind="responsible"/);
+  assert.match(html, /id="responsible-wrap"[^>]* data-self="alice@example\.com" data-self-name="Alice Example">/); // the creator is the default
   assert.match(html, /id="responsible-email"/);
   assert.match(html, /<input type="text" id="responsible-group-search"[^>]*role="combobox"/);
   assert.match(html, /id="recipient-email"/); // the recipients keep their ids
   const req = await startApp({ RESPONSIBLE_MODE: 'required' });
   const b = (await req.login(ALICE)).cookie;
   assert.match(String((await req.call('/', { cookie: b })).data), /<details class="field picker-box" open><summary>Responsible \(required\)<\/summary>/);
+  // RESPONSIBLE_USERS_FILTER that leaves the creator out: no default.
+  const filtered = await startApp({ RESPONSIBLE_MODE: 'optional', RESPONSIBLE_USERS_FILTER: '^bob@' });
+  assert.doesNotMatch(String((await filtered.call('/', { cookie: (await filtered.login(ALICE)).cookie })).data), /data-self=/);
   const off = await startApp({});
   assert.doesNotMatch(String((await off.call('/', { cookie: (await off.login(ALICE)).cookie })).data), /responsible-wrap/);
 });

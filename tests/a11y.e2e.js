@@ -343,6 +343,9 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         problems.push(...(await scan(page, at('home-recipients'))));
         // RESPONSIBLE_MODE: the folded section with its own picker.
         await page.click('.picker-box:has(#responsible-wrap) > summary');
+        // The creator is the default entry and can be removed.
+        assert.equal(await page.locator('#responsible-list li').count(), 1);
+        await page.click('#responsible-list .chip-remove');
         await page.fill('#responsible-group-search', 'it');
         await page.click('#responsible-group-results [role="option"]');
         assert.equal(await page.locator('#responsible-list li').count(), 1);

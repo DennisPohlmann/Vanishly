@@ -730,8 +730,11 @@ function initRecipients(kind = 'recipients') {
   const email = $(ids.email);
   const err = $('create-error');
   const max = Number(wrap.dataset.max || 10);
-  /** @type {{ kind: 'user' | 'group', id: string, name: string }[]} */
-  let items = [];
+  // Responsible: the signed-in creator is the default entry; it can be removed.
+  const self = wrap.dataset.self;
+  /** @returns {{ kind: 'user' | 'group', id: string, name: string }[]} */
+  const initial = () => (self ? [{ kind: 'user', id: self, name: wrap.dataset.selfName || self }] : []);
+  let items = initial();
   const draw = () => {
     list.replaceChildren(
       ...items.map((it, i) => {
@@ -807,12 +810,13 @@ function initRecipients(kind = 'recipients') {
       if (!groups.key(e) && e.key === 'Enter') e.preventDefault();
     });
   }
+  if (items.length) draw();
   return {
     users: () => items.filter((it) => it.kind === 'user').map((it) => it.id),
     groups: () => items.filter((it) => it.kind === 'group').map((it) => it.id),
     flush,
     clear: () => {
-      items = [];
+      items = initial();
       draw();
     },
   };

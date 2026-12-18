@@ -2534,8 +2534,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const domains = auth.c.domains.length ? ` ${t['home.recipientDomains'].replace('{list}', auth.c.domains.join(', '))}` : '';
     const legend = kind === 'recipients' ? (required ? t['home.recipientsRequired'] : t['home.recipients']) : required ? t['home.responsibleRequired'] : t['home.responsible'];
     const hint = kind === 'recipients' ? t['home.recipientsHint'] : t['home.responsibleHint'];
+    // Responsible: the creator is the default entry (removable), when the server would take the address.
+    const me = /** @type {import('./auth.js').User} */ (userOf(res));
+    const self = kind === 'responsible' && Auth.validEmail(me.user) && auth.domainAllowed(me.user) && (!auth.c.responsibleFilter.users || auth.c.responsibleFilter.users.test(me.user)) ? me.user.trim().toLowerCase() : '';
     const fieldset =
-      `<fieldset class="field recipients${kind === 'responsible' ? ' responsible' : ''}" id="${ids.wrap}" data-kind="${kind}" data-max="${auth.c.recipientsMax}" data-required="${required ? '1' : '0'}"${people ? ' data-people="1"' : ''}>` +
+      `<fieldset class="field recipients${kind === 'responsible' ? ' responsible' : ''}" id="${ids.wrap}" data-kind="${kind}" data-max="${auth.c.recipientsMax}" data-required="${required ? '1' : '0'}"${people ? ' data-people="1"' : ''}${self ? ` data-self="${escapeHtml(self)}" data-self-name="${escapeHtml(me.name || self)}"` : ''}>` +
       `<legend>${escapeHtml(legend)}</legend>` +
       (people
         ? // RECIPIENTS_USER_GROUP: the same field searches people (ARIA combobox); an address typed in full still works.
