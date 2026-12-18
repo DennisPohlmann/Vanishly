@@ -1700,15 +1700,17 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /**
    * The names to show for the owner groups (ownerGroupNames, same order): a
    * listed group (RECIPIENTS_GROUPS) by its name, others as the directory
-   * names them, else as stored (Keycloak: the path); and byName, the creator's.
-   * @template {{ ownerGroups: string[], by: string, byName: string }} S @param {S[]} list @returns {Promise<(S & { ownerGroupNames: string[] })[]>}
+   * names them, else as stored (Keycloak: the path); the owners' full names
+   * (ownerNames, same order, "" unknown) and byName, the creator's, from the people search.
+   * @template {{ owners: string[], ownerGroups: string[], by: string, byName: string }} S @param {S[]} list @returns {Promise<(S & { ownerGroupNames: string[], ownerNames: string[] })[]>}
    */
   const withGroupNames = async (list) => {
     const listed = (/** @type {string} */ g) => auth?.c.groups.list.find((x) => x.id === g)?.name;
     const labels = auth ? await auth.groupLabels(list.flatMap((s) => s.ownerGroups).filter((g) => !listed(g))) : new Map();
     // The creator's name when none was stored (accounts from before 5.2): from the people search, like recipients.
     const byNames = await Promise.all(list.map((s) => (s.byName || !s.by || s.by.startsWith('svc:') || !auth ? s.byName : auth.nameOf(s.by))));
-    return list.map((s, i) => ({ ...s, byName: byNames[i], ownerGroupNames: s.ownerGroups.map((g) => listed(g) || labels.get(g) || g) }));
+    const ownerNames = await Promise.all(list.map((s) => Promise.all(s.owners.map((o) => (auth ? auth.nameOf(o) : '')))));
+    return list.map((s, i) => ({ ...s, byName: byNames[i], ownerNames: ownerNames[i], ownerGroupNames: s.ownerGroups.map((g) => listed(g) || labels.get(g) || g) }));
   };
   const svcView = (s) => ({ ...s, description: s.note, created: new Date(s.created).toISOString(), updated: s.updated ? new Date(s.updated).toISOString() : null });
 

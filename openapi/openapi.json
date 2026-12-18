@@ -7460,6 +7460,13 @@
             },
             "description": "groups whose members are owners too"
           },
+          "ownerNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The owners' full names from the people search, in the order of owners; empty where unknown"
+          },
           "ownerGroupNames": {
             "type": "array",
             "items": {

@@ -860,9 +860,9 @@ function initRecipients(kind = 'recipients') {
       items = initial();
       draw();
     },
-    /** Shows the given people and groups (editing). @param {string[]} users @param {string[]} groups @param {string[]} [names] of the groups */
-    set: (users, groups, names = []) => {
-      items = [...users.map((id) => ({ kind: /** @type {const} */ ('user'), id, name: id })), ...groups.map((id, i) => ({ kind: /** @type {const} */ ('group'), id, name: names[i] || id }))];
+    /** Shows the given people and groups (editing). @param {string[]} users @param {string[]} groups @param {string[]} [names] of the groups @param {string[]} [userNames] of the people ("" unknown) */
+    set: (users, groups, names = [], userNames = []) => {
+      items = [...users.map((id, i) => ({ kind: /** @type {const} */ ('user'), id, name: userNames[i] || id })), ...groups.map((id, i) => ({ kind: /** @type {const} */ ('group'), id, name: names[i] || id }))];
       draw();
     },
   };
@@ -1806,7 +1806,7 @@ function initServices(owner = false) {
     $('svc-description').value = s.note;
     $('svc-ips').value = s.ips.join('\n');
     if (!owner) {
-      owners?.set(s.owners, s.ownerGroups, s.ownerGroupNames);
+      owners?.set(s.owners, s.ownerGroups, s.ownerGroupNames, s.ownerNames);
       for (const x of RIGHTS) $(`svc-right-${x}`).checked = s.ownerRights.includes(x);
       $('svc-max').value = s.max === null ? '' : String(s.max);
       $('svc-enabled').checked = s.enabled;
@@ -1892,7 +1892,7 @@ function initServices(owner = false) {
     $('svc-token-expires').replaceChildren(
       ...data.expiry.map((/** @type {string} */ o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === data.defaultExpiry })),
     );
-    const shown = list.filter((s) => fits([...s.owners, ...s.ownerGroups, ...s.ownerGroupNames], s.lastUsed ?? null));
+    const shown = list.filter((s) => fits([...s.owners, ...s.ownerNames, ...s.ownerGroups, ...s.ownerGroupNames], s.lastUsed ?? null));
     showRows($('svc-rows'), [
       ...shown.map((/** @type {any} */ s) => {
         const tr = document.createElement('tr');
@@ -1931,7 +1931,7 @@ function initServices(owner = false) {
         const bySvc = s.by.startsWith('svc:') ? s.by.slice(4) : '';
         const by = cell([bySvc || person(s.byName, s.by) || t('svc.creatorUnknown'), fmt(s.created)]);
         if (bySvc) by.firstElementChild?.append(' ', Object.assign(document.createElement('span'), { className: 'badge', textContent: t('svc.badge') }));
-        tr.append(cell(s.name, 'mono'), cell(s.note, 'wide'), chipCell(s.owners, 'user'), chipCell(s.ownerGroupNames, 'group'), by, cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), ...(owner ? [] : [cell(s.lastUsed ? fmt(s.lastUsed) : t('tokens.unused'))]), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.note, 'wide'), chipCell(persons(s.owners, s.ownerNames), 'user'), chipCell(s.ownerGroupNames, 'group'), by, cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), ...(owner ? [] : [cell(s.lastUsed ? fmt(s.lastUsed) : t('tokens.unused'))]), st, act);
         return tr;
       }),
     ], first);
