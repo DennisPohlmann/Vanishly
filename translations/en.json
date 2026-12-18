@@ -295,6 +295,8 @@
   "policy.maxPlaceholder": "Server default: {n}",
   "policy.revoke": "Also revoke existing tokens that this no longer allows",
   "policy.save": "Save",
+  "policy.new": "New token permissions",
+  "policy.editTitle": "Token permissions for {subject}",
   "policy.saved": "Saved for {subject}.",
   "policy.deleted": "Removed for {subject}; the defaults apply again.",
   "policy.revokedN": "{n} token(s) revoked.",

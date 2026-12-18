@@ -468,7 +468,7 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 .app-dialog p { margin: 0 0 1rem; }
 .app-dialog input { width: 100%; margin-bottom: .5rem; }
 /* New / change a service account (app.js initServices): the form in a window over the list */
-.svc-dialog { width: min(92vw, 48rem); max-height: 90vh; overflow: auto; }
+.svc-dialog, .policy-dialog { width: min(92vw, 48rem); max-height: 90vh; overflow: auto; }
 /* "State" (Enabled) as its own section at the end of the form, set off by a line */
 fieldset.svc-state { margin-top: .75rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .pwgen-number { display: flex; align-items: stretch; gap: .35rem; }

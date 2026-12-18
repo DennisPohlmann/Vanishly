@@ -2010,6 +2010,9 @@ function initPolicies() {
   const form = $('policy-form');
   const err = $('policy-error');
   const ok = $('policy-ok');
+  // New and Edit open the form in a window over the list; its errors show in it.
+  const dlg = $('policy-dialog');
+  const formErr = $('policy-form-error');
   /** @type {any} */ let info = {};
   /** @param {string[]} sc */
   const scopeText = (sc) => (sc.length ? sc.map((s) => t(`tokens.scope.${s}`)).join(', ') : t('policy.noScopes'));
@@ -2021,14 +2024,31 @@ function initPolicies() {
     $('policy-subject').value = p.subject;
     for (const el of form.querySelectorAll('input[name="pol-scope"]')) /** @type {HTMLInputElement} */ (el).checked = p.scopes.includes(/** @type {HTMLInputElement} */ (el).value);
     $('policy-max').value = p.max === null ? '' : String(p.max);
+    $('policy-subject-label').textContent = t(p.type === 'user' ? 'policy.subjectUser' : 'policy.subjectGroup');
+    $('policy-form-title').textContent = t('policy.editTitle', { subject: p.subject });
+    dlg.showModal();
     $('policy-subject').focus();
   };
+  $('policy-new').addEventListener('click', () => {
+    dlg.showModal();
+    $('policy-type').focus();
+  });
+  $('policy-cancel').addEventListener('click', () => dlg.close());
+  // Save, Cancel and Esc close it; it opens empty for the next new one.
+  dlg.addEventListener('close', () => {
+    form.reset();
+    $('policy-subject-label').textContent = t('policy.subjectUser');
+    $('policy-form-title').textContent = t('policy.new');
+    showError(formErr, '');
+  });
   /** @param {any} body */
   const save = async (body) => {
     showError(err, '');
+    showError(formErr, '');
     ok.hidden = true;
     const { status, data } = await api('/api/v1/admin/token-policies', body);
-    if (status !== 200) return showError(err, data.message || errorText(status));
+    if (status !== 200) return showError(dlg.open ? formErr : err, data.message || errorText(status));
+    if (dlg.open) dlg.close();
     ok.hidden = false;
     ok.textContent = body.remove ? t('policy.deleted', { subject: body.subject }) : t('policy.saved', { subject: body.subject }) + (data.revoked?.length ? ` ${t('policy.revokedN', { n: data.revoked.length })}` : '');
     await load();
@@ -2093,9 +2113,9 @@ function initPolicies() {
   form.addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
     const subject = $('policy-subject').value.trim();
-    if (!subject) return showError(err, t('policy.errorSubject'), $('policy-subject'));
+    if (!subject) return showError(formErr, t('policy.errorSubject'), $('policy-subject'));
     const max = $('policy-max').value.trim();
-    if (max && !/^\d{1,4}$/.test(max)) return showError(err, t('policy.errorMax'), $('policy-max'));
+    if (max && !/^\d{1,4}$/.test(max)) return showError(formErr, t('policy.errorMax'), $('policy-max'));
     $('policy-save').disabled = true;
     try {
       await save({

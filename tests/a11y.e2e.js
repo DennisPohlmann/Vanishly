@@ -537,6 +537,22 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('#svc-save');
         await page.waitForSelector('#svc-dialog:not([open])', { state: 'attached' });
         await page.waitForSelector('#svc-ok:not([hidden])');
+        // Token permissions: New and Edit open in a window too; errors show in it, Save and Cancel close it.
+        await page.goto(`${base}/admin?tab=policies`);
+        await page.click('#policy-new');
+        await page.waitForSelector('#policy-dialog[open]');
+        problems.push(...(await scan(page, at('admin-policies-new'))));
+        await page.click('#policy-save');
+        await page.waitForSelector('#policy-form-error:not([hidden])');
+        await page.fill('#policy-subject', 'finance-lead@example.com');
+        await page.click('#policy-save');
+        await page.waitForSelector('#policy-dialog:not([open])', { state: 'attached' });
+        await page.waitForSelector('#policy-ok:not([hidden])');
+        await page.click('#policy-rows button');
+        await page.waitForSelector('#policy-dialog[open]');
+        assert.equal(await page.inputValue('#policy-subject'), 'finance-lead@example.com');
+        await page.click('#policy-cancel');
+        await page.waitForSelector('#policy-dialog:not([open])', { state: 'attached' });
         await page.goto(`${base}/settings/service-accounts`);
         await page.click('#svc-rows button');
         await page.waitForFunction(() => !document.getElementById('svc-detail')?.hidden);

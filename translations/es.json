@@ -295,6 +295,8 @@
   "policy.maxPlaceholder": "Predeterminado del servidor: {n}",
   "policy.revoke": "Revocar también los tokens existentes que esto ya no permite",
   "policy.save": "Guardar",
+  "policy.new": "Nuevos permisos de token",
+  "policy.editTitle": "Permisos de los tokens de {subject}",
   "policy.saved": "Guardado para {subject}.",
   "policy.deleted": "Eliminado para {subject}; vuelven a aplicarse los valores predeterminados.",
   "policy.revokedN": "{n} token(s) revocado(s).",

@@ -72,7 +72,12 @@
   <h2>{{ t:policy.title }}</h2>
   <p class="lead">{{ t:policy.intro }}</p>
   <p class="hint" id="policy-defaults"></p>
+  <p class="notice notice-error" id="policy-error" role="alert" hidden></p>
+  <p class="notice notice-ok" id="policy-ok" role="status" hidden></p>
+  <div class="filter-actions"><button type="button" class="btn btn-primary" id="policy-new">{{ t:policy.new }}</button></div>
+  <dialog id="policy-dialog" class="pwgen-dialog policy-dialog" aria-labelledby="policy-form-title">
   <form id="policy-form" autocomplete="off" novalidate>
+    <h3 id="policy-form-title">{{ t:policy.new }}</h3>
     <div class="row">
       <div class="field">
         <label for="policy-type">{{ t:policy.type }}</label>
@@ -100,10 +105,10 @@
         <div class="check"><input type="checkbox" id="policy-revoke"><label for="policy-revoke">{{ t:policy.revoke }}</label></div>
       </div>
     </div>
-    <p class="notice notice-error" id="policy-error" role="alert" hidden></p>
-    <p class="notice notice-ok" id="policy-ok" role="status" hidden></p>
-    <button type="submit" class="btn btn-primary" id="policy-save">{{ t:policy.save }}</button>
+    <p class="notice notice-error" id="policy-form-error" role="alert" hidden></p>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary" id="policy-save">{{ t:policy.save }}</button><button type="button" class="btn btn-ghost" id="policy-cancel">{{ t:dialog.cancel }}</button></div>
   </form>
+  </dialog>
   <div class="table-wrap">
     <table class="data">
       <thead><tr><th scope="col">{{ t:policy.col.for }}</th><th scope="col">{{ t:policy.col.scopes }}</th><th scope="col">{{ t:policy.col.max }}</th><th scope="col">{{ t:policy.col.changed }}</th><th scope="col"><span class="sr-only">{{ t:policy.col.actions }}</span></th></tr></thead>

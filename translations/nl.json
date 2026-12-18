@@ -295,6 +295,8 @@
   "policy.maxPlaceholder": "Standaard van de server: {n}",
   "policy.revoke": "Ook bestaande tokens intrekken die dit niet meer toestaat",
   "policy.save": "Opslaan",
+  "policy.new": "Nieuwe tokenrechten",
+  "policy.editTitle": "Tokenrechten voor {subject}",
   "policy.saved": "Opgeslagen voor {subject}.",
   "policy.deleted": "Verwijderd voor {subject}; de standaardwaarden gelden weer.",
   "policy.revokedN": "{n} token(s) ingetrokken.",

@@ -295,6 +295,8 @@
   "policy.maxPlaceholder": "Par défaut du serveur : {n}",
   "policy.revoke": "Révoquer aussi les jetons existants que ce réglage n'autorise plus",
   "policy.save": "Enregistrer",
+  "policy.new": "Nouveaux droits des jetons",
+  "policy.editTitle": "Droits des jetons pour {subject}",
   "policy.saved": "Enregistré pour {subject}.",
   "policy.deleted": "Supprimé pour {subject} ; les valeurs par défaut s'appliquent de nouveau.",
   "policy.revokedN": "{n} jeton(s) révoqué(s).",

@@ -295,6 +295,8 @@
   "policy.maxPlaceholder": "Domyślnie na serwerze: {n}",
   "policy.revoke": "Unieważnij też istniejące tokeny, na które to ustawienie już nie pozwala",
   "policy.save": "Zapisz",
+  "policy.new": "Nowe uprawnienia tokenów",
+  "policy.editTitle": "Uprawnienia tokenów dla {subject}",
   "policy.saved": "Zapisano dla {subject}.",
   "policy.deleted": "Usunięto dla {subject}; ponownie obowiązują ustawienia domyślne.",
   "policy.revokedN": "Unieważnione tokeny: {n}.",

@@ -295,6 +295,8 @@
   "policy.maxPlaceholder": "Server-Standard: {n}",
   "policy.revoke": "Bestehende Tokens, die das nicht mehr erlaubt, auch widerrufen",
   "policy.save": "Speichern",
+  "policy.new": "Neue Token-Berechtigung",
+  "policy.editTitle": "Token-Berechtigungen für {subject}",
   "policy.saved": "Gespeichert für {subject}.",
   "policy.deleted": "Entfernt für {subject}; es gelten wieder die Standards.",
   "policy.revokedN": "{n} Token(s) widerrufen.",
