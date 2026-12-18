@@ -519,15 +519,35 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.goto(`${base}/admin?tab=services`);
         await page.waitForSelector('#svc-rows tr');
         problems.push(...(await scan(page, at('admin-services'))));
-        // Cancel after Edit takes the page back to the top.
-        await page.click('#svc-rows tr:first-child td:last-child button:nth-child(2)');
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        // New and Edit open the form in a window over the list; Cancel, Esc and Save close it.
+        await page.click('.svc-add >> nth=-1');
+        await page.waitForSelector('#svc-dialog[open]');
+        problems.push(...(await scan(page, at('admin-services-new'))));
         await page.click('#svc-cancel');
-        assert.equal(await page.evaluate(() => window.scrollY), 0);
+        await page.waitForSelector('#svc-dialog:not([open])', { state: 'attached' });
+        await page.click('#svc-rows tr:first-child td:last-child button:nth-child(2)');
+        await page.waitForSelector('#svc-dialog[open]');
+        assert.ok(await page.isDisabled('#svc-name'));
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#svc-dialog:not([open])', { state: 'attached' });
+        await page.click('.svc-add >> nth=0');
+        assert.ok(!(await page.isDisabled('#svc-name')), 'Esc after Edit leaves the form empty for a new one');
+        await page.click('#svc-cancel');
+        await page.click('#svc-rows tr:first-child td:last-child button:nth-child(2)');
+        await page.click('#svc-save');
+        await page.waitForSelector('#svc-dialog:not([open])', { state: 'attached' });
+        await page.waitForSelector('#svc-ok:not([hidden])');
         await page.goto(`${base}/settings/service-accounts`);
         await page.click('#svc-rows button');
         await page.waitForFunction(() => !document.getElementById('svc-detail')?.hidden);
         problems.push(...(await scan(page, at('my-services'))));
+        // "Issue a token" opens in a window too; Issue closes it and shows the new token.
+        await page.click('#svc-token-open');
+        await page.waitForSelector('#svc-token-dialog[open]');
+        problems.push(...(await scan(page, at('my-services-issue'))));
+        await page.click('#svc-token-submit');
+        await page.waitForSelector('#svc-token-dialog:not([open])', { state: 'attached' });
+        await page.waitForSelector('#svc-token-new:not([hidden])');
         await page.goto(`${base}/settings/password`);
         problems.push(...(await scan(page, at('password'))));
         await page.fill('#pw-current', 'nope');

@@ -455,7 +455,7 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 .tabs a:hover { border-bottom-color: var(--border); }
 .tabs a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 600; }
 .tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#svc-form, #svc-token-form, #svc-detail { margin-top: 1.5rem; }
+#svc-token-form, #svc-detail { margin-top: 1.5rem; }
 #svc-form h3, #svc-token-form h3, #svc-detail h3 { margin: 0 0 .75rem; }
 /* "Generate specific password": the options over the large dialog (app.js pwgenDialog) */
 .pwgen-dialog { width: min(92vw, 30rem); padding: 1.25rem 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
@@ -467,6 +467,8 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 /* app.js ask(): the in-app confirm / prompt */
 .app-dialog p { margin: 0 0 1rem; }
 .app-dialog input { width: 100%; margin-bottom: .5rem; }
+/* New / change a technical user (app.js initServices): the form in a window over the list */
+.svc-dialog { width: min(92vw, 48rem); max-height: 90vh; overflow: auto; }
 .pwgen-number { display: flex; align-items: stretch; gap: .35rem; }
 .pwgen-number input { flex: 1 1 auto; min-width: 0; }
 .pwgen-stepper { display: flex; gap: .25rem; }

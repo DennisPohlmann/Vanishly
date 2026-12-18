@@ -139,6 +139,7 @@
   <p class="lead">{{ t:svc.intro }}</p>
   <p class="notice notice-error" id="svc-error" role="alert" hidden></p>
   <p class="notice notice-ok" id="svc-ok" role="status" hidden></p>
+  <div class="filter-actions"><button type="button" class="btn btn-primary svc-add">{{ t:svc.new }}</button></div>
   <div class="table-wrap">
     <table class="data">
       <thead><tr><th scope="col">{{ t:svc.col.name }}</th><th scope="col">{{ t:svc.col.description }}</th><th scope="col">{{ t:svc.col.owners }}</th><th scope="col">{{ t:svc.col.ownerGroups }}</th><th scope="col">{{ t:tokens.col.networks }}</th><th scope="col">{{ t:svc.col.tokens }}</th><th scope="col">{{ t:tokens.col.state }}</th><th scope="col"><span class="sr-only">{{ t:policy.col.actions }}</span></th></tr></thead>
@@ -146,8 +147,11 @@
     </table>
   </div>
   <p class="hint" id="svc-none" hidden>{{ t:svc.none }}</p>
+  <div class="filter-actions"><button type="button" class="btn btn-primary svc-add">{{ t:svc.new }}</button></div>
+  <dialog id="svc-dialog" class="pwgen-dialog svc-dialog" aria-labelledby="svc-form-title">
   <form id="svc-form" autocomplete="off" novalidate>
     <h3 id="svc-form-title">{{ t:svc.new }}</h3>
+    <p class="notice notice-error" id="svc-form-error" role="alert" hidden></p>
     <div class="row">
       <div class="field"><label for="svc-name">{{ t:svc.name }}</label><input type="text" id="svc-name" maxlength="64" spellcheck="false" aria-describedby="svc-name-hint"><div class="hint" id="svc-name-hint">{{ t:svc.nameHint }}</div></div>
       <div class="field"><label for="svc-description">{{ t:svc.description }}</label><input type="text" id="svc-description" maxlength="200"></div>
@@ -169,8 +173,9 @@
       <div class="field"><label for="svc-max">{{ t:policy.max }}</label><input type="text" inputmode="numeric" id="svc-max" maxlength="4" aria-describedby="policy-max-hint2"><div class="hint" id="policy-max-hint2">{{ t:policy.maxHint }}</div>
         <div class="check"><input type="checkbox" id="svc-enabled" checked aria-describedby="svc-enabled-hint"><label for="svc-enabled">{{ t:svc.enabled }}</label></div><div class="hint" id="svc-enabled-hint">{{ t:svc.enabledHint }}</div></div>
     </div>
-    <div class="filter-actions"><button type="submit" class="btn btn-primary" id="svc-save">{{ t:svc.save }}</button><button type="button" class="btn btn-ghost" id="svc-cancel" hidden>{{ t:svc.cancel }}</button></div>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary" id="svc-save">{{ t:svc.save }}</button><button type="button" class="btn btn-ghost" id="svc-cancel">{{ t:svc.cancel }}</button></div>
   </form>
+  </dialog>
   <div id="svc-detail" hidden>
     <h3 id="svc-detail-title"></h3>
     <div class="table-wrap">
@@ -179,8 +184,11 @@
         <tbody id="svc-token-rows"></tbody>
       </table>
     </div>
+    <div class="filter-actions"><button type="button" class="btn btn-primary" id="svc-token-open">{{ t:svc.issue }}</button></div>
+    <dialog id="svc-token-dialog" class="pwgen-dialog svc-dialog" aria-labelledby="svc-token-title">
     <form id="svc-token-form" autocomplete="off" novalidate>
-      <h3>{{ t:svc.issue }}</h3>
+      <h3 id="svc-token-title">{{ t:svc.issue }}</h3>
+      <p class="notice notice-error" id="svc-token-error" role="alert" hidden></p>
       <div class="row">
         <div class="field"><label for="svc-token-name">{{ t:tokens.name }}</label><input type="text" id="svc-token-name" maxlength="64"></div>
         <div class="field"><label for="svc-token-expires">{{ t:tokens.expires }}</label><select id="svc-token-expires"></select></div>
@@ -196,8 +204,9 @@
         <div class="check" id="svc-scope-services-wrap" hidden><input type="checkbox" id="svc-scope-services" value="services"><label for="svc-scope-services">{{ t:svc.scopeServices }}</label></div>
       </fieldset>
       <div class="field"><label for="svc-token-ips">{{ t:tokens.ips }}</label><textarea id="svc-token-ips" rows="2" spellcheck="false" aria-describedby="svc-token-ips-hint"></textarea><div class="hint" id="svc-token-ips-hint">{{ t:svc.tokenIpsHint }}</div></div>
-      <button type="submit" class="btn btn-primary" id="svc-token-submit">{{ t:svc.issueButton }}</button>
+      <div class="filter-actions"><button type="submit" class="btn btn-primary" id="svc-token-submit">{{ t:svc.issueButton }}</button><button type="button" class="btn btn-ghost" id="svc-token-cancel">{{ t:svc.cancel }}</button></div>
     </form>
+    </dialog>
     <div id="svc-token-new" hidden>
       <p class="notice notice-ok" role="status">{{ t:tokens.created }}</p>
       <label for="svc-token-value">{{ t:tokens.yourToken }}</label>

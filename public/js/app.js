@@ -1635,29 +1635,34 @@ function initServices(owner = false) {
     ok.hidden = !text;
     ok.textContent = text;
   };
+  const dlg = $('svc-dialog');
+  const tokDlg = $('svc-token-dialog');
   /** @param {string} url @param {any} body */
   const post = async (url, body) => {
     const r = await api(url, body);
     if (r.status >= 300) {
       ok.hidden = true;
-      showError(err, r.data.message || errorText(r.status));
+      // While a form's window is open, the message shows in it.
+      showError(dlg.open ? $('svc-form-error') : tokDlg.open ? $('svc-token-error') : err, r.data.message || errorText(r.status));
     }
     return r;
   };
-  const resetForm = () => {
-    // Edit jumped down to the form: Save or Cancel takes the page back up.
-    if (editing) window.scrollTo(0, 0);
+  // Save, Cancel and Esc close the form's window; it opens empty for the next new one.
+  dlg.addEventListener('close', () => {
     editing = '';
     $('svc-form').reset();
-    $('svc-form').hidden = owner;
     $('svc-name').disabled = false;
     $('svc-form-title').textContent = t('svc.new');
-    $('svc-cancel').hidden = true;
-  };
+    showError($('svc-form-error'), '');
+  });
+  for (const b of document.querySelectorAll('.svc-add'))
+    b.addEventListener('click', () => {
+      dlg.showModal();
+      $('svc-name').focus();
+    });
   /** @param {any} s */
   const edit = (s) => {
     editing = s.name;
-    $('svc-form').hidden = false;
     $('svc-name').value = s.name;
     $('svc-name').disabled = true;
     $('svc-description').value = s.description;
@@ -1670,7 +1675,7 @@ function initServices(owner = false) {
       $('svc-enabled').checked = s.enabled;
     }
     $('svc-form-title').textContent = t('svc.edit', { name: s.name });
-    $('svc-cancel').hidden = false;
+    dlg.showModal();
     $('svc-description').focus();
   };
   /** @param {string} name */
@@ -1710,7 +1715,7 @@ function initServices(owner = false) {
       }),
     ]);
     $('svc-token-ips').value = svc ? svc.ips.join('\n') : '';
-    $('svc-token-form').hidden = !svc?.enabled || !may('issue');
+    $('svc-token-open').hidden = !svc?.enabled || !may('issue');
   };
   /** @param {string} token */
   const showNew = (token) => {
@@ -1786,7 +1791,7 @@ function initServices(owner = false) {
     $('svc-none').hidden = list.length > 0;
     if (current) await detail(current);
   };
-  $('svc-cancel').addEventListener('click', resetForm);
+  $('svc-cancel').addEventListener('click', () => dlg.close());
   $('svc-form').addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
     const body = {
@@ -1812,10 +1817,16 @@ function initServices(owner = false) {
     const r = await post(editing ? `${base}/${encodeURIComponent(editing)}` : base, body);
     if (r.status < 300) {
       done(t(editing ? 'svc.saved' : 'svc.created', { name: r.data.service.name }));
-      resetForm();
+      dlg.close();
       await load();
     }
   });
+  $('svc-token-open').addEventListener('click', () => {
+    tokDlg.showModal();
+    $('svc-token-name').focus();
+  });
+  $('svc-token-cancel').addEventListener('click', () => tokDlg.close());
+  tokDlg.addEventListener('close', () => showError($('svc-token-error'), ''));
   $('svc-token-form').addEventListener('submit', async (/** @type {Event} */ e) => {
     e.preventDefault();
     const access = /** @type {HTMLInputElement | null} */ (document.querySelector('input[name="svc-access"]:checked'))?.value || 'create';
@@ -1828,6 +1839,7 @@ function initServices(owner = false) {
     });
     if (r.status === 201) {
       done('');
+      tokDlg.close();
       await detail(current);
       showNew(r.data.token);
     }
