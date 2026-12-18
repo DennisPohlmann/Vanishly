@@ -297,6 +297,14 @@ one. Rename them in `.env` (or `vanishly.env`, the Helm values) before you
 update: the table and a `sed` command that does it are in
 [CONFIG.md](CONFIG.md#upgrading-to-50-renamed-settings).
 
+**Update to 5.2:** service accounts have no responsible person any more:
+the admin and owner APIs ignore `responsible` and no longer return it, and a
+stored address is dropped the next time the service account is saved; name
+owners (`owners`, `ownerGroups`) instead. A service account created by API
+without `ownerRights` now gives its owners no rights (before: all); existing
+service accounts keep theirs. Pipelines that create service accounts with
+owners send `ownerRights` from now on.
+
 Open secrets survive an app update; a restart of Redis without persistence
 drops them (see [CONFIG.md](CONFIG.md#redis)).
 
