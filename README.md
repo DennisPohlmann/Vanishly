@@ -73,7 +73,10 @@ Vanishly runs as a small Node.js container next to Redis.
 - **Personal API tokens (optional, `API_TOKEN_ENABLE`):** each user makes their
   own tokens (lifetime, allowed IP networks, scopes) on "API tokens"; only
   activated users or groups may, and `API_TOKEN_REQUIRED=true` makes them
-  the only way into the API.
+  the only way into the API. Admins add technical users for pipelines
+  (`API_SERVICE_ACCOUNT_ENABLE`); owners named by address or group
+  (`API_SERVICE_ACCOUNT_OWNERS_ENABLE`) look after their tokens and secrets
+  on "My technical users", with the rights the admin gives them.
 - **Templates for your branding:** logo, favicon, colours, fonts, pictures,
   footer links, texts and, if you like, own HTML views. Two designs are
   built in, each with light and dark mode and made for phones: `default`
