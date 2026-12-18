@@ -1408,15 +1408,20 @@ function initAdmin() {
 
 /**
  * The short ref of a secret; a link to its status page when there is one (MY_SECRETS_DETAILS_ENABLE).
- * @param {any} s @param {string} href
+ * From the admins' Secrets tab the page opens in a new tab, so the filtered list stays.
+ * @param {any} s @param {string} href @param {boolean} [newTab]
  */
-function refCell(s, href) {
+function refCell(s, href, newTab) {
   const td = cell(href ? '' : s.ref.slice(0, 10), 'mono');
   if (href) {
     const a = document.createElement('a');
     a.href = href;
     a.textContent = s.ref.slice(0, 10);
-    a.setAttribute('aria-label', t('secrets.details', { ref: s.ref.slice(0, 10) }));
+    a.setAttribute('aria-label', t(newTab ? 'secrets.detailsNewTab' : 'secrets.details', { ref: s.ref.slice(0, 10) }));
+    if (newTab) {
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
     td.append(a);
   }
   return td;
@@ -1483,7 +1488,7 @@ function initSecrets(url) {
           });
           act.append(btn);
         }
-        tr.append(cell(fmt(s.created)), cell(`${who(s)}${created ? ` · ${created}` : ''}`), cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : ''), ...(admin ? [act] : []));
+        tr.append(cell(fmt(s.created)), cell(`${who(s)}${created ? ` · ${created}` : ''}`), cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : '', admin), ...(admin ? [act] : []));
         return tr;
       }),
     );

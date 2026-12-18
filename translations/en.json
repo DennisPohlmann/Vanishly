@@ -352,6 +352,7 @@
   "secrets.burn": "Burn",
   "secrets.burnConfirm": "Burn the secret {ref} now? Nobody can open it afterwards.",
   "secrets.details": "Status of secret {ref}",
+  "secrets.detailsNewTab": "Status of secret {ref} (opens in a new tab)",
   "secrets.via.browser": "web page",
   "secrets.via.api": "API",
   "secrets.via.token": "API token",

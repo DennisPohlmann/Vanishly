@@ -352,6 +352,7 @@
   "secrets.burn": "Vernichten",
   "secrets.burnConfirm": "Das Geheimnis {ref} jetzt vernichten? Danach kann es niemand mehr öffnen.",
   "secrets.details": "Status des Geheimnisses {ref}",
+  "secrets.detailsNewTab": "Status des Geheimnisses {ref} (öffnet in einem neuen Tab)",
   "secrets.via.browser": "Webseite",
   "secrets.via.api": "API",
   "secrets.via.token": "API-Token",

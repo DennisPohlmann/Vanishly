@@ -453,6 +453,10 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
     LOCAL_LOGIN_ATTEMPTS: '100',
     RECIPIENTS_GROUPS: 'Finance=finance',
     API_TOKEN_ENABLE: 'true',
+    // The admins' Secrets tab (needs the audit log in Redis).
+    AUDIT_LOG_ENABLE: 'true',
+    AUDIT_LOG_REDIS_ENABLE: 'true',
+    AUDIT_LOG_STDOUT_ENABLE: 'false',
   });
   const store = await Store.connect(redisUrl, config);
   const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
@@ -523,6 +527,13 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
     await page.click('#create-submit');
     await page.waitForFunction(() => !document.getElementById('created-card')?.hidden);
     const link = await page.inputValue('#share-link');
+    // A ref in the admins' Secrets tab opens its status page in a new tab.
+    await page.goto(`${base}/admin?tab=secrets`);
+    const ref = page.locator('#secrets-rows a[href^="/admin/secrets/"]').first();
+    assert.deepEqual([await ref.getAttribute('target'), await ref.getAttribute('rel')], ['_blank', 'noopener']);
+    const [details] = await Promise.all([ctx.waitForEvent('page'), ref.click()]);
+    await details.waitForSelector('#receipt-facts:not([hidden])');
+    await details.close();
     await page.click('.nav-menu summary');
     await page.click('.nav-logout button');
     await page.waitForURL(`${base}/`);

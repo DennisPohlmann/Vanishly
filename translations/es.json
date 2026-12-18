@@ -352,6 +352,7 @@
   "secrets.burn": "Destruir",
   "secrets.burnConfirm": "¿Destruir ahora el secreto {ref}? Después nadie podrá abrirlo.",
   "secrets.details": "Estado del secreto {ref}",
+  "secrets.detailsNewTab": "Estado del secreto {ref} (se abre en una pestaña nueva)",
   "secrets.via.browser": "página web",
   "secrets.via.api": "API",
   "secrets.via.token": "token de API",
