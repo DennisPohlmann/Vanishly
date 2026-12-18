@@ -541,7 +541,7 @@ test('MCP_PROTOCOL_VERSIONS and MCP_OAUTH_TOKEN_EXPIRY: checked, ordered, within
 
 test('owners of technical users: switch and rights, checked', () => {
   const signIn = { AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true' };
-  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit'], types: ['users', 'groups'] });
+  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'], types: ['users', 'groups'] });
   assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'Revoke, issue' }).auth?.tokens?.owners.rights, ['issue', 'revoke']);
   assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'none' }).auth?.tokens?.owners.rights, []);
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue,delete' }), /API_SERVICE_ACCOUNT_OWNER_RIGHTS: "delete"/);

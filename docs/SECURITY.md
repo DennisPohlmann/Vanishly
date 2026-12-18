@@ -333,7 +333,9 @@ Optional (`AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, see [CONFIG.md](CONFIG.md#audi
   session, never with a token; they cannot give the
   scope `admin`, change owners or the token limit, disable or delete, and
   get the same `403 not_owner` for another technical user as for a name that
-  does not exist (logged as `owner.denied`).
+  does not exist (logged as `owner.denied`). With the right `secrets` they see
+  on "My secrets" the status of the secrets that technical user created and can
+  burn them, never content or keys; a personal token does not reach them.
   The scope `admin` (the admin API) exists only with `API_ADMIN_TOKEN_ENABLE`
   (on by default when admins are set), only for technical users, given by a
   signed-in admin or, unless `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`, by
@@ -410,7 +412,7 @@ a SIEM, `API_TOKEN_MAX_EXPIRY` set, TLS with `HSTS_ENABLE=true`, and
 | Anyone | create secrets (`/v1/secrets`, `/v1/share`); `GET /v1/config`, the index, the OpenAPI document | `AUTH_CREATE=anyone` or no sign-in |
 | Signed-in user | create; open secrets addressed to them or their groups; `/v1/me`, people and group search; with `RECEIPT_ACCESS=signed-in` the status of secrets they created, are responsible for or opened, and burn the ones they created or are responsible for | a session or a provider token (`AUTH_API_AUDIENCE`) |
 | Signed-in user, session only | own API tokens (`/v1/tokens`) | the session cookie; a token cannot manage tokens |
-| Owner of a technical user, session only | "My technical users" (`/v1/service-accounts/*`): that technical user's tokens (issue without `admin`, rotate, revoke), its description, responsible person and default networks, as far as its rights allow (per technical user, within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`) | named in its `owners` by an admin, or a member of one of its `ownerGroups` (`API_SERVICE_ACCOUNT_OWNER_TYPES`), and the session cookie |
+| Owner of a technical user, session only | "My technical users" (`/v1/service-accounts/*`): that technical user's tokens (issue without `admin`, rotate, revoke), its description, responsible person and default networks, and on "My secrets" the status of the secrets it created and burning them (`secrets`), as far as its rights allow (per technical user, within `API_SERVICE_ACCOUNT_OWNER_RIGHTS`) | named in its `owners` by an admin, or a member of one of its `ownerGroups` (`API_SERVICE_ACCOUNT_OWNER_TYPES`), and the session cookie |
 | API token | what its owner may, limited to its scopes: `create` (create), `read` (meta, reveal, open), `status` (status; "My secrets" of its owner, `/v1/me/secrets` and `/v1/me/secrets/{ref}`), `burn` (burn, also by ref, `MY_SECRETS_DETAILS_ENABLE`; learns only whether the secret was still there) | `vnly_` token, from its networks, re-checked against the owner's current policy on every call |
 | Admin | the admin interface and `/v1/admin/*`: audit log, all tokens, token policies, secrets' metadata (never content) and their status page (`/v1/admin/secrets/{ref}`, `MY_SECRETS_DETAILS_ENABLE`), burn, local accounts, technical users | `ADMIN_USERS` / `ADMIN_GROUPS` and a session |
 | Technical user | what its tokens' scopes allow; scope `admin` (the admin API) or `services` (only technical users without `admin`/`services` tokens, issuing only `create`, `read`, `status`, `burn`) only with `API_ADMIN_TOKEN_ENABLE`, given by a signed-in admin, IP-bound, with a comment on every call | tokens issued by an admin or an owner; no sign-in |

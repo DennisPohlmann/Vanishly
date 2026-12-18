@@ -1453,14 +1453,30 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     await needScope(req, res, scope);
     return u;
   };
+  /**
+   * Owner right "secrets": the creators ("svc:<name>") of the technical users
+   * this person owns with that right. Only with a session, like the owner API.
+   * @param {import('./auth.js').User} u @returns {Promise<Set<string>>}
+   */
+  const ownedCreators = async (u) => {
+    if (!ownersOn || !tokens || u.token) return new Set();
+    const list = await tokens.ownedServices(u.ids, (s) => isOwnerOf(s, u) && ownerRights(s).includes('secrets'));
+    return new Set(list.map((s) => `svc:${s.name}`.toLowerCase()));
+  };
+  /** Made by this user or by one of these technical users. @param {any} s @param {string} me @param {Set<string>} svcs */
+  const madeBy = (s, me, svcs) => {
+    const c = String(s.creator.user || '').toLowerCase();
+    return c === me || svcs.has(c);
+  };
   api.get('/v1/me/secrets', limit('read'), async (req, res) => {
     if (!mySecretsOn || !audit || !auth) throw disabled();
     const u = await myUser(req, res, 'status');
     const f = auditFilter(req);
     const me = u.user.toLowerCase();
+    const svcs = await ownedCreators(u);
     /** @param {any} s */
     const match = (s) =>
-      String(s.creator.user || '').toLowerCase() === me ||
+      madeBy(s, me, svcs) ||
       // The log keeps recipients in plain text (listed groups by their name): they match the user's hashes as an address or a group.
       Auth.allowed(u, s.recipients.flatMap((/** @type {string} */ r) => [auth.hash('u', r), auth.hash('g', auth.c.groups.list.find((g) => g.name === r)?.id || r)]));
     const list = await audit.secrets({ status: secretStatus(req), from: f.from, to: f.to, limit: f.limit, match });
@@ -1471,14 +1487,19 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
   /**
    * MY_SECRETS_DETAILS_ENABLE: the receipt of a secret the signed-in user created, by
-   * its audit ref (no link needed). Only the creator: recipients see the list
-   * row, not the status page.
+   * its audit ref (no link needed). Only the creator and the owners of the technical
+   * user that created it (right "secrets"): recipients see the list row, not the status page.
    * @param {import('express').Request} req @param {import('express').Response} res @param {'status' | 'burn'} scope
    */
   const myReceipt = async (req, res, scope) => {
     if (!myDetailsOn || !audit || !auth) throw disabled();
-    const me = (await myUser(req, res, scope)).user.toLowerCase();
-    return receiptByRef(String(req.params.ref), (x) => String(x.creator.user || '').toLowerCase() === me);
+    const u = await myUser(req, res, scope);
+    const me = u.user.toLowerCase();
+    const svcs = await ownedCreators(u);
+    const r = await receiptByRef(String(req.params.ref), (x) => madeBy(x, me, svcs));
+    // An owner, not the creator: the audit log says for which technical user.
+    const svc = r.creator.toLowerCase() === me ? undefined : r.creator.slice(4);
+    return { ...r, details: { via: 'my_secrets', ...(svc ? { service: svc } : {}) } };
   };
   /**
    * The receipt of the secret with this audit ref, when match(its audit entry).
@@ -1490,23 +1511,23 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const rid = s?.receiptRef ? await store.findReceipt((id) => audit.ref('r', id) === s.receiptRef) : null;
     const r = rid ? await store.receipt(rid) : null;
     if (!rid || !r) throw new ApiError(404, 'not_found', 'Unknown or too old');
-    return { rid, r, refs: { ref, receiptRef: s.receiptRef } };
+    return { rid, r, refs: { ref, receiptRef: s.receiptRef }, creator: String(s.creator.user || '') };
   };
 
   api.get('/v1/me/secrets/:ref', limit('read'), async (req, res) => {
-    const { r, refs } = await myReceipt(req, res, 'status');
-    await ev(req, res, 'receipt.viewed', { secret: refs, details: { state: r.state, via: 'my_secrets' } });
+    const { r, refs, details } = await myReceipt(req, res, 'status');
+    await ev(req, res, 'receipt.viewed', { secret: refs, details: { state: r.state, ...details } });
     // The creator: all they would see with the link, but no link (the key is not on the server).
     res.json(receiptBody(r, { view: true, burn: true }, res, false));
   });
 
   api.post('/v1/me/secrets/:ref/burn', limit('read'), async (req, res) => {
     if (!config.features.burn) throw disabled();
-    const { rid, refs } = await myReceipt(req, res, 'burn');
+    const { rid, refs, details } = await myReceipt(req, res, 'burn');
     const r = await store.burn(rid);
     if (r === null) throw new ApiError(404, 'not_found', 'Unknown or too old');
     if (!r) throw new ApiError(409, 'gone', 'The secret is already gone');
-    await ev(req, res, 'secret.burned', { reason: 'manual', secret: refs, details: { via: 'my_secrets' }, comment: commentOf(req, req.body) });
+    await ev(req, res, 'secret.burned', { reason: 'manual', secret: refs, details, comment: commentOf(req, req.body) });
     res.json({ state: 'burned' });
   });
 

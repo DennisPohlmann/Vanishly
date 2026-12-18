@@ -1782,7 +1782,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^$|^(?i:none|(issue|rotate|revoke|edit)([\\s,+]+(issue|rotate|revoke|edit))*)$"
+              "pattern": "^$|^(?i:none|(issue|rotate|revoke|edit|secrets)([\\s,+]+(issue|rotate|revoke|edit|secrets))*)$"
             }
           ]
         },

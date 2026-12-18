@@ -1108,6 +1108,53 @@ test('owners of technical users: switched off, and only the rights of API_SERVIC
   assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2 })).status, 200, 'still sees its tokens');
 });
 
+test('owners of technical users: right "secrets" shows the status of the secrets it created under "My secrets" and lets them burn them', opts, async () => {
+  const a = await adminApp();
+  const alice = await a.login(ALICE);
+  const bob = await a.login(BOB);
+  const dave = await a.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com' });
+  /** @param {string} path @param {any} body */
+  const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
+  assert.deepEqual((await admin('', { name: 'api_aap', owners: ['bob@example.com'] })).data.service.ownerRights, ['issue', 'rotate', 'revoke', 'edit', 'secrets'], 'on by default');
+  await admin('', { name: 'other', owners: ['dave@example.com'] });
+  const tok = (await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob, body: { name: 'p', scopes: ['create'] } })).data.token;
+  const tok2 = (await a.call('/api/v1/service-accounts/other/tokens', { cookie: dave, body: { name: 'p', scopes: ['create'] } })).data.token;
+  await a.call('/api/v1/share', { bearer: tok, body: { secret: PLAIN, ttl: 600, comment: 'by aap' } });
+  await a.call('/api/v1/share', { bearer: tok2, body: { secret: PLAIN, ttl: 600, comment: 'by other' } });
+  await a.call('/api/v1/share', { cookie: alice, body: { secret: PLAIN, ttl: 600, comment: 'by alice' } });
+  /** @param {string} c */
+  const mine = async (c) => (await a.call('/api/v1/me/secrets', { cookie: c })).data.secrets;
+  // Only the secrets of their own technical user, with status.
+  const list = await mine(bob);
+  assert.deepEqual(list.map((/** @type {any} */ x) => [x.comment, x.status]), [['by aap', 'open']]);
+  assert.deepEqual((await mine(dave)).map((/** @type {any} */ x) => x.comment), ['by other']);
+  const ref = list[0].ref;
+  const st = await a.call(`/api/v1/me/secrets/${ref}`, { cookie: bob });
+  assert.deepEqual([st.status, st.data.state, st.data.mayBurn], [200, 'new', true]);
+  assert.equal((await a.call(`/api/v1/me/secrets/${ref}`, { cookie: dave })).status, 404, 'not the owner of this one');
+  assert.equal((await a.call(`/api/v1/me/secrets/${ref}/burn`, { cookie: dave, body: {} })).status, 404);
+  // A personal token of the owner does not reach them (owner rights need a session).
+  const own = (await a.call('/api/v1/tokens', { cookie: bob, body: { name: 's', ips: ['127.0.0.1/32', '::1/128'], scopes: ['status', 'burn'] } })).data.token;
+  assert.equal((await a.call('/api/v1/me/secrets', { bearer: own })).data.count, 0);
+  assert.equal((await a.call(`/api/v1/me/secrets/${ref}/burn`, { bearer: own, body: {} })).status, 404);
+  // Burn: the audit log names the technical user.
+  assert.equal((await a.call(`/api/v1/me/secrets/${ref}/burn`, { cookie: bob, body: {} })).data.state, 'burned');
+  assert.equal((await mine(bob))[0].status, 'burned');
+  const ev = (await a.events()).find((e) => e.type === 'secret.burned');
+  assert.deepEqual([ev?.actor.user, ev?.details], ['bob@example.com', { via: 'my_secrets', service: 'api_aap' }]);
+  // Right taken away, or not in API_SERVICE_ACCOUNT_OWNER_RIGHTS: gone again.
+  await admin('/api_aap', { ownerRights: ['issue'] });
+  assert.deepEqual(await mine(bob), []);
+  assert.equal((await a.call(`/api/v1/me/secrets/${ref}`, { cookie: bob })).status, 404);
+  const b = await adminApp({ API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue,revoke' });
+  const al = await b.login(ALICE);
+  const bo = await b.login(BOB);
+  await b.call('/api/v1/admin/service-accounts', { cookie: al, body: { name: 'api_aap', owners: ['bob@example.com'] } });
+  const t2 = (await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo, body: { name: 'p', scopes: ['create'] } })).data.token;
+  await b.call('/api/v1/share', { bearer: t2, body: { secret: PLAIN, ttl: 600 } });
+  assert.equal((await b.call('/api/v1/me/secrets', { cookie: bo })).data.count, 0);
+});
+
 test('owners of technical users: groups as owners, and API_SERVICE_ACCOUNT_OWNER_TYPES', opts, async () => {
   const a = await adminApp();
   const alice = await a.login(ALICE);

@@ -216,7 +216,7 @@ export function parseScopes(v) {
 }
 
 /** What the owners of a technical user may do (API_SERVICE_ACCOUNT_OWNER_RIGHTS). */
-export const OWNER_RIGHTS = ['issue', 'rotate', 'revoke', 'edit'];
+export const OWNER_RIGHTS = ['issue', 'rotate', 'revoke', 'edit', 'secrets'];
 
 /** "issue,revoke" (or none) to a checked list in OWNER_RIGHTS order. @param {unknown} v */
 export function parseOwnerRights(v) {

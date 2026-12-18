@@ -1598,7 +1598,7 @@ function initServices(owner = false) {
   /** @type {any[]} */ let list = [];
   let ownersOn = false;
   /** @type {string[]} */ let ownerTypes = [];
-  const RIGHTS = ['issue', 'rotate', 'revoke', 'edit'];
+  const RIGHTS = ['issue', 'rotate', 'revoke', 'edit', 'secrets'];
   const load = async () => {
     const { status, data } = await api(base);
     if (status !== 200) return showError(err, errorText(status));

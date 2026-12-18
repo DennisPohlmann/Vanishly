@@ -1399,7 +1399,7 @@
         ],
         "operationId": "mySecrets",
         "summary": "My secrets (metadata)",
-        "description": "The signed-in user's secrets as the audit log in Redis knows them: the ones they created and the ones for them or one of their groups, with recipients, comment, expiry, state and openings, newest first; never content or keys. The page \"My secrets\" (`/secrets`) uses it. Only with sign-in, AUDIT_LOG_REDIS_ENABLE=true and MY_SECRETS_ENABLE (default true); otherwise 404 `endpoint_disabled`. With an API token of the user: the scope `status`.",
+        "description": "The signed-in user's secrets as the audit log in Redis knows them: the ones they created and the ones for them or one of their groups (with a session, also the ones created by a technical user they own with the owner right `secrets`), with recipients, comment, expiry, state and openings, newest first; never content or keys. The page \"My secrets\" (`/secrets`) uses it. Only with sign-in, AUDIT_LOG_REDIS_ENABLE=true and MY_SECRETS_ENABLE (default true); otherwise 404 `endpoint_disabled`. With an API token of the user: the scope `status`.",
         "security": [
           {
             "sessionCookie": []
@@ -1557,7 +1557,7 @@
         ],
         "operationId": "mySecretStatus",
         "summary": "Status of one of my secrets",
-        "description": "The status page of a secret the signed-in user created, by its ref from `GET /api/v1/me/secrets`: the same answer as `GET /api/v1/receipts/{id}` for its creator (RECEIPT_SHOW_VIEWER applies), but without `secretPath` (the key is not on the server). The page `/secrets/{ref}` uses it. Only for the creator, not for recipients. Needs MY_SECRETS_DETAILS_ENABLE (default true), MY_SECRETS_ENABLE and RECEIPT_ENABLE. With an API token of the user: the scope `status`.",
+        "description": "The status page of a secret the signed-in user created, by its ref from `GET /api/v1/me/secrets`: the same answer as `GET /api/v1/receipts/{id}` for its creator (RECEIPT_SHOW_VIEWER applies), but without `secretPath` (the key is not on the server). The page `/secrets/{ref}` uses it. Only for the creator and, with a session, the owners of the technical user that created it (owner right `secrets`), not for recipients; the audit event then has `details.service`. Needs MY_SECRETS_DETAILS_ENABLE (default true), MY_SECRETS_ENABLE and RECEIPT_ENABLE. With an API token of the user: the scope `status`.",
         "security": [
           {
             "sessionCookie": []
@@ -1667,7 +1667,7 @@
         ],
         "operationId": "burnMySecret",
         "summary": "Destroy one of my secrets now",
-        "description": "Burns a secret the signed-in user created, by its ref, from its status page (`/secrets/{ref}`). Same rules as `GET /api/v1/me/secrets/{ref}`, and needs BURN_ENABLE. With an API token of the user: the scope `burn`.",
+        "description": "Burns a secret the signed-in user created (or, as its owner with the right `secrets`, their technical user created), by its ref, from its status page (`/secrets/{ref}`). Same rules as `GET /api/v1/me/secrets/{ref}`, and needs BURN_ENABLE. With an API token of the user: the scope `burn`.",
         "security": [
           {
             "sessionCookie": []
@@ -4651,7 +4651,8 @@
                                     "issue",
                                     "rotate",
                                     "revoke",
-                                    "edit"
+                                    "edit",
+                                    "secrets"
                                   ]
                                 },
                                 "description": "what you may do with it"
@@ -7372,7 +7373,8 @@
                 "issue",
                 "rotate",
                 "revoke",
-                "edit"
+                "edit",
+                "secrets"
               ]
             },
             "description": "what its owners may do (within API_SERVICE_ACCOUNT_OWNER_RIGHTS)"
@@ -7451,7 +7453,8 @@
                 "issue",
                 "rotate",
                 "revoke",
-                "edit"
+                "edit",
+                "secrets"
               ]
             },
             "description": "admins only: what the owners may do; default all; effective only within API_SERVICE_ACCOUNT_OWNER_RIGHTS"
