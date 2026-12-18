@@ -40,7 +40,10 @@ A second client for the search keeps the sign-in client small:
    authentication** on, only **Service accounts roles** on.
 2. **Service account roles → Assign role → Filter by clients**:
    `realm-management` `view-users`, `query-users`, `query-groups`.
-3. Copy its secret.
+3. Keycloak 26.8 and newer: **Client scopes → Add client scope**:
+   `kc-admin-api` as **Default**. The Admin REST API takes only tokens with
+   this scope (older versions do not have it).
+4. Copy its secret.
 
 Without `DIRECTORY_CLIENT_ID` Vanishly uses the sign-in client; it then
 needs the service account and the roles itself.
@@ -81,6 +84,7 @@ internally.
 | Symptom | Cause and fix |
 |---|---|
 | Start stops with `OIDC_ISSUER: the issuer of keycloak, e.g. ...` | Use `https://<host>/realms/<realm>` (older versions: `/auth/realms/<realm>`) |
+| Log `auth: people search failed: Keycloak answered 401` (Keycloak 26.8 or newer) | The directory client lacks the client scope `kc-admin-api`: add it as **Default** (Clients → the client → Client scopes) |
 | Log `auth: people search failed: Keycloak answered 403` | The directory client lacks `view-users`, `query-users` or `query-groups` of `realm-management` |
 | Log `auth: people search failed: Keycloak: group not found` | `RECIPIENTS_USER_GROUP` is not the path (`/staff`) or id of an existing group |
 | A group member gets "not shared with your account" | The Group Membership mapper is missing, or **Add to ID token** is off |
