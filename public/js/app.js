@@ -58,10 +58,10 @@ function forgetOnLeave(panel, fields) {
  * The focus starts on Cancel for a dangerous action and goes back to the
  * button that opened it.
  * @param {string} text the question
- * @param {{ ok?: string, danger?: boolean, value?: string }} [o] ok: the confirm button's label; value: show a text field with this start
+ * @param {{ ok?: string, danger?: boolean, value?: string, choices?: string[][] }} [o] ok: the confirm button's label; value: show a text field with this start; choices: a list to pick from instead ([value, label], the first one picked)
  * @returns {Promise<string | null>}
  */
-function ask(text, { ok = t('dialog.ok'), danger = false, value } = {}) {
+function ask(text, { ok = t('dialog.ok'), danger = false, value, choices } = {}) {
   const back = /** @type {HTMLElement | null} */ (document.activeElement);
   const dlg = document.createElement('dialog');
   dlg.className = 'pwgen-dialog app-dialog';
@@ -73,10 +73,15 @@ function ask(text, { ok = t('dialog.ok'), danger = false, value } = {}) {
   p.id = 'app-dialog-text';
   p.textContent = text;
   form.append(p);
-  /** @type {HTMLInputElement | null} */ let input = null;
-  if (value !== undefined) {
+  /** @type {HTMLInputElement | HTMLSelectElement | null} */ let input = null;
+  if (choices) {
+    input = document.createElement('select');
+    input.append(...choices.map(([v, label]) => Object.assign(document.createElement('option'), { value: v, textContent: label })));
+  } else if (value !== undefined) {
     input = document.createElement('input');
     input.value = value;
+  }
+  if (input) {
     input.setAttribute('aria-labelledby', 'app-dialog-text');
     form.append(input);
   }
@@ -1762,7 +1767,12 @@ function initServices(owner = false) {
           rot.textContent = t('svc.rotate');
           rot.setAttribute('aria-label', `${t('svc.rotate')}: ${tok.name}`);
           rot.addEventListener('click', async () => {
-            const grace = await ask(t('svc.rotateGrace'), { ok: t('svc.rotate'), value: '0' });
+            // How long the old token keeps working: now, or a few common spans (the server allows up to 7 days).
+            const spans = /** @type {const} */ ([[300, 'm', 5], [3600, 'h', 1], [86400, 'd', 1], [604800, 'd', 7]]);
+            const grace = await ask(t('svc.rotateGrace', { name: tok.name }), {
+              ok: t('svc.rotate'),
+              choices: [['0', t('svc.graceNow')], ...spans.map(([s, u, n]) => [String(s), t(`unit.${u}.${n === 1 ? '1' : 'n'}`, { n })])],
+            });
             if (grace === null) return;
             const r = await post(`${base}/${encodeURIComponent(name)}/tokens/${tok.id}/rotate`, { graceSeconds: Number(grace) || 0 });
             if (r.status === 201) {

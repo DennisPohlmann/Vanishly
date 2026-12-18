@@ -567,6 +567,14 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('#svc-token-submit');
         await page.waitForSelector('#svc-token-dialog:not([open])', { state: 'attached' });
         await page.waitForSelector('#svc-token-new:not([hidden])');
+        // Rotate asks how long the old token keeps working, as a list.
+        await page.click('#svc-token-rows button:text-is("Rotate")');
+        await page.waitForSelector('.app-dialog select');
+        problems.push(...(await scan(page, at('my-services-rotate'))));
+        await page.selectOption('.app-dialog select', '3600');
+        await page.click('.app-dialog button[value="ok"]');
+        await page.waitForSelector('.app-dialog', { state: 'detached' });
+        await page.waitForSelector('#svc-token-new:not([hidden])');
         await page.goto(`${base}/settings/password`);
         problems.push(...(await scan(page, at('password'))));
         await page.fill('#pw-current', 'nope');

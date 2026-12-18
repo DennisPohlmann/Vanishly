@@ -469,7 +469,7 @@ table.data tr.outcome-denied, table.data tr.outcome-error { border-left: 4px sol
 .pwgen-actions { justify-content: flex-end; margin-top: .5rem; }
 /* app.js ask(): the in-app confirm / prompt */
 .app-dialog p { margin: 0 0 1rem; }
-.app-dialog input { width: 100%; margin-bottom: .5rem; }
+.app-dialog input, .app-dialog select { width: 100%; margin-bottom: .5rem; }
 /* New / change a service account (app.js initServices): the form in a window over the list */
 .svc-dialog, .policy-dialog { width: min(92vw, 48rem); max-height: 90vh; overflow: auto; }
 /* "State" (Enabled) as its own section at the end of the form, set off by a line */
