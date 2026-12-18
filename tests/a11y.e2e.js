@@ -501,11 +501,11 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.fill('#passphrase', '');
         await page.click('#create-submit');
         await page.waitForFunction(() => !document.getElementById('created-card')?.hidden);
-        await page.goto(`${base}/admin?tab=users`);
+        await page.goto(`${base}/admin/users`);
         await page.waitForSelector('#users-rows tr');
         problems.push(...(await scan(page, at('admin-users'))));
         // Every list pages: "Showing 1 to 10 of N", the page buttons, the jump box and entries per page.
-        await page.goto(`${base}/admin?tab=audit`);
+        await page.goto(`${base}/admin/audit-log`);
         await page.waitForSelector('.pager .pager-status');
         assert.equal(await page.locator('#audit-rows tr').count(), 10);
         problems.push(...(await scan(page, at('admin-audit-pager'))));
@@ -519,7 +519,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('.pager-jump button');
         await page.waitForSelector('.pager [data-key="1"][aria-current="page"]');
         assert.match((await page.textContent('.pager .pager-status')) || '', /^Showing 1 to 100 of \d+ entries$/);
-        await page.goto(`${base}/admin?tab=services`);
+        await page.goto(`${base}/admin/service-accounts`);
         await page.waitForSelector('#svc-rows tr');
         problems.push(...(await scan(page, at('admin-services'))));
         // Filter by owner and last use: api_aap (owner bob, no token used) stays for "never", goes for "in the last day" and another owner.
@@ -558,7 +558,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.waitForSelector('#svc-dialog:not([open])', { state: 'attached' });
         await page.waitForSelector('#svc-ok:not([hidden])');
         // Token permissions: New and Edit open in a window too; errors show in it, Save and Cancel close it.
-        await page.goto(`${base}/admin?tab=policies`);
+        await page.goto(`${base}/admin/token-permissions`);
         await page.click('#policy-new');
         await page.waitForSelector('#policy-dialog[open]');
         problems.push(...(await scan(page, at('admin-policies-new'))));
@@ -633,7 +633,7 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
     await page.waitForFunction(() => !document.getElementById('created-card')?.hidden);
     const link = await page.inputValue('#share-link');
     // A ref in the admins' Secrets tab opens its status page in a new tab.
-    await page.goto(`${base}/admin?tab=secrets`);
+    await page.goto(`${base}/admin/secrets`);
     const ref = page.locator('#secrets-rows a[href^="/admin/secrets/"]').first();
     assert.deepEqual([await ref.getAttribute('target'), await ref.getAttribute('rel')], ['_blank', 'noopener']);
     const [details] = await Promise.all([ctx.waitForEvent('page'), ref.click()]);

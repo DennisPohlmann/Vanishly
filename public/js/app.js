@@ -1554,7 +1554,7 @@ function initTokens() {
 
 function initAdmin() {
   const card = $('admin-card');
-  // One tab at a time (the links reload the page with ?tab=).
+  // One tab at a time (each tab has its own path, /admin/<tab>).
   const tab = card.dataset.tab;
   if (tab) $(`tab-${tab}`).hidden = false;
   if (tab === 'secrets') return initSecrets('/api/v1/admin/secrets');

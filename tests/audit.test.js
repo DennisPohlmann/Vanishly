@@ -810,12 +810,23 @@ test('admin interface: tabs, Redis warnings, secrets overview from the audit str
   const a = await adminApp();
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
-  const html = await (await fetch(`${a.base}/admin?tab=secrets`, { headers: { Cookie: alice } })).text();
-  for (const tab of ['audit-log', 'secrets', 'api-tokens', 'service-accounts', 'token-permissions']) assert.match(html, new RegExp(`href="/admin\\?tab=${tab}"`));
-  // The slugs match the labels; the old keys still open the same tab.
-  for (const [now, old] of [['service-accounts', 'services'], ['token-permissions', 'policies'], ['api-tokens', 'tokens'], ['audit-log', 'audit']]) {
-    for (const q of [now, old]) assert.match(await (await fetch(`${a.base}/admin?tab=${q}`, { headers: { Cookie: alice } })).text(), new RegExp(`data-tab="${old}"`));
+  const html = await (await fetch(`${a.base}/admin/secrets`, { headers: { Cookie: alice } })).text();
+  for (const tab of ['audit-log', 'secrets', 'api-tokens', 'service-accounts', 'token-permissions']) assert.match(html, new RegExp(`href="/admin/${tab}"`));
+  // The paths match the labels; the old addresses (?tab= with the slug or the old key, /admin/<old key>) lead there.
+  const get = (/** @type {string} */ p) => fetch(`${a.base}${p}`, { headers: { Cookie: alice }, redirect: 'manual' });
+  for (const [now, old] of [['service-accounts', 'services'], ['token-permissions', 'policies'], ['api-tokens', 'tokens'], ['audit-log', 'audit'], ['secrets', 'secrets']]) {
+    assert.match(await (await get(`/admin/${now}`)).text(), new RegExp(`data-tab="${old}"`));
+    for (const q of [`/admin?tab=${now}`, `/admin?tab=${old}`, ...(now === old ? [] : [`/admin/${old}`])]) {
+      const r = await get(q);
+      assert.deepEqual([r.status, r.headers.get('location')], [301, `/admin/${now}`], q);
+    }
   }
+  // An unknown tab: 404 as a path, the first tab with ?tab=; a switched-off tab goes back to /admin.
+  for (const p of ['/admin/nope', '/admin/constructor']) assert.equal((await get(p)).status, 404, p);
+  assert.match(await (await get('/admin?tab=nope')).text(), /data-tab="audit"/);
+  assert.equal((await get('/admin/users')).headers.get('location'), '/admin');
+  // Signed out: the login page brings you back to the tab.
+  assert.match(await (await fetch(`${a.base}/admin/api-tokens`)).text(), /return=\/admin\/api-tokens"/);
   assert.match(html, /aria-current="page">Secrets</);
   assert.match(html, /data-tab="secrets"/);
   // Without persistence (a local test Redis) the page says so; a Redis with
@@ -849,7 +860,7 @@ test('admin interface: tabs, Redis warnings, secrets overview from the audit str
   const b = await adminApp({ AUDIT_LOG_REDIS_ENABLE: 'false' });
   const c2 = await b.login(ALICE);
   const h2 = await (await fetch(`${b.base}/admin`, { headers: { Cookie: c2 } })).text();
-  assert.doesNotMatch(h2, /tab=secrets/);
+  assert.doesNotMatch(h2, /href="\/admin\/secrets"/);
   assert.match(h2, /notice-error">The audit log is not written to Redis/);
   assert.equal((await b.call('/api/v1/admin/secrets', { cookie: c2 })).data.error, 'endpoint_disabled');
   // ADMIN_ENABLE=false: no admin pages, no admin API.
@@ -1221,7 +1232,7 @@ test('owners of service accounts: groups as owners, and API_SERVICE_ACCOUNT_OWNE
   assert.equal(shown.ownerGroupNames.length, shown.ownerGroups.length, 'a name to show for each owner group');
   await admin('', { name: 'other', ownerGroups: [HR], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   // The form's people and group picker for the owners (API_SERVICE_ACCOUNT_OWNER_TYPES).
-  const form = async (/** @type {any} */ app, /** @type {string} */ cookie) => (await (await fetch(`${app.base}/admin?tab=services`, { headers: { Cookie: cookie } })).text());
+  const form = async (/** @type {any} */ app, /** @type {string} */ cookie) => (await (await fetch(`${app.base}/admin/service-accounts`, { headers: { Cookie: cookie } })).text());
   const both = await form(a, alice);
   assert.match(both, /<fieldset class="field recipients" id="owner-wrap" data-kind="owners"/);
   assert.match(both, /id="owner-email"/);
@@ -1389,7 +1400,7 @@ test('ADMIN_BURN_ENABLE: an admin burns any secret by its ref; others may not; o
   const list = (await a.call('/api/v1/admin/secrets', { cookie: alice })).data.secrets;
   const ref = list.find((/** @type {any} */ x) => x.comment === 'to burn').ref;
   const opened = list.find((/** @type {any} */ x) => x.comment === 'to open').ref;
-  const html = await (await fetch(`${a.base}/admin?tab=secrets`, { headers: { Cookie: alice } })).text();
+  const html = await (await fetch(`${a.base}/admin/secrets`, { headers: { Cookie: alice } })).text();
   assert.match(html, /data-burn="1"/);
   // Not an admin: refused, the secret stays.
   assert.equal((await a.call(`/api/v1/admin/secrets/${ref}/burn`, { cookie: bob, body: {} })).status, 403);
@@ -1413,7 +1424,7 @@ test('ADMIN_BURN_ENABLE: an admin burns any secret by its ref; others may not; o
     assert.equal(s.status, 201);
     const sref = (await b.call('/api/v1/admin/secrets', { cookie: c })).data.secrets[0].ref;
     assert.equal((await b.call(`/api/v1/admin/secrets/${sref}/burn`, { cookie: c, body: {} })).data.error, 'endpoint_disabled', JSON.stringify(env));
-    assert.match(await (await fetch(`${b.base}/admin?tab=secrets`, { headers: { Cookie: c } })).text(), /data-burn="0"/);
+    assert.match(await (await fetch(`${b.base}/admin/secrets`, { headers: { Cookie: c } })).text(), /data-burn="0"/);
   }
 });
 

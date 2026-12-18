@@ -885,7 +885,10 @@ curl -s -X POST https://ots.example.com/api/v1/share \
 ## Admin interface
 
 Admins (`ADMIN_USERS`, or members of `ADMIN_GROUPS`) find "Administration"
-in the user menu (`/admin`), with tabs:
+in the user menu (`/admin`), with tabs, each at its own address
+(`/admin/audit-log`, `/admin/secrets`, `/admin/api-tokens`,
+`/admin/service-accounts`, `/admin/token-permissions`, `/admin/users`; old
+`/admin?tab=…` links lead there):
 
 | Tab | What | Needs |
 |---|---|---|

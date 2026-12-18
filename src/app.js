@@ -2880,16 +2880,25 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.type('html').send(page('receipt', req, res, { page: 'receipt', title: t['receipt.title'], id: ref }));
   });
 
-  app.get('/admin', async (req, res, next) => {
+  // Each tab has its own path, named after its label (/admin/audit-log ...).
+  const adminSlug = /** @type {Record<string, string>} */ ({ audit: 'audit-log', users: 'users', secrets: 'secrets', tokens: 'api-tokens', services: 'service-accounts', policies: 'token-permissions' });
+  const adminKey = (/** @type {string} */ v) => Object.keys(adminSlug).find((k) => adminSlug[k] === v || k === v);
+  app.get(['/admin', '/admin/:tab'], async (req, res, next) => {
     if (!auth?.c.admin.ui || !auth.c.admin.any) return next();
+    // The old addresses (?tab= with the slug or the old key, /admin/<old key>) lead to the new ones.
+    const path = String(req.params.tab ?? '');
+    const old = path ? (Object.hasOwn(adminSlug, path) && adminSlug[path] !== path ? path : '') : adminKey(String(req.query.tab ?? ''));
+    if (old) return res.redirect(301, `/admin/${adminSlug[old]}`);
+    const asked = path ? adminKey(path) : '';
+    if (path && !asked) return next();
     const t = theme.strings[lang(res)];
     const u = userOf(res);
-    if (!u) return void res.type('html').send(page('login', req, res, { page: 'login', title: t['admin.title'], heading: t['admin.title'], text: t['admin.loginText'], returnTo: '/admin' }));
+    if (!u) return void res.type('html').send(page('login', req, res, { page: 'login', title: t['admin.title'], heading: t['admin.title'], text: t['admin.loginText'], returnTo: req.path }));
     if (!auth.isAdmin(u)) {
       await ev(req, res, 'admin.denied', { outcome: 'denied', reason: 'not_admin' });
       return errorPage(req, res, 403, t['admin.notAllowed']);
     }
-    // The tabs that are switched on; ?tab= picks one.
+    // The tabs that are switched on; the path picks one.
     const st = await adminStatus();
     const tabs = /** @type {[string, boolean][]} */ ([
       ['audit', auth.c.admin.auditView],
@@ -2899,12 +2908,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ['services', st.services],
       ['policies', st.policies],
     ]).filter(([, on]) => on).map(([k]) => k);
-    // ?tab= takes the slug that matches the label; the old keys keep working.
-    const slug = /** @type {Record<string, string>} */ ({ audit: 'audit-log', tokens: 'api-tokens', services: 'service-accounts', policies: 'token-permissions' });
-    const asked = String(req.query.tab);
-    const want = Object.keys(slug).find((k) => slug[k] === asked) || asked;
-    const tab = tabs.includes(want) ? want : tabs[0] || '';
-    const adminTabs = tabs.map((k) => `<a href="/admin?tab=${slug[k] || k}"${k === tab ? ' aria-current="page"' : ''}>${escapeHtml(t[`admin.tab.${k}`])}</a>`).join('');
+    // A tab that is switched off: back to the first one.
+    if (asked && !tabs.includes(asked)) return res.redirect(302, '/admin');
+    const tab = asked || tabs[0] || '';
+    const adminTabs = tabs.map((k) => `<a href="/admin/${adminSlug[k]}"${k === tab ? ' aria-current="page"' : ''}>${escapeHtml(t[`admin.tab.${k}`])}</a>`).join('');
     // Redis must keep the audit stream and the tokens: say when it does not.
     const adminWarnings = st.warnings.map((w) => `<p class="notice notice-error">${escapeHtml(t[`admin.warn.${w}`])}</p>`).join('');
     res.type('html').send(

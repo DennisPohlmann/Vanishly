@@ -200,7 +200,7 @@ test('admin API: users, last admin, self, disabled and new passwords end session
   const carol = (await login('carol@example.com', 'carols-password-1')).cookie;
   assert.equal((await call('/api/v1/admin/users', { cookie: carol })).status, 403);
   assert.equal((await call('/admin', { cookie: carol })).status, 403);
-  assert.match(String((await call('/admin?tab=users', { cookie: admin })).data), /id="tab-users"/);
+  assert.match(String((await call('/admin/users', { cookie: admin })).data), /id="tab-users"/);
   // Nobody deletes, disables or demotes themselves; the last admin stays.
   assert.equal((await call(`/api/v1/admin/users/${ADMIN}/delete`, { cookie: admin, body: {} })).data.error, 'self');
   assert.equal((await call(`/api/v1/admin/users/${ADMIN}`, { cookie: admin, body: { role: 'user' } })).data.error, 'self');
