@@ -811,7 +811,11 @@ test('admin interface: tabs, Redis warnings, secrets overview from the audit str
   const alice = await a.login(ALICE);
   const bob = await a.login(BOB);
   const html = await (await fetch(`${a.base}/admin?tab=secrets`, { headers: { Cookie: alice } })).text();
-  for (const tab of ['audit', 'secrets', 'tokens', 'services', 'policies']) assert.match(html, new RegExp(`href="/admin\\?tab=${tab}"`));
+  for (const tab of ['audit-log', 'secrets', 'api-tokens', 'service-accounts', 'token-permissions']) assert.match(html, new RegExp(`href="/admin\\?tab=${tab}"`));
+  // The slugs match the labels; the old keys still open the same tab.
+  for (const [now, old] of [['service-accounts', 'services'], ['token-permissions', 'policies'], ['api-tokens', 'tokens'], ['audit-log', 'audit']]) {
+    for (const q of [now, old]) assert.match(await (await fetch(`${a.base}/admin?tab=${q}`, { headers: { Cookie: alice } })).text(), new RegExp(`data-tab="${old}"`));
+  }
   assert.match(html, /aria-current="page">Secrets</);
   assert.match(html, /data-tab="secrets"/);
   // Without persistence (a local test Redis) the page says so; a Redis with

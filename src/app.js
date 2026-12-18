@@ -2879,8 +2879,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ['services', st.services],
       ['policies', st.policies],
     ]).filter(([, on]) => on).map(([k]) => k);
-    const tab = tabs.includes(String(req.query.tab)) ? String(req.query.tab) : tabs[0] || '';
-    const adminTabs = tabs.map((k) => `<a href="/admin?tab=${k}"${k === tab ? ' aria-current="page"' : ''}>${escapeHtml(t[`admin.tab.${k}`])}</a>`).join('');
+    // ?tab= takes the slug that matches the label; the old keys keep working.
+    const slug = /** @type {Record<string, string>} */ ({ audit: 'audit-log', tokens: 'api-tokens', services: 'service-accounts', policies: 'token-permissions' });
+    const asked = String(req.query.tab);
+    const want = Object.keys(slug).find((k) => slug[k] === asked) || asked;
+    const tab = tabs.includes(want) ? want : tabs[0] || '';
+    const adminTabs = tabs.map((k) => `<a href="/admin?tab=${slug[k] || k}"${k === tab ? ' aria-current="page"' : ''}>${escapeHtml(t[`admin.tab.${k}`])}</a>`).join('');
     // Redis must keep the audit stream and the tokens: say when it does not.
     const adminWarnings = st.warnings.map((w) => `<p class="notice notice-error">${escapeHtml(t[`admin.warn.${w}`])}</p>`).join('');
     res.type('html').send(
