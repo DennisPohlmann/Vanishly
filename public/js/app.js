@@ -1803,7 +1803,7 @@ function initServices(owner = false) {
     editing = s.name;
     $('svc-name').value = s.name;
     $('svc-name').disabled = true;
-    $('svc-description').value = s.description;
+    $('svc-description').value = s.note;
     $('svc-ips').value = s.ips.join('\n');
     if (!owner) {
       owners?.set(s.owners, s.ownerGroups, s.ownerGroupNames);
@@ -1931,7 +1931,7 @@ function initServices(owner = false) {
         const bySvc = s.by.startsWith('svc:') ? s.by.slice(4) : '';
         const by = cell([bySvc || person(s.byName, s.by) || t('svc.creatorUnknown'), fmt(s.created)]);
         if (bySvc) by.firstElementChild?.append(' ', Object.assign(document.createElement('span'), { className: 'badge', textContent: t('svc.badge') }));
-        tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), chipCell(s.owners, 'user'), chipCell(s.ownerGroupNames, 'group'), by, cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), ...(owner ? [] : [cell(s.lastUsed ? fmt(s.lastUsed) : t('tokens.unused'))]), st, act);
+        tr.append(cell(s.name, 'mono'), cell(s.note, 'wide'), chipCell(s.owners, 'user'), chipCell(s.ownerGroupNames, 'group'), by, cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), ...(owner ? [] : [cell(s.lastUsed ? fmt(s.lastUsed) : t('tokens.unused'))]), st, act);
         return tr;
       }),
     ], first);
@@ -1946,7 +1946,7 @@ function initServices(owner = false) {
     if (typed) return showError($('svc-form-error'), typed, $('owner-email'));
     const body = {
       name: $('svc-name').value.trim(),
-      description: $('svc-description').value.trim(),
+      note: $('svc-description').value.trim(),
       ips: $('svc-ips').value.split(/[\s,;]+/).filter(Boolean),
       ...(owner
         ? {}

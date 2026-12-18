@@ -1710,7 +1710,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const byNames = await Promise.all(list.map((s) => (s.byName || !s.by || s.by.startsWith('svc:') || !auth ? s.byName : auth.nameOf(s.by))));
     return list.map((s, i) => ({ ...s, byName: byNames[i], ownerGroupNames: s.ownerGroups.map((g) => listed(g) || labels.get(g) || g) }));
   };
-  const svcView = (s) => ({ ...s, created: new Date(s.created).toISOString(), updated: s.updated ? new Date(s.updated).toISOString() : null });
+  const svcView = (s) => ({ ...s, description: s.note, created: new Date(s.created).toISOString(), updated: s.updated ? new Date(s.updated).toISOString() : null });
 
   api.get('/v1/admin/service-accounts', limit('read'), async (req, res) => {
     if (!tokens?.c.services) throw disabled();
@@ -1899,7 +1899,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const { u, svc } = await ownedSvc(req, res, 'edit');
     auditReady();
     const b = req.body || {};
-    const r = await tokens.saveService({ name: svc.name, description: b.description, ips: b.ips }, u.user, false, u.name);
+    const r = await tokens.saveService({ name: svc.name, note: b.note, description: b.description, ips: b.ips }, u.user, false, u.name);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : 400, r.error, r.message);
     await ev(req, res, 'owner.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, b) }, true);
     res.json({ service: svcView(r.new) });

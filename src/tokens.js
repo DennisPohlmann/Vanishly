@@ -80,7 +80,7 @@ export function ipAllowed(ipIn, nets) {
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
  *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string, prefix: string }} TokenRecord
  *   svc: the service account it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
- * @typedef {{ name: string, description: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
+ * @typedef {{ name: string, note: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
  *   max: number | null, created: number, by: string, byName: string, updated: number }} Service a service account;
  *   by, byName: who created it (address and name; svc:<name> and <name> for a service account's admin token; byName '' on accounts from before 5.2);
  *   owners: the people (sign-in addresses) who may manage it and its tokens without being admins;
@@ -520,7 +520,7 @@ export class Tokens {
   static serviceRecord(h) {
     return {
       name: h.name,
-      description: h.desc || '',
+      note: h.desc || '',
       owners: (h.own || '').split(' ').filter(Boolean),
       ownerGroups: (h.owng || '').split('\n').filter(Boolean),
       ownerRights: h.orights === undefined ? [...OWNER_RIGHTS] : OWNER_RIGHTS.filter((x) => h.orights.split(' ').includes(x)),
@@ -549,7 +549,7 @@ export class Tokens {
   /**
    * Creates (create: true) or changes a service account; returns the old and
    * the new state for the audit log.
-   * @param {{ name?: unknown, description?: unknown, owners?: unknown, ownerGroups?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
+   * @param {{ name?: unknown, note?: unknown, description?: unknown, owners?: unknown, ownerGroups?: unknown, ownerRights?: unknown, ips?: unknown, enabled?: unknown, max?: unknown }} b
    * @param {string} by @param {boolean} create @param {string} [byName] the name of by, kept as the creator's on create
    * @returns {Promise<{ old: Service | null, new: Service } | { error: string, message: string }>}
    */
@@ -561,7 +561,9 @@ export class Tokens {
     if (!create && !old) return { error: 'not_found', message: 'No such service account' };
     /** @param {unknown} v @param {number} max */
     const text = (v, max) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
-    const description = b.description === undefined && old ? old.description : text(b.description, 200);
+    // description: the field's name before 5.2, still read.
+    const given = b.note === undefined ? b.description : b.note;
+    const note = given === undefined && old ? old.note : text(given, 200);
     let owners = old ? old.owners : [];
     if (b.owners !== undefined) {
       if (!Array.isArray(b.owners) || !b.owners.every((o) => typeof o === 'string' && o.length <= 254 && EMAIL.test(o.trim().toLowerCase()))) {
@@ -593,14 +595,14 @@ export class Tokens {
     if (max !== null && (!Number.isInteger(max) || max < 0 || max > 1000)) return { error: 'invalid_max', message: 'max: 0 to 1000 (0 = no limit), or empty for API_TOKEN_MAX_PER_USER' };
     const now = Date.now();
     /** @type {Service} */
-    const svc = { name, description, owners, ownerGroups, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, byName: old?.by ? old.byName : byName, updated: now };
+    const svc = { name, note, owners, ownerGroups, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, byName: old?.by ? old.byName : byName, updated: now };
     const m = this.redis.multi();
     for (const o of old?.owners || []) if (!owners.includes(o)) m.sRem(this.ownedKey(o), name);
     for (const o of owners) m.sAdd(this.ownedKey(o), name);
     for (const g of old?.ownerGroups || []) if (!ownerGroups.includes(g)) m.sRem(this.ownedKey(g, 'g'), name);
     for (const g of ownerGroups) m.sAdd(this.ownedKey(g, 'g'), name);
     await m
-      .hSet(`${this.p}svc:${name}`, { name, desc: description, own: owners.join(' '), owng: ownerGroups.join('\n'), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, byn: svc.byName, updated: String(now) })
+      .hSet(`${this.p}svc:${name}`, { name, desc: note, own: owners.join(' '), owng: ownerGroups.join('\n'), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, byn: svc.byName, updated: String(now) })
       .hDel(`${this.p}svc:${name}`, 'resp') // the responsible address of older versions
       .sAdd(`${this.p}svc:all`, name)
       .exec();

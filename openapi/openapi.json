@@ -4926,9 +4926,16 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "The service account's comment (\"Comment\" in the UI)"
+                  },
                   "description": {
                     "type": "string",
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "The name of `note` before 5.2, still read and returned; `note` wins when both are sent",
+                    "deprecated": true
                   },
                   "ips": {
                     "type": "array",
@@ -7430,8 +7437,14 @@
           "name": {
             "type": "string"
           },
+          "note": {
+            "type": "string",
+            "description": "The service account's comment (\"Comment\" in the UI)"
+          },
           "description": {
-            "type": "string"
+            "type": "string",
+            "description": "The name of `note` before 5.2, still read and returned; `note` wins when both are sent",
+            "deprecated": true
           },
           "owners": {
             "type": "array",
@@ -7523,9 +7536,16 @@
             "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$",
             "description": "create only; e.g. api_aap"
           },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The service account's comment (\"Comment\" in the UI)"
+          },
           "description": {
             "type": "string",
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "The name of `note` before 5.2, still read and returned; `note` wins when both are sent",
+            "deprecated": true
           },
           "owners": {
             "type": "array",

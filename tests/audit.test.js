@@ -1133,6 +1133,11 @@ test('owners of service accounts: switched off, and only the rights of API_SERVI
   assert.equal((await b.call(`/api/v1/service-accounts/api_aap/tokens/${tok.id}/rotate`, { cookie: bo2, body: {} })).data.error, 'right_not_granted');
   assert.equal((await b.call(`/api/v1/service-accounts/api_aap/tokens/${tok.id}/revoke`, { cookie: bo2, body: {} })).status, 200);
   await admin('/api_aap', { description: 'kept' });
+  // note is the field's name; description (before 5.2) is still read and returned; note wins.
+  assert.deepEqual(((x) => [x.note, x.description])((await admin('/api_aap', { note: 'n1' })).data.service), ['n1', 'n1']);
+  assert.equal((await admin('/api_aap', { note: 'n2', description: 'd' })).data.service.note, 'n2');
+  assert.equal((await admin('/api_aap', { ownerRights: ['revoke', 'issue'] })).data.service.note, 'n2', 'kept when not sent');
+  assert.equal((await admin('/api_aap', { description: 'kept' })).data.service.note, 'kept');
   assert.deepEqual((await admin('', undefined)).data.services[0].ownerRights, ['issue', 'revoke'], 'unchanged when not sent');
   await admin('/api_aap', { ownerRights: [] });
   assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2, body: { name: 'q', scopes: ['create'] } })).data.error, 'right_not_granted');
