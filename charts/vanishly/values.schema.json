@@ -1201,6 +1201,19 @@
             }
           ]
         },
+        "AUTH_SESSION_IDLE": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 604800
+            },
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:never)$|^[0-9]+ ?(?i:s|secs?|seconds?|m|mins?|minutes?|h|hours?|d|days?|w|weeks?|mo|months?|y|years?)?$"
+            }
+          ]
+        },
         "AUTH_LOGOUT": {
           "anyOf": [
             {

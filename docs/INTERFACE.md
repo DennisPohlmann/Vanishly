@@ -68,7 +68,9 @@ checksum files `GET /downloads/SHA256SUMS`, `SHA512SUMS`, `SHA3-256SUMS`,
 `SHA3-512SUMS`, `B2SUMS` (`text/plain`, format of `sha256sum -c`).
 
 Pages of the sign-in (not part of the API): `GET /auth/login?return=/s/<id>`,
-`GET /auth/callback` (the provider's redirect), `POST /auth/logout`. With
+`GET /auth/callback` (the provider's redirect), `POST /auth/logout`,
+`POST /auth/alive` (`AUTH_SESSION_IDLE`: the page reports use without a
+request; `204` signed in, `401` not). With
 `AUTH_PROVIDER=local`: `GET /auth/login` shows the form, `POST /auth/login`
 (form fields `user`, `password`, `return`), `GET`/`POST /settings/password`
 (`current`, `password`, `repeat`); both posts only from this origin.
@@ -184,7 +186,7 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | `r:<rid>` | hash | `sid`, `created`, `expires`, `maxViews`, `viewsLeft`, `state`, `pass`, `burned`, `rc` (number of recipients), `cm` (the comment, `AUDIT_COMMENT_MODE`), with `RECEIPT_ACCESS=signed-in` `cr` (creator), `rs` (responsible, HMAC-SHA256 like `to`) and `who` (names and addresses of creator, responsible and recipients, to show; the full names of responsible people and recipients only as far as the people search knows them) | expiry + `RECEIPT_KEEP` |
 | `r:<rid>:o` | set | HMACs of who opened the secret signed in (`RECEIPT_ACCESS=signed-in`: they may see the status) | like `r:<rid>` |
 | `r:<rid>:v` | list | view times (ms); with `RECEIPT_SHOW_VIEWER` and `RECEIPT_ACCESS=signed-in` `time<TAB>name<TAB>address` of the signed-in viewer (only the chosen fields) | like the receipt |
-| `sess:<hash>` | hash | a sign-in: `name`, `user`, `mail` (only with `ENTRA_SHOW_ADDRESS=mail` and a mail address other than `user`), `ids` (the recipient hashes of the user's addresses and groups), `created`, with `AUTH_LOGOUT=provider` `it` (the ID token, only sent back to the provider as `id_token_hint` at sign-out); the key is the SHA-256 of the cookie | `AUTH_SESSION_TTL` |
+| `sess:<hash>` | hash | a sign-in: `name`, `user`, `mail` (only with `ENTRA_SHOW_ADDRESS=mail` and a mail address other than `user`), `ids` (the recipient hashes of the user's addresses and groups), `created`, with `AUTH_SESSION_IDLE` `seen` (the last request; the key then expires 5 minutes after the idle limit, at the latest with `AUTH_SESSION_TTL`), with `AUTH_LOGOUT=provider` `it` (the ID token, only sent back to the provider as `id_token_hint` at sign-out); the key is the SHA-256 of the cookie | `AUTH_SESSION_TTL` |
 | `oidc:<state>` | hash | a sign-in in progress: PKCE verifier, nonce, return path; the callback also needs the `state` in the cookie `vanishly-login` (`__Secure-vanishly-login` behind HTTPS) of the browser that started it | 10 minutes, used once |
 | `oauth:req:<id>` | hash | an MCP client's sign-in in progress (`MCP_OAUTH_ENABLE`): `c` (client id), `r` (redirect URI), `ch` (PKCE challenge), `st` (state), `sc` (scopes asked) | 10 minutes, used once |
 | `oauth:code:<sha256>` | hash | an authorization code (only its SHA-256 as key): `u`, `n`, `ids` (the person), `c`, `r`, `ch`, `sc` (scopes granted) | 1 minute, used once |

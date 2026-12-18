@@ -445,7 +445,7 @@ those points are listed once as **Operator**. Status words as in the
 | 2.2.6, 2.3.3, 2.4.6, 4.1.1, 4.1.2 Logging | Pass | access log without ids or IPs; the [audit log](#audit-log-and-api-tokens) with hash chain, never secrets, keys or full tokens; shipping to a SIEM (syslog, OTLP, webhook) |
 | 2.3.1, 2.3.2 Errors | Pass | one shape `{"error", "message"}`, no stack traces or internals (`500 internal`); status codes as meant (`401`, `403`, `404`, `405` with `Allow`, `409`, `410`, `413`, `422`, `429`, `502`, `503`) |
 | 2.3.5 Error recovery | Pass | fail-closed view taking, `AUDIT_LOG_FAIL=closed`, `/healthz` with a write check |
-| 2.4.1-2.4.5 Sessions | Pass | new session id per sign-in, `__Host-` cookie (`HttpOnly`, `SameSite=Lax`, `Secure`), `AUTH_SESSION_TTL` (8 hours), sign-out ends the session in Redis, a new password or disabling ends all of an account |
+| 2.4.1-2.4.5 Sessions | Pass | new session id per sign-in, `__Host-` cookie (`HttpOnly`, `SameSite=Lax`, `Secure`), `AUTH_SESSION_TTL` (8 hours), `AUTH_SESSION_IDLE` (sign-out after 10 minutes without use, on the server and in the page), sign-out ends the session in Redis, a new password or disabling ends all of an account |
 | 2.4.3 Token lifetime | Pass / Operator | MCP tokens `1d` without refresh; hand-made tokens live as long as `API_TOKEN_MAX_EXPIRY` allows (default `never`): set it, e.g. `1y` |
 | 2.5.1-2.5.5 Third-party code | Pass | five runtime dependencies ([THIRD-PARTY-LICENSES.md](../THIRD-PARTY-LICENSES.md)), SBOM with each release, `npm audit`, Trivy, CodeQL and Dependabot ([DEVELOPMENT.md](DEVELOPMENT.md#security-checks)) |
 | 2.6.1-2.6.4 Testing | Pass | type check, tests, OpenAPI lint, accessibility and scans on every push and pull request |

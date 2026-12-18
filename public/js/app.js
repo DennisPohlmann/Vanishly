@@ -579,6 +579,62 @@ if (document.body.classList.contains('auto-login')) {
   }
 }
 
+// AUTH_SESSION_IDLE: sign out after that long without use (keys, clicks,
+// scrolling) in any tab of this site. Use without a request is reported to
+// the server (/auth/alive), which ends idle sessions itself too. A page that
+// holds something it cannot show again (an opened secret, a new link or
+// token, typed text) is not left: the sign-out then happens in the background.
+const idleForm = /** @type {HTMLFormElement | null} */ (document.querySelector('form.nav-logout[data-idle]'));
+if (idleForm && !leaving) {
+  const idle = Number(idleForm.dataset.idle) * 1000;
+  const ping = Math.min(60_000, idle / 2);
+  const read = (/** @type {string} */ k) => {
+    try {
+      return Number(localStorage.getItem(k)) || 0;
+    } catch {
+      return 0;
+    }
+  };
+  const write = (/** @type {string} */ k, /** @type {number} */ v) => {
+    try {
+      localStorage.setItem(k, String(v));
+    } catch {}
+  };
+  let active = Date.now();
+  let told = active;
+  write('vanishly-active', active);
+  const use = () => {
+    const now = Date.now();
+    if (now - active > 5000) write('vanishly-active', now);
+    active = now;
+    if (now - told > ping) {
+      told = now;
+      fetch('/auth/alive', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    }
+  };
+  for (const e of ['keydown', 'pointerdown', 'pointermove', 'scroll', 'wheel', 'touchstart']) window.addEventListener(e, use, { passive: true, capture: true });
+  const check = window.setInterval(() => {
+    const last = Math.max(active, read('vanishly-active'));
+    if (Date.now() - last < idle) return;
+    window.clearInterval(check);
+    // A silent sign-in (AUTH_AUTO_LOGIN_ENABLE) must not undo it.
+    try {
+      sessionStorage.setItem('vanishly-auto-login', '1');
+    } catch {}
+    const keep = [...document.querySelectorAll('main textarea, main input:not([type=hidden]):not([type=checkbox]):not([type=radio])')].some((el) => /** @type {HTMLInputElement} */ (el).value);
+    // Another tab signed out already: only follow it.
+    const gone = read('vanishly-idle-out') >= last;
+    if (!gone) write('vanishly-idle-out', Date.now());
+    if (keep) {
+      if (!gone) fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', redirect: 'manual' }).catch(() => {});
+      // The user menu goes: it would offer what no longer works.
+      const menu = idleForm.closest('details');
+      if (menu) menu.hidden = true;
+    } else if (gone) location.assign('/');
+    else idleForm.submit();
+  }, 10_000);
+}
+
 /** The people search (RECIPIENTS_USER_GROUP). */
 const PEOPLE = {
   kind: /** @type {'user'} */ ('user'),

@@ -5,7 +5,8 @@
 //
 // Keys (below REDIS_PREFIX):
 //   sess:<sha256 of the cookie>  hash  name user mail ids created, it (the ID token, only
-//                                      with AUTH_LOGOUT=provider), sv (local accounts); expires with the session
+//                                      with AUTH_LOGOUT=provider), sv (local accounts), seen (last request,
+//                                      with AUTH_SESSION_IDLE); expires with the session
 //   oidc:<state>                 hash  PKCE verifier, nonce, return path; 10 minutes
 // Recipients are stored as HMAC-SHA256(AUTH_SECRET, "u:<address>" | "g:<group>"),
 // so Redis holds neither the addresses nor the groups a secret is for. A
@@ -33,6 +34,8 @@ import { Users } from './users.js';
 
 const EMAIL = /^[^\s@<>"',;]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const STATE_TTL = 600;
+/** Seconds a session idle past AUTH_SESSION_IDLE is kept, unusable, for the sign-out at the provider. */
+const IDLE_GRACE = 300;
 // Paths a login may return to: the home page, a secret, a receipt, the
 // API token page, the admin page, an MCP client's sign-in (/oauth/<request>).
 const RETURN = /^\/((s|r|oauth)\/[A-Za-z0-9_-]{22}|settings\/(tokens|password|service-accounts)|admin(\/[a-z-]+)?|secrets)?$/;
@@ -534,10 +537,11 @@ export class Auth {
   async createSession(who, idToken = '') {
     const sid = randomBytes(32).toString('base64url');
     const key = `${this.p}sess:${sha256(sid)}`;
+    const now = String(Date.now());
     await this.redis
       .multi()
-      .hSet(key, { name: who.name, user: who.user, ...(who.mail ? { mail: who.mail } : {}), ...(who.email ? { email: who.email } : {}), ids: who.ids.join(' '), created: String(Date.now()), ...(idToken ? { it: idToken } : {}), ...(who.sv ? { sv: who.sv } : {}) })
-      .expire(key, this.c.sessionTtl)
+      .hSet(key, { name: who.name, user: who.user, ...(who.mail ? { mail: who.mail } : {}), ...(who.email ? { email: who.email } : {}), ids: who.ids.join(' '), created: now, ...(this.c.sessionIdle ? { seen: now } : {}), ...(idToken ? { it: idToken } : {}), ...(who.sv ? { sv: who.sv } : {}) })
+      .expire(key, this.c.sessionIdle ? Math.min(this.c.sessionTtl, this.c.sessionIdle + IDLE_GRACE) : this.c.sessionTtl)
       .exec();
     return sid;
   }
@@ -623,8 +627,18 @@ export class Auth {
     const sid = this.sid(req);
     if (!sid) return null;
     if (req.method !== 'GET' && req.method !== 'HEAD' && !this.sameOrigin(req)) return null;
-    const h = await this.redis.hGetAll(`${this.p}sess:${sha256(sid)}`);
+    const key = `${this.p}sess:${sha256(sid)}`;
+    const h = await this.redis.hGetAll(key);
     if (!h?.ids) return null;
+    if (this.c.sessionIdle) {
+      // AUTH_SESSION_IDLE: too long without a request ends the sign-in. The key
+      // stays IDLE_GRACE longer, so the sign-out can still send the ID token.
+      const now = Date.now();
+      if (now - Number(h.seen || h.created) > this.c.sessionIdle * 1000) return null;
+      const left = Math.floor((Number(h.created) + this.c.sessionTtl * 1000 - now) / 1000);
+      if (left <= 0) return null;
+      await this.redis.multi().hSet(key, 'seen', String(now)).expire(key, Math.min(left, this.c.sessionIdle + IDLE_GRACE)).exec();
+    }
     if (this.users) {
       // Local accounts: name, role and groups as they are now; disabled, deleted
       // or a new password (another sv) end the session.

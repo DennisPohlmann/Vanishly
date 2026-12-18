@@ -82,7 +82,8 @@ The container then does not come up (`docker compose logs vanishly`).
 ### Durations
 
 Every setting that takes a time span (`TTL_OPTIONS`, `TTL_DEFAULT`,
-`TTL_MAX`, `RECEIPT_KEEP`, `RATE_LIMIT_WINDOW`, `AUTH_SESSION_TTL` and the
+`TTL_MAX`, `RECEIPT_KEEP`, `RATE_LIMIT_WINDOW`, `AUTH_SESSION_TTL`,
+`AUTH_SESSION_IDLE` and the
 token lifetimes `API_TOKEN_EXPIRY_OPTIONS`, `API_TOKEN_DEFAULT_EXPIRY`,
 `API_TOKEN_MAX_EXPIRY`, `MCP_OAUTH_TOKEN_EXPIRY`,
 `API_ADMIN_TOKEN_MAX_EXPIRY`) reads the same format: a whole number and a
@@ -234,6 +235,7 @@ only that provider has) and what each supports:
 | `DIRECTORY_URL` | from the issuer | The directory API's address, where it differs (Auth0 with a custom domain, JumpCloud EU, an internal Keycloak admin address) |
 | `AUTH_SECRET` | (required) | At least 32 random characters (`openssl rand -base64 48`); or `AUTH_SECRET_FILE`. Keys the hashes of the recipients: changing it locks every open restricted secret |
 | `AUTH_SESSION_TTL` | `8h` | Lifetime of a sign-in, `5m` to `7d` ([durations](#durations)) |
+| `AUTH_SESSION_IDLE` | `10m` | Sign-out after this long without use, `1m` to `7d` ([durations](#durations)): the server ends a session that sent no request for that long, and the page signs out and goes to the start page when nobody typed, clicked or scrolled in any tab of Vanishly (a page with an opened secret, a new link or token or typed text stays open and signs out in the background). `0` or `never`: only `AUTH_SESSION_TTL` counts |
 | `AUTH_LOGOUT` | `provider` (Entra: `local`) | `provider`: "Sign out" also ends the session at the provider, which then asks again at the next sign-in; needs `<BASE_URL>/auth/logged-out` as post logout redirect URI there. `local`: only Vanishly signs out (with Entra the default, as the Microsoft session is shared with Microsoft 365) |
 | `AUTH_AUTO_LOGIN_ENABLE` | `false` | `true`: a visitor who is not signed in is signed in automatically when the provider still knows them (silent sign-in, `prompt=none`, once per browser tab); otherwise the page stays as it is. A sign-out in that tab is not undone |
 | `AUTH_CREATE` | `signed-in` | Who may create secrets: `signed-in` or `anyone` (restricting a secret always needs a sign-in) |

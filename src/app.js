@@ -2226,7 +2226,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       (res.locals.ownsSvc ? `<a class="nav-menu-item" href="/settings/service-accounts">${escapeHtml(t['nav.services'])}</a>` : '') +
       (auth.c.admin.ui && auth.isAdmin(u) ? `<a class="nav-menu-item" href="/admin">${escapeHtml(t['nav.admin'])}</a>` : '') +
       (users && !u.token ? `<a class="nav-menu-item" href="/settings/password">${escapeHtml(t['nav.password'])}</a>` : '') +
-      `<form class="nav-logout" method="post" action="/auth/logout"><button type="submit" class="nav-menu-item">${escapeHtml(t['nav.signOut'])}</button></form>` +
+      // data-idle: AUTH_SESSION_IDLE, the page script signs out after that long without use.
+      `<form class="nav-logout" method="post" action="/auth/logout"${auth.c.sessionIdle && !u.token ? ` data-idle="${auth.c.sessionIdle}"` : ''}>` +
+      `<button type="submit" class="nav-menu-item">${escapeHtml(t['nav.signOut'])}</button></form>` +
       // "Another account" only where "Sign out" would let the provider sign the same account in again.
       (users || auth.signOutAsksAgain()
         ? ''
@@ -2278,6 +2280,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
     if (users) localRoutes(authLimit);
     else oidcRoutes(authLimit);
+
+    // AUTH_SESSION_IDLE: the page script reports use (typing, clicks) that sends
+    // no request; the sign-in check above has already counted this one.
+    app.post('/auth/alive', (_req, res) => {
+      res.status(res.locals.user && !res.locals.user.token ? 204 : 401).end();
+    });
 
     // "Sign out", or "another account" on a secret that is not for this one.
     app.post('/auth/logout', express.urlencoded({ extended: false, limit: '1kb' }), async (req, res) => {

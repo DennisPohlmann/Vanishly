@@ -28,7 +28,7 @@ fails (exit 78).
 Also with `local`: `RECIPIENTS_MODE`, `RECIPIENTS_GROUPS=Name=<group>,...` (the
 group names an admin gives the users), `RECIPIENTS_DOMAINS`, `ADMIN_USERS`,
 `ADMIN_GROUPS` (besides the role `admin`), `AUTH_SESSION_TTL`,
-`AUTH_CREATE`, all `API_TOKEN*`, `ADMIN_*`, `MY_SECRETS_ENABLE`, `AUDIT_*`.
+`AUTH_SESSION_IDLE`, `AUTH_CREATE`, all `API_TOKEN*`, `ADMIN_*`, `MY_SECRETS_ENABLE`, `AUDIT_*`.
 
 **Not with `local`** (each one stops the start with
 `<NAME> does not apply to AUTH_PROVIDER=local`): every `ENTRA_*`, `OIDC_*`
