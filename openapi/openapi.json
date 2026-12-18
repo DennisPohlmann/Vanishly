@@ -7491,6 +7491,10 @@
             "type": "string",
             "description": "Who created it: the sign-in address of an admin, or svc:<name> for a service account's admin API token; empty if unknown"
           },
+          "byName": {
+            "type": "string",
+            "description": "The creator's name (the service account's name for svc:<name>); empty on accounts created before 5.2"
+          },
           "updated": {
             "type": [
               "string",

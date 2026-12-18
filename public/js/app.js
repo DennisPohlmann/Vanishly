@@ -1927,9 +1927,9 @@ function initServices(owner = false) {
           if (current === s.name) $('svc-detail').hidden = true;
           await load();
         });
-        // The creator: a person's address, or a service account (admin API token, "svc:<name>") by its name and a badge.
+        // The creator: "Name · address" of a person, or a service account (admin API token, "svc:<name>") by its name and a badge.
         const bySvc = s.by.startsWith('svc:') ? s.by.slice(4) : '';
-        const by = cell([bySvc || s.by || t('svc.creatorUnknown'), fmt(s.created)]);
+        const by = cell([bySvc || person(s.byName, s.by) || t('svc.creatorUnknown'), fmt(s.created)]);
         if (bySvc) by.firstElementChild?.append(' ', Object.assign(document.createElement('span'), { className: 'badge', textContent: t('svc.badge') }));
         tr.append(cell(s.name, 'mono'), cell(s.description, 'wide'), chipCell(s.owners, 'user'), chipCell(s.ownerGroupNames, 'group'), by, cell(s.ips.length ? s.ips : t('tokens.anyIp'), 'mono'), cell(String(s.activeTokens)), ...(owner ? [] : [cell(s.lastUsed ? fmt(s.lastUsed) : t('tokens.unused'))]), st, act);
         return tr;

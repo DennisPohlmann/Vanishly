@@ -261,7 +261,8 @@ test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no 
   // The creator is kept: the admin's address, or the service account whose token made it.
   assert.equal((await byToken('/api/v1/admin/service-accounts', { name: 'pipe' })).data.service.by, 'svc:ops');
   const svcs = (await call('/api/v1/admin/service-accounts', { cookie: admin })).data.services;
-  assert.deepEqual(svcs.map((/** @type {any} */ s) => [s.name, s.by]), [['ops', ADMIN], ['pipe', 'svc:ops']]);
+  const me = (await call('/api/v1/me', { cookie: admin })).data;
+  assert.deepEqual(svcs.map((/** @type {any} */ s) => [s.name, s.by, s.byName]), [['ops', ADMIN, me.name], ['pipe', 'svc:ops', 'ops']]);
   assert.equal((await call('/api/v1/admin/service-accounts/pipe', { cookie: admin, body: { description: 'changed' } })).data.service.by, 'svc:ops', 'a change keeps the creator');
   const denied = (/** @type {any} */ r) => assert.deepEqual([r.status, r.data.error], [403, 'admin_scope_not_allowed']);
   denied(await byToken('/api/v1/admin/users', { user: 'mallory@example.com', password: 'mallorys-password-1', role: 'admin' }));

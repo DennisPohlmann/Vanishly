@@ -1761,7 +1761,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         if (auth?.c.provider === 'entra' && !b.ownerGroups.every((/** @type {unknown} */ g) => typeof g === 'string' && /^[0-9a-f-]{36}$/i.test(g.trim()))) throw new ApiError(400, 'invalid_owner_groups', 'ownerGroups: the object ids of the groups');
       }
     }
-    const r = await tokens.saveService(b, admin.user, create);
+    const r = await tokens.saveService(b, admin.user, create, admin.name);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : r.error === 'exists' ? 409 : 400, r.error, r.message);
     await ev(req, res, create ? 'admin.service_created' : 'admin.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, req.body) }, true);
     // Disabled: its tokens are revoked.
@@ -1897,7 +1897,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const { u, svc } = await ownedSvc(req, res, 'edit');
     auditReady();
     const b = req.body || {};
-    const r = await tokens.saveService({ name: svc.name, description: b.description, ips: b.ips }, u.user, false);
+    const r = await tokens.saveService({ name: svc.name, description: b.description, ips: b.ips }, u.user, false, u.name);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : 400, r.error, r.message);
     await ev(req, res, 'owner.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, b) }, true);
     res.json({ service: svcView(r.new) });
