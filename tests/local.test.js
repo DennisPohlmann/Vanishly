@@ -2,7 +2,6 @@
 // first admin, sign-in with lockout, sessions, the admin API.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
@@ -322,12 +321,18 @@ test('AUTH_SESSION_IDLE: default 10m, off with 0/never; idle sessions end, use k
   for (const v of ['0', 'never', 'Never']) assert.equal(loadConfig({ ...base, AUTH_SESSION_IDLE: v }).auth?.sessionIdle, 0, v);
   assert.throws(() => loadConfig({ ...base, AUTH_SESSION_IDLE: '30s' }), /AUTH_SESSION_IDLE/);
 
-  /** @param {any} config @param {string} cookie */
-  const keyOf = (config, cookie) => `${config.redisPrefix}sess:${createHash('sha256').update(cookie.split('=')[1]).digest('base64url')}`;
-  const { call, login, form, store, config } = await startApp({ AUTH_SESSION_IDLE: '2m' });
+  // The one live session of an app (each app has its own prefix); found in Redis, not by hashing the cookie.
+  /** @param {any} app */
+  const keyOf = async (app) => {
+    const keys = await app.store.redis.keys(`${app.config.redisPrefix}sess:*`);
+    assert.equal(keys.length, 1, 'one session');
+    return keys[0];
+  };
+  const app = await startApp({ AUTH_SESSION_IDLE: '2m' });
+  const { call, login, form, store } = app;
   const redis = /** @type {any} */ (store).redis;
   const ok = await login(ADMIN, PW);
-  const key = keyOf(config, ok.cookie);
+  const key = await keyOf(app);
   const ttl = await redis.ttl(key);
   assert.ok(ttl > 120 && ttl <= 420, `key lives idle + grace, not 8h (${ttl})`);
   // The page carries the limit for its script; /auth/alive counts as use.
@@ -345,13 +350,13 @@ test('AUTH_SESSION_IDLE: default 10m, off with 0/never; idle sessions end, use k
   assert.equal(await redis.exists(key), 0);
   // AUTH_SESSION_TTL still ends a session in use.
   const used = await login(ADMIN, PW);
-  await redis.hSet(keyOf(config, used.cookie), 'created', String(Date.now() - 8 * 3600_000 - 1000));
+  await redis.hSet(await keyOf(app), 'created', String(Date.now() - 8 * 3600_000 - 1000));
   assert.equal((await call('/api/v1/me', { cookie: used.cookie })).data.signedIn, false);
 
   // Off: no "seen", no limit in the page, the key lives AUTH_SESSION_TTL.
   const off = await startApp({ AUTH_SESSION_IDLE: '0' });
   const c = await off.login(ADMIN, PW);
-  const k3 = keyOf(off.config, c.cookie);
+  const k3 = await keyOf(off);
   assert.ok((await /** @type {any} */ (off.store).redis.ttl(k3)) > 7 * 3600);
   assert.equal(await /** @type {any} */ (off.store).redis.hGet(k3, 'seen'), null);
   assert.doesNotMatch(String((await off.call('/', { cookie: c.cookie })).data), /data-idle/);
