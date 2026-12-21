@@ -1,9 +1,10 @@
-// Vanishly - entry point: reads the settings, connects to Redis, serves HTTP.
+// Vanishly - entry point: reads the settings, connects to Redis, serves HTTP(S).
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, unwatchFile, watchFile } from 'node:fs';
+import { createServer } from 'node:https';
 import { join } from 'node:path';
 import { createApp } from './app.js';
-import { loadConfig } from './config.js';
+import { loadConfig, readTls } from './config.js';
 import { Store } from './store.js';
 import { loadTheme, ROOT } from './theme.js';
 
@@ -74,9 +75,29 @@ if (audit) {
   if (firstAdmin) await audit.log({ type: 'admin.user_created', actor: { type: 'system' }, reason: 'bootstrap', details: { user: firstAdmin.user, role: 'admin' } }).catch(() => {});
 }
 
-const server = app.listen(config.port, config.host, () => {
-  console.log(`Vanishly ${version} listening on ${config.host}:${config.port}, template "${theme.name}"`);
-});
+const tls = config.tls;
+const onListen = () => console.log(`Vanishly ${version} listening on ${tls ? 'https' : 'http'}://${config.host}:${config.port}, template "${theme.name}"`);
+/** @type {import('node:http').Server | import('node:https').Server} */ let server;
+if (tls) {
+  // TLS_CA_FILE: only clients with a certificate of that CA (mutual TLS).
+  const https = createServer({ ...tls.options, requestCert: Boolean(tls.caFile), rejectUnauthorized: Boolean(tls.caFile) }, app);
+  // A renewed certificate (cert-manager, certbot), CA or DH file is taken
+  // without a restart; files that do not work keep the old ones.
+  const reload = () => {
+    try {
+      https.setSecureContext(readTls(tls));
+      console.log('Vanishly: TLS certificate reloaded');
+    } catch (err) {
+      console.warn(`Vanishly: TLS certificate not reloaded, keeping the old one: ${/** @type {Error} */ (err).message}`);
+    }
+  };
+  const files = [tls.certFile, tls.keyFile, tls.passphraseFile, tls.caFile, tls.dhParamFile].filter(Boolean);
+  for (const file of files) /** @type {any} */ (watchFile(file, { interval: 60000 }, reload)).unref?.();
+  https.once('close', () => files.forEach((file) => unwatchFile(file, reload)));
+  server = https.listen(config.port, config.host, onListen);
+} else {
+  server = app.listen(config.port, config.host, onListen);
+}
 server.headersTimeout = 20000;
 server.requestTimeout = 30000;
 

@@ -8,6 +8,15 @@
 {{- if and (eq (toString .Values.config.AUTH_PROVIDER) "local") .Values.redis.enabled (not .Values.redis.persistence.enabled) -}}
 {{- fail "vanishly: config.AUTH_PROVIDER=local keeps the user accounts in Redis: set redis.persistence.enabled=true, or a Redis restart deletes every account" -}}
 {{- end -}}
+{{- if and .Values.tls.secretName (or .Values.config.TLS_CERT_FILE .Values.config.TLS_KEY_FILE) -}}
+{{- fail "vanishly: tls.secretName sets TLS_CERT_FILE and TLS_KEY_FILE; leave config.TLS_CERT_FILE and config.TLS_KEY_FILE empty" -}}
+{{- end -}}
+{{- if and .Values.tls.clientCA (not .Values.tls.secretName) -}}
+{{- fail "vanishly: tls.clientCA needs tls.secretName (the CA is the Secret's ca.crt)" -}}
+{{- end -}}
+{{- if and .Values.tls.clientCA .Values.config.TLS_CA_FILE -}}
+{{- fail "vanishly: tls.clientCA sets TLS_CA_FILE; leave config.TLS_CA_FILE empty" -}}
+{{- end -}}
 {{- if or .Values.config.REDIS_URL .Values.config.REDIS_URL_FILE -}}
 {{- fail "vanishly: set the Redis address with redis.external.url (or redis.external.existingSecret), not config.REDIS_URL" -}}
 {{- end -}}

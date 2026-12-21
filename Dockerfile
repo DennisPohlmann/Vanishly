@@ -74,5 +74,5 @@ COPY --from=clients /out ./downloads
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+  CMD node -e "const e=process.env,f=require('node:fs'),t=!!e.TLS_CERT_FILE,m=t&&!!e.TLS_CA_FILE;require(t?'node:https':'node:http').get({host:'127.0.0.1',port:e.PORT||3000,path:'/healthz',rejectUnauthorized:false,timeout:4000,...(m&&{cert:f.readFileSync(e.TLS_CERT_FILE),key:f.readFileSync(e.TLS_KEY_FILE),passphrase:e.TLS_KEY_PASSPHRASE_FILE&&f.readFileSync(e.TLS_KEY_PASSPHRASE_FILE,'utf8').split(/\\r?\\n/)[0]})},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1)).on('timeout',()=>process.exit(1))"
 CMD ["node", "src/server.js"]

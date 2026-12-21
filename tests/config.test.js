@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -461,6 +461,72 @@ test('external Redis: REDIS_URL_FILE and REDIS_TLS_CA_FILE', () => {
   assert.throws(() => loadConfig({ REDIS_URL: 'rediss://r:6380', REDIS_TLS_CA_FILE: join(dir, 'nope.pem') }), /REDIS_TLS_CA_FILE: cannot read/);
   assert.throws(() => loadConfig({ REDIS_URL: 'rediss://r:6380', REDIS_TLS_CA_FILE: urlFile }), /no PEM certificate/);
 });
+
+test('HTTPS in the container: TLS_CERT_FILE and TLS_KEY_FILE', () => {
+  assert.equal(loadConfig({}).tls, null);
+  const a = makeCertificate();
+  const both = { TLS_CERT_FILE: a.cert, TLS_KEY_FILE: a.key };
+  const tls = /** @type {NonNullable<ReturnType<typeof loadConfig>['tls']>} */ (loadConfig(both).tls);
+  assert.equal(tls.certFile, a.cert);
+  assert.deepEqual(tls.options, { cert: a.pem, key: readFileSync(a.key, 'utf8'), minVersion: 'TLSv1.2' });
+  assert.throws(() => loadConfig({ TLS_CERT_FILE: a.cert }), /TLS_CERT_FILE and TLS_KEY_FILE must be set together/);
+  assert.throws(() => loadConfig({ TLS_KEY_FILE: a.key }), /must be set together/);
+  assert.throws(() => loadConfig({ TLS_CERT_FILE: join(tmpdir(), 'vanishly-missing.pem'), TLS_KEY_FILE: a.key }), /TLS_CERT_FILE: cannot read .*vanishly-missing\.pem \(ENOENT\)/);
+  assert.throws(() => loadConfig({ TLS_CERT_FILE: a.key, TLS_KEY_FILE: a.key }), /holds no PEM certificate/);
+  assert.throws(() => loadConfig({ TLS_CERT_FILE: a.cert, TLS_KEY_FILE: a.cert }), /holds no PEM private key/);
+  // The key of another certificate: a clear error that shows no key material.
+  const b = makeCertificate();
+  const err = /** @type {Error} */ (catchError(() => loadConfig({ TLS_CERT_FILE: a.cert, TLS_KEY_FILE: b.key })));
+  assert.match(err.message, /do not work together \(.*key values mismatch\)/);
+  assert.ok(!err.message.includes('PRIVATE KEY') && !err.message.includes(readFileSync(b.key, 'utf8').split('\n')[1]));
+});
+
+test('HTTPS in the container: TLS_CA_FILE, TLS_DH_PARAM_FILE, TLS_KEY_PASSPHRASE_FILE, TLS_MIN_VERSION, TLS_CIPHERS', () => {
+  const a = makeCertificate();
+  const both = { TLS_CERT_FILE: a.cert, TLS_KEY_FILE: a.key };
+  const dir = mkdtempSync(join(tmpdir(), 'vanishly-tls-'));
+  const f = (/** @type {string} */ name) => join(dir, name);
+  const options = (/** @type {Record<string, string>} */ env) => /** @type {any} */ (loadConfig(env).tls).options;
+  // Each needs TLS_CERT_FILE and TLS_KEY_FILE.
+  for (const [name, value] of [['TLS_CA_FILE', a.cert], ['TLS_DH_PARAM_FILE', a.cert], ['TLS_KEY_PASSPHRASE_FILE', a.cert], ['TLS_MIN_VERSION', 'TLSv1.3'], ['TLS_CIPHERS', 'ECDHE+AESGCM']]) {
+    assert.throws(() => loadConfig({ [name]: value }), new RegExp(`${name} needs TLS_CERT_FILE and TLS_KEY_FILE`));
+  }
+  // TLS_CA_FILE: a PEM certificate (bundle).
+  assert.equal(options({ ...both, TLS_CA_FILE: a.cert }).ca, a.pem);
+  assert.throws(() => loadConfig({ ...both, TLS_CA_FILE: a.key }), /TLS_CA_FILE: .* holds no PEM certificate/);
+  assert.throws(() => loadConfig({ ...both, TLS_CA_FILE: f('missing.pem') }), /TLS_CA_FILE: cannot read/);
+  // TLS_DH_PARAM_FILE: PEM DH parameters (an RFC 7919 group here).
+  execFileSync('openssl', ['genpkey', '-genparam', '-algorithm', 'DH', '-pkeyopt', 'group:ffdhe2048', '-out', f('dh.pem')]);
+  assert.match(options({ ...both, TLS_DH_PARAM_FILE: f('dh.pem') }).dhparam, /BEGIN DH PARAMETERS/);
+  assert.throws(() => loadConfig({ ...both, TLS_DH_PARAM_FILE: a.cert }), /TLS_DH_PARAM_FILE: .* holds no PEM DH parameters/);
+  // TLS_KEY_PASSPHRASE_FILE: the first line, for an encrypted key; a wrong one is named, not shown.
+  execFileSync('openssl', ['pkey', '-in', a.key, '-aes256', '-passout', 'pass:change-me-test', '-out', f('enc.key')]);
+  writeFileSync(f('pass'), 'change-me-test\n');
+  writeFileSync(f('wrong'), 'change-me-wrong\n');
+  const enc = { TLS_CERT_FILE: a.cert, TLS_KEY_FILE: f('enc.key') };
+  assert.equal(options({ ...enc, TLS_KEY_PASSPHRASE_FILE: f('pass') }).passphrase, 'change-me-test');
+  assert.throws(() => loadConfig(enc), /TLS_KEY_FILE: .* is encrypted: set TLS_KEY_PASSPHRASE_FILE/);
+  const err = /** @type {Error} */ (catchError(() => loadConfig({ ...enc, TLS_KEY_PASSPHRASE_FILE: f('wrong') })));
+  assert.match(err.message, /bad decrypt/);
+  assert.ok(!err.message.includes('change-me-wrong'));
+  // TLS_MIN_VERSION: TLSv1.2 (default) or TLSv1.3.
+  assert.equal(options({ ...both, TLS_MIN_VERSION: 'TLSv1.3' }).minVersion, 'TLSv1.3');
+  for (const v of ['TLSv1.1', 'tlsv1.3', '1.3']) assert.throws(() => loadConfig({ ...both, TLS_MIN_VERSION: v }), /TLS_MIN_VERSION: TLSv1\.2 or TLSv1\.3/);
+  // TLS_CIPHERS: an OpenSSL list, checked by OpenSSL.
+  assert.equal(options({ ...both, TLS_CIPHERS: 'ECDHE+AESGCM:ECDHE+CHACHA20:!aNULL' }).ciphers, 'ECDHE+AESGCM:ECDHE+CHACHA20:!aNULL');
+  assert.throws(() => loadConfig({ ...both, TLS_CIPHERS: 'NO-SUCH-CIPHER' }), /no cipher match/);
+  assert.throws(() => loadConfig({ ...both, TLS_CIPHERS: 'ECDHE AESGCM;x' }), /TLS_CIPHERS: an OpenSSL cipher list/);
+});
+
+/** @param {() => unknown} fn */
+function catchError(fn) {
+  try {
+    fn();
+  } catch (err) {
+    return err;
+  }
+  throw new Error('no error');
+}
 
 // AUTH_PROVIDER=local: Vanishly's own accounts.
 const LOCAL = { BASE_URL: 'https://ots.example.com', AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), LOCAL_ADMIN_USERNAME: 'Admin@Example.com', LOCAL_ADMIN_PASSWORD: 'change-me-long-pw' };

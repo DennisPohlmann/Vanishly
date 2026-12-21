@@ -142,6 +142,66 @@
             }
           ]
         },
+        "TLS_CERT_FILE": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^/\\S*$"
+            }
+          ]
+        },
+        "TLS_KEY_FILE": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^/\\S*$"
+            }
+          ]
+        },
+        "TLS_KEY_PASSPHRASE_FILE": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^/\\S*$"
+            }
+          ]
+        },
+        "TLS_CA_FILE": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^/\\S*$"
+            }
+          ]
+        },
+        "TLS_DH_PARAM_FILE": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^/\\S*$"
+            }
+          ]
+        },
+        "TLS_MIN_VERSION": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "",
+                "TLSv1.2",
+                "TLSv1.3"
+              ]
+            }
+          ]
+        },
+        "TLS_CIPHERS": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[\\w:+!@=.,-]*$"
+            }
+          ]
+        },
         "TRUST_PROXY": {
           "anyOf": [
             {
@@ -2079,6 +2139,22 @@
       "required": [
         "enabled"
       ]
+    },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "secretName": {
+          "type": "string"
+        },
+        "mountPath": {
+          "type": "string",
+          "pattern": "^/\\S*$"
+        },
+        "clientCA": {
+          "type": "boolean"
+        }
+      }
     },
     "lifecycle": {
       "type": "object"

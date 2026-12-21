@@ -1,6 +1,8 @@
 {{- define "vanishly.deployment" -}}
 {{- $copied := include "vanishly.templates.copied" . -}}
 {{- $templatesDir := include "vanishly.templatesDir" . -}}
+{{- $https := include "vanishly.https" . -}}
+{{- $mtls := include "vanishly.mtls" . -}}
 apiVersion: apps/v1
 kind: Deployment
 {{ include "vanishly.metadata" (dict "context" . "name" (include "vanishly.fullname" .) "component" "app" "labels" .Values.deploymentLabels "annotations" .Values.deploymentAnnotations) }}
@@ -208,15 +210,15 @@ spec:
           {{- end }}
           {{- if .Values.startupProbe.enabled }}
           startupProbe:
-            {{- include "vanishly.probe" .Values.startupProbe | nindent 12 }}
+            {{- include "vanishly.appProbe" (dict "probe" .Values.startupProbe "https" $https "mtls" $mtls) | nindent 12 }}
           {{- end }}
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:
-            {{- include "vanishly.probe" .Values.livenessProbe | nindent 12 }}
+            {{- include "vanishly.appProbe" (dict "probe" .Values.livenessProbe "https" $https "mtls" $mtls) | nindent 12 }}
           {{- end }}
           {{- if .Values.readinessProbe.enabled }}
           readinessProbe:
-            {{- include "vanishly.probe" .Values.readinessProbe | nindent 12 }}
+            {{- include "vanishly.appProbe" (dict "probe" .Values.readinessProbe "https" $https "mtls" $mtls) | nindent 12 }}
           {{- end }}
           {{- with .Values.lifecycle }}
           lifecycle:
@@ -225,6 +227,11 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- if .Values.tls.secretName }}
+            - name: tls
+              mountPath: {{ .Values.tls.mountPath }}
+              readOnly: true
+            {{- end }}
             {{- if or $copied .Values.templates.volume }}
             - name: templates
               mountPath: {{ $templatesDir }}
@@ -240,6 +247,11 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: {{ .Values.tmpSizeLimit }}
+        {{- if .Values.tls.secretName }}
+        - name: tls
+          secret:
+            secretName: {{ tpl .Values.tls.secretName . }}
+        {{- end }}
         {{- if $copied }}
         - name: templates
           emptyDir:

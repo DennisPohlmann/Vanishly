@@ -164,6 +164,39 @@ templates:
       { "lang.name": "Français", "home.title": "Partager un secret" }
 ```
 
+### HTTPS in the container
+
+By default Vanishly serves plain HTTP and the ingress (or gateway) speaks
+HTTPS to the clients. To encrypt the hop from the ingress controller to the
+pod as well, give the chart an existing TLS Secret (keys `tls.crt` and
+`tls.key`, e.g. from cert-manager); it is mounted read-only and sets
+`TLS_CERT_FILE` and `TLS_KEY_FILE`. The probes and the `helm test` pod
+switch to HTTPS, and a renewed certificate is picked up within a minute,
+without a restart.
+
+```yaml
+tls:
+  secretName: vanishly-internal-tls
+ingress:
+  annotations:
+    # ingress-nginx: talk HTTPS to the pod
+    nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+```
+
+Other ingress controllers and Gateway API implementations have their own
+switch for HTTPS backends (Gateway API: a `BackendTLSPolicy`).
+
+`tls.clientCA: true` adds mutual TLS: Vanishly then accepts only clients
+with a certificate of the CA in the Secret's `ca.crt` (cert-manager writes
+it), e.g. only the ingress controller (ingress-nginx:
+`nginx.ingress.kubernetes.io/proxy-ssl-secret` with a client certificate of
+that CA). The kubelet has no client certificate, so the HTTP probes become
+TCP checks of the port; the `helm test` pod shows the Secret's own
+certificate. With `config.TLS_CA_FILE` from your own volume instead, set
+`tests.enabled: false`: the test pod has no certificate to show. The other TLS settings (`TLS_MIN_VERSION`,
+`TLS_CIPHERS`, `TLS_DH_PARAM_FILE`, `TLS_KEY_PASSPHRASE_FILE`) go into
+`config` as usual (files from `extraVolumes`).
+
 ### Labels, annotations and overrides
 
 - `commonLabels` / `commonAnnotations` go on every object; `podLabels`,
@@ -402,6 +435,9 @@ provider: [docs/providers](https://github.com/DennisPohlmann/Vanishly/blob/main/
 | terminationGracePeriodSeconds | int | `30` | Seconds between SIGTERM and SIGKILL (Vanishly stops within 5 s). |
 | tests.enabled | bool | `true` | Create the `helm test` pod that checks /healthz through the Service. |
 | tests.image | object | `{}` | Image of the test pod (default: the Vanishly image). |
+| tls.clientCA | bool | `false` | Mutual TLS: only clients with a certificate of the CA in the Secret's `ca.crt` (cert-manager writes it) may connect, e.g. only the ingress controller; sets config.TLS_CA_FILE. The HTTP probes become TCP checks. |
+| tls.mountPath | string | `"/etc/vanishly/tls"` | Where the Secret is mounted. |
+| tls.secretName | string | `""` | Serve HTTPS in the container with an existing Kubernetes TLS Secret (keys tls.crt and tls.key, e.g. from cert-manager), mounted read-only; sets config.TLS_CERT_FILE and TLS_KEY_FILE. A renewed certificate is picked up within a minute, without a restart. Empty: plain HTTP. |
 | tmpSizeLimit | string | `"64Mi"` | Size limit of the emptyDir at /tmp. |
 | tolerations | list | `[]` | Tolerations. |
 | topologySpreadConstraints | list | `[]` | Topology spread constraints; an entry without labelSelector gets the pod's selector labels. |

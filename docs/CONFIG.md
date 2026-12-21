@@ -34,6 +34,13 @@ The container then does not come up (`docker compose logs vanishly`).
 | `REDIS_PREFIX` | `vanishly:` | Prefix of all keys, to share one Redis with other apps |
 | `HOST` | `0.0.0.0` | Listen address (`127.0.0.1` in the systemd unit) |
 | `PORT` | `3000` | Listen port |
+| `TLS_CERT_FILE` | (none) | HTTPS in the container (proxy to container, or no proxy): PEM file of the certificate, with its chain; set together with `TLS_KEY_FILE`, both empty = plain HTTP. See [HTTPS in the container](#https-in-the-container) |
+| `TLS_KEY_FILE` | (none) | PEM file of the private key of `TLS_CERT_FILE` |
+| `TLS_KEY_PASSPHRASE_FILE` | (none) | File with the passphrase of an encrypted `TLS_KEY_FILE` (first line); never logged |
+| `TLS_CA_FILE` | (none) | PEM CA bundle for client certificates (mutual TLS, e.g. only the reverse proxy may connect): clients without a certificate of it are refused |
+| `TLS_DH_PARAM_FILE` | (none, no DHE suites) | PEM DH parameters for DHE cipher suites; only TLS 1.2 DHE suites use them, ECDHE and TLS 1.3 do not |
+| `TLS_MIN_VERSION` | `TLSv1.2` | Oldest TLS version accepted: `TLSv1.2` or `TLSv1.3` |
+| `TLS_CIPHERS` | (Node.js's list) | OpenSSL cipher list for TLS 1.2, e.g. `ECDHE+AESGCM:ECDHE+CHACHA20`; a list OpenSSL cannot use stops the start |
 | `TRUST_PROXY` | `false` | Reverse proxies in front: a number of hops (`1`), `loopback`, or address ranges; needed for correct client IPs in the rate limits |
 | `HSTS_ENABLE` | `false` | Send `Strict-Transport-Security` (only if served via HTTPS) |
 | `SITE_NAME` | (the template's `siteName`, otherwise `Vanishly`) | Name in the header and in the browser tab title (`<page> - <name>`), e.g. `ACME Secrets`; at most 80 characters. Wins over `siteName` in `template.json` |
@@ -369,6 +376,72 @@ Compose, remove the `redis` service and the `depends_on: [redis]` line of
 the commands `GET`, `SET`, `HSET`, `HGETALL`, `HMGET`, `EXPIRE`/`PEXPIREAT`,
 `DEL`, `EVAL`/`EVALSHA` (the view script) and `PING` on keys with the prefix;
 `+@all ~vanishly:*` is the simple ACL.
+
+## HTTPS in the container
+
+By default Vanishly speaks plain HTTP on `PORT` and TLS ends at the reverse
+proxy. With `TLS_CERT_FILE` and `TLS_KEY_FILE` it speaks HTTPS itself, on
+the same `HOST` and `PORT`: to encrypt the hop from the proxy to the
+container, or to run without a proxy. Both must be set (or neither); a file
+that cannot be read, holds no PEM certificate or key, or a key that does not
+match the certificate stops the start with exit code 78. The certificate
+file may hold the chain (server certificate first). The key must be
+readable by the container user (`node`, uid 1000); an encrypted key needs
+`TLS_KEY_PASSPHRASE_FILE`.
+
+The other `TLS_*` settings need `TLS_CERT_FILE` and `TLS_KEY_FILE` and are
+checked at start as well (exit code 78, the message names the setting and
+the file, never key material):
+
+- **`TLS_CA_FILE`** (mutual TLS): Vanishly asks every client for a
+  certificate and refuses the connection without one of this CA. Give the
+  reverse proxy a client certificate of it (nginx: `proxy_ssl_certificate`
+  and `proxy_ssl_certificate_key`), so only the proxy can reach the
+  container. The container's health check then shows `TLS_CERT_FILE` as its
+  client certificate: that works when the same CA signed the server
+  certificate and the certificate allows client use (no extended key usage,
+  or `clientAuth` next to `serverAuth`).
+- **`TLS_DH_PARAM_FILE`**: only for DHE cipher suites of TLS 1.2; ECDHE and
+  TLS 1.3 do not use it, so most setups need none. A standard group is
+  enough: `openssl genpkey -genparam -algorithm DH -pkeyopt group:ffdhe2048 -out dhparam.pem`.
+- **`TLS_MIN_VERSION=TLSv1.3`** refuses TLS 1.2 clients; then
+  `TLS_CIPHERS` and `TLS_DH_PARAM_FILE` have no effect.
+- **`TLS_CIPHERS`**: an OpenSSL cipher list for TLS 1.2 (TLS 1.3 suite
+  names such as `TLS_AES_256_GCM_SHA384` may be added); empty keeps
+  Node.js's list.
+
+There is no host name setting: the client checks its host name against the
+certificate, and the server has nothing to choose with it (SNI picks a
+certificate only where there are several).
+
+A renewed certificate (cert-manager, certbot, an own script) is picked up
+within a minute, without a restart: Vanishly checks the certificate, key,
+passphrase, CA and DH files every 60 seconds. If the new files do not fit together (e.g. only one written yet),
+it keeps the old certificate, logs a warning and tries again at the next
+change. The container's health check speaks HTTPS too and accepts a
+self-signed certificate.
+
+With Docker Compose, mount a folder with the two files read-only in your
+`docker-compose.override.yml` and set the paths in `.env`:
+
+```yaml
+services:
+  vanishly:
+    volumes:
+      - ./tls:/etc/vanishly/tls:ro
+```
+
+```dotenv
+TLS_CERT_FILE=/etc/vanishly/tls/tls.crt
+TLS_KEY_FILE=/etc/vanishly/tls/tls.key
+```
+
+Then point the proxy at `https://` (see
+[INSTALLATION.md](INSTALLATION.md#https-in-the-container)). Without a
+proxy, publish the port and set `BASE_URL=https://...` and
+`HSTS_ENABLE=true`; leave `TRUST_PROXY=false`, as nobody in front reports
+the client address. With Helm, `tls.secretName` mounts an existing TLS
+Secret (see the [chart README](../charts/vanishly/README.md#https-in-the-container)).
 
 ## Outgoing proxy
 

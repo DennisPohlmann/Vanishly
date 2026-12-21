@@ -21,19 +21,40 @@ spec:
   containers:
     - name: healthz
       image: {{ include "vanishly.helperImage" (dict "context" . "image" .Values.tests.image) }}
-      # /healthz through the Service, then the start page.
+      # /healthz through the Service, then the start page. With HTTPS the
+      # certificate need not name the Service (often only the public host),
+      # so it is not checked; with tls.clientCA the pod shows the Secret's
+      # certificate as its client certificate.
       command:
         - node
         - -e
         - |
-          const base = 'http://{{ include "vanishly.fullname" . }}:{{ .Values.service.port }}';
+          const https = {{ if include "vanishly.https" . }}true{{ else }}false{{ end }};
+          const fs = require('node:fs');
+          const dir = {{ .Values.tls.mountPath | toJson }};
+          const cert = https && process.env.CLIENT_CERT === 'true' ? { cert: fs.readFileSync(dir + '/tls.crt'), key: fs.readFileSync(dir + '/tls.key') } : {};
+          const get = (path) => new Promise((resolve, reject) => {
+            require(https ? 'node:https' : 'node:http').get({ host: {{ include "vanishly.fullname" . | toJson }}, port: {{ .Values.service.port }}, path, rejectUnauthorized: false, timeout: 10000, ...cert }, (res) => {
+              res.resume();
+              resolve(res.statusCode);
+            }).on('error', reject).on('timeout', () => reject(new Error('timeout')));
+          });
           (async () => {
             for (const path of ['/healthz', '/']) {
-              const res = await fetch(base + path);
-              console.log(path, res.status);
-              if (!res.ok) process.exit(1);
+              const status = await get(path);
+              console.log(path, status);
+              if (status !== 200) process.exit(1);
             }
           })().catch((err) => { console.error(err.message); process.exit(1); });
+      {{- if and .Values.tls.clientCA .Values.tls.secretName }}
+      env:
+        - name: CLIENT_CERT
+          value: "true"
+      volumeMounts:
+        - name: tls
+          mountPath: {{ .Values.tls.mountPath }}
+          readOnly: true
+      {{- end }}
       {{- with .Values.securityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
@@ -44,4 +65,10 @@ spec:
           memory: 32Mi
         limits:
           memory: 64Mi
+  {{- if and .Values.tls.clientCA .Values.tls.secretName }}
+  volumes:
+    - name: tls
+      secret:
+        secretName: {{ tpl .Values.tls.secretName . }}
+  {{- end }}
 {{- end }}

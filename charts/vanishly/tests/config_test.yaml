@@ -108,3 +108,29 @@ tests:
       - equal:
           path: data.REDIS_TLS_CA_FILE
           value: /etc/vanishly/redis-ca.pem
+
+  - it: points TLS_CERT_FILE and TLS_KEY_FILE at the mounted tls.secretName
+    set:
+      tls:
+        secretName: vanishly-tls
+    template: templates/configmap.yaml
+    asserts:
+      - equal:
+          path: data.TLS_CERT_FILE
+          value: /etc/vanishly/tls/tls.crt
+      - equal:
+          path: data.TLS_KEY_FILE
+          value: /etc/vanishly/tls/tls.key
+      - notExists:
+          path: data.TLS_CA_FILE
+
+  - it: points TLS_CA_FILE at the Secret's ca.crt with tls.clientCA
+    set:
+      tls:
+        secretName: vanishly-tls
+        clientCA: true
+    template: templates/configmap.yaml
+    asserts:
+      - equal:
+          path: data.TLS_CA_FILE
+          value: /etc/vanishly/tls/ca.crt

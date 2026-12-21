@@ -240,6 +240,50 @@ tests:
             timeoutSeconds: 3
             failureThreshold: 3
 
+  - it: serves HTTPS from tls.secretName, with HTTPS probes
+    set:
+      tls:
+        secretName: vanishly-tls
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls
+            secret:
+              secretName: vanishly-tls
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: tls
+            mountPath: /etc/vanishly/tls
+            readOnly: true
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.scheme
+          value: HTTPS
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.scheme
+          value: HTTPS
+
+  - it: switches the HTTP probes to TCP with client certificates (tls.clientCA)
+    set:
+      tls:
+        secretName: vanishly-tls
+        clientCA: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket.port
+          value: http
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.tcpSocket.port
+          value: http
+
+  - it: keeps HTTP probes without TLS
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.scheme
+
   - it: fills in the selector of topology spread constraints
     set:
       topologySpreadConstraints:

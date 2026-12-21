@@ -269,6 +269,13 @@ true
 {{- with include "vanishly.baseUrl" . -}}
 {{- $_ := set $data "BASE_URL" . -}}
 {{- end -}}
+{{- if .Values.tls.secretName -}}
+{{- $_ := set $data "TLS_CERT_FILE" (printf "%s/tls.crt" (trimSuffix "/" .Values.tls.mountPath)) -}}
+{{- $_ := set $data "TLS_KEY_FILE" (printf "%s/tls.key" (trimSuffix "/" .Values.tls.mountPath)) -}}
+{{- if .Values.tls.clientCA -}}
+{{- $_ := set $data "TLS_CA_FILE" (printf "%s/ca.crt" (trimSuffix "/" .Values.tls.mountPath)) -}}
+{{- end -}}
+{{- end -}}
 {{- toYaml $data -}}
 {{- end -}}
 
@@ -298,4 +305,26 @@ true
 {{/* A probe: the values without "enabled"; the handler is kept as given. */}}
 {{- define "vanishly.probe" -}}
 {{- toYaml (omit . "enabled") -}}
+{{- end -}}
+
+{{/* true when Vanishly serves HTTPS in the container (tls.secretName or config.TLS_CERT_FILE). */}}
+{{- define "vanishly.https" -}}
+{{- if or .Values.tls.secretName .Values.config.TLS_CERT_FILE -}}true{{- end -}}
+{{- end -}}
+
+{{/* true when Vanishly asks for client certificates (tls.clientCA or config.TLS_CA_FILE). */}}
+{{- define "vanishly.mtls" -}}
+{{- if and (include "vanishly.https" .) (or .Values.tls.clientCA .Values.config.TLS_CA_FILE) -}}true{{- end -}}
+{{- end -}}
+
+{{/* A probe of the Vanishly container: an httpGet without scheme gets HTTPS when the container serves HTTPS;
+     with client certificates (kubelet has none) it becomes a TCP check of the same port. */}}
+{{- define "vanishly.appProbe" -}}
+{{- $p := omit .probe "enabled" -}}
+{{- if and .mtls $p.httpGet -}}
+{{- $p = set (omit $p "httpGet") "tcpSocket" (dict "port" $p.httpGet.port) -}}
+{{- else if and .https $p.httpGet (not $p.httpGet.scheme) -}}
+{{- $_ := set $p "httpGet" (merge (dict "scheme" "HTTPS") $p.httpGet) -}}
+{{- end -}}
+{{- toYaml $p -}}
 {{- end -}}

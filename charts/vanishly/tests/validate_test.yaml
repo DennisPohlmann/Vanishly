@@ -8,6 +8,24 @@ capabilities:
   majorVersion: 1
   minorVersion: 33
 tests:
+  - it: tls.secretName and config.TLS_CERT_FILE together are refused
+    set:
+      tls:
+        secretName: vanishly-tls
+      config:
+        TLS_CERT_FILE: /certs/tls.crt
+    asserts:
+      - failedTemplate:
+          errorPattern: "tls.secretName sets TLS_CERT_FILE and TLS_KEY_FILE"
+
+  - it: tls.clientCA needs tls.secretName
+    set:
+      tls:
+        clientCA: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "tls.clientCA needs tls.secretName"
+
   - it: AUTH_PROVIDER=local needs Redis persistence (the accounts live there)
     set:
       config:

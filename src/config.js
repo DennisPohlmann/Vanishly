@@ -3,6 +3,7 @@
 import { createHash, createPrivateKey, X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
+import { createSecureContext } from 'node:tls';
 import { compareVersions, parseVersion } from './downloads.js';
 import { MAX_COUNT, MAX_LENGTH, pwgen } from '../public/js/pwgen.js';
 
@@ -311,10 +312,56 @@ function classes(v) {
 // also those added in LANG_TRANSLATIONS_DIR (checked in src/theme.js).
 const CONFIRM_TEXT_LANG = /^CONFIRM_TEXT_(?!ANY$)([A-Z]{2,3})$/;
 
+/** @typedef {{ certFile: string, keyFile: string, caFile: string, dhParamFile: string, passphraseFile: string, minVersion: 'TLSv1.2' | 'TLSv1.3', ciphers: string }} TlsSettings */
+
+/**
+ * The secure context options of the HTTPS server from the TLS_* files, checked
+ * as a whole. Errors name the setting and the file, never key material.
+ * @param {TlsSettings} t
+ */
+export function readTls(t) {
+  /** @param {string} name @param {string} file */
+  const read = (name, file) => {
+    try {
+      return readFileSync(file, 'utf8');
+    } catch (err) {
+      throw new Error(`${name}: cannot read ${file} (${/** @type {NodeJS.ErrnoException} */ (err).code || 'error'})`);
+    }
+  };
+  const cert = read('TLS_CERT_FILE', t.certFile);
+  const key = read('TLS_KEY_FILE', t.keyFile);
+  if (!cert.includes('-----BEGIN CERTIFICATE-----')) throw new Error(`TLS_CERT_FILE: ${t.certFile} holds no PEM certificate`);
+  if (!/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(key)) throw new Error(`TLS_KEY_FILE: ${t.keyFile} holds no PEM private key`);
+  /** @type {import('node:tls').SecureContextOptions} */
+  const opts = { cert, key, minVersion: t.minVersion };
+  if (t.passphraseFile) {
+    // The first line, like the other *_FILE settings; never logged.
+    opts.passphrase = read('TLS_KEY_PASSPHRASE_FILE', t.passphraseFile).split(/\r?\n/)[0];
+  } else if (key.includes('ENCRYPTED')) {
+    throw new Error(`TLS_KEY_FILE: ${t.keyFile} is encrypted: set TLS_KEY_PASSPHRASE_FILE`);
+  }
+  if (t.caFile) {
+    opts.ca = read('TLS_CA_FILE', t.caFile);
+    if (!opts.ca.includes('-----BEGIN CERTIFICATE-----')) throw new Error(`TLS_CA_FILE: ${t.caFile} holds no PEM certificate`);
+  }
+  if (t.dhParamFile) {
+    opts.dhparam = read('TLS_DH_PARAM_FILE', t.dhParamFile);
+    if (!opts.dhparam.includes('-----BEGIN DH PARAMETERS-----')) throw new Error(`TLS_DH_PARAM_FILE: ${t.dhParamFile} holds no PEM DH parameters`);
+  }
+  if (t.ciphers) opts.ciphers = t.ciphers;
+  try {
+    createSecureContext(opts);
+  } catch (err) {
+    // OpenSSL names the problem (key values mismatch, bad decrypt, no cipher match, dh key too small).
+    throw new Error(`TLS_CERT_FILE/TLS_KEY_FILE: the certificate, key and TLS_* options do not work together (${/** @type {Error} */ (err).message})`);
+  }
+  return opts;
+}
+
 // Every setting this app reads. A name one or two letters off one of these
 // is a typo (VEIWS_ENABLE) and stops the start, like any invalid value.
 export const SETTINGS = [
-  'PORT', 'HOST', 'BASE_URL', 'REDIS_URL', 'REDIS_URL_FILE', 'REDIS_TLS_CA_FILE', 'REDIS_PREFIX', 'TRUST_PROXY', 'HSTS_ENABLE',
+  'PORT', 'HOST', 'TLS_CERT_FILE', 'TLS_KEY_FILE', 'TLS_KEY_PASSPHRASE_FILE', 'TLS_CA_FILE', 'TLS_DH_PARAM_FILE', 'TLS_MIN_VERSION', 'TLS_CIPHERS', 'BASE_URL', 'REDIS_URL', 'REDIS_URL_FILE', 'REDIS_TLS_CA_FILE', 'REDIS_PREFIX', 'TRUST_PROXY', 'HSTS_ENABLE',
   'SITE_NAME', 'TEMPLATE', 'TEMPLATE_DIR', 'LANG_TRANSLATIONS_DIR', 'LANG_AVAILABLE', 'LANG_DEFAULT', 'THEME_DEFAULT_MODE',
   'TTL_OPTIONS', 'TTL_DEFAULT', 'TTL_MAX', 'VIEWS_MAX', 'SECRET_MAX_CHARS', 'SECRET_MIN_CHARS',
   'PASSPHRASE_MIN_LENGTH', 'PASSPHRASE_COMPLEXITY', 'PASSPHRASE_REQUIRED', 'PASSPHRASE_ATTEMPTS',
@@ -1283,6 +1330,28 @@ export function loadConfig(env = process.env) {
       if (!pem.includes('-----BEGIN CERTIFICATE-----')) throw new Error(`${file} holds no PEM certificate`);
       return pem;
     }),
+    // HTTPS in the container: both PEM files, or neither (plain HTTP).
+    tls: (() => {
+      const extra = ['TLS_KEY_PASSPHRASE_FILE', 'TLS_CA_FILE', 'TLS_DH_PARAM_FILE', 'TLS_MIN_VERSION', 'TLS_CIPHERS'];
+      if (!env.TLS_CERT_FILE && !env.TLS_KEY_FILE) {
+        const set = extra.find((n) => env[n]);
+        if (set) throw new Error(`${set} needs TLS_CERT_FILE and TLS_KEY_FILE (HTTPS in the container)`);
+        return null;
+      }
+      if (!env.TLS_CERT_FILE || !env.TLS_KEY_FILE) throw new Error('TLS_CERT_FILE and TLS_KEY_FILE must be set together (or both left empty for HTTP)');
+      /** @type {TlsSettings} */
+      const t = {
+        certFile: env.TLS_CERT_FILE,
+        keyFile: env.TLS_KEY_FILE,
+        passphraseFile: env.TLS_KEY_PASSPHRASE_FILE || '',
+        caFile: env.TLS_CA_FILE || '',
+        dhParamFile: env.TLS_DH_PARAM_FILE || '',
+        minVersion: /** @type {'TLSv1.2' | 'TLSv1.3'} */ (str('TLS_MIN_VERSION', /^TLSv1\.[23]$/, 'TLSv1.2', 'TLSv1.2 or TLSv1.3')),
+        ciphers: str('TLS_CIPHERS', /^[\w:+!@=.,-]{1,2000}$/, '', 'an OpenSSL cipher list, e.g. ECDHE+AESGCM:ECDHE+CHACHA20'),
+      };
+      // Read once here, so the server starts with exactly the files checked.
+      return { ...t, options: readTls(t) };
+    })(),
     redisPrefix: str('REDIS_PREFIX', /^[\w:.-]{1,64}$/, 'vanishly:', 'letters, digits and _ : . -, at most 64'),
     baseUrl,
     trustProxy: named('TRUST_PROXY', () => trustProxy(env.TRUST_PROXY)),

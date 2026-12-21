@@ -370,7 +370,7 @@ third-party servers (sections 4 and 8, except the server side of 4.1.3).
 | 1.1 Protocol version pinned and logged | Pass | `MCP_PROTOCOL_VERSIONS` (allowlist, floor `2025-06-18`); other versions `-32022`, header missing or differing `-32020`, missing `_meta` `-32602`, all `400` and logged (`mcp.request_denied`); version in every `mcp.*` event |
 | 1.2, 1.3 Capability baseline, re-validation | Operator | `server/discover` advertises a fixed `{"tools":{}}`, no `listChanged`, no extensions; the tool list changes only with the `*_ENABLE` switches |
 | 1.4 Client and server identity | Pass | `clientInfo` (name, version) in every `mcp.*` event; `serverInfo` in each 2026-07-28 result. Matching against an asset inventory: operator |
-| 2.2 TLS only | Operator | TLS ends at the reverse proxy; `HSTS_ENABLE=true` behind HTTPS |
+| 2.2 TLS only | Operator | TLS ends at the reverse proxy, or in the container with `TLS_CERT_FILE`/`TLS_KEY_FILE`; `HSTS_ENABLE=true` behind HTTPS |
 | 2.3 Auth through proxies to SSE | n.a. | no SSE: one JSON answer per request |
 | 2.4 Metadata headers match the body | Pass | `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name` (also in Base64 form) checked against the body, `-32020` |
 | 2.5 Origin validated | Pass | a foreign `Origin` gets `403` and `mcp.request_denied` (`origin_not_allowed`) |
@@ -438,7 +438,7 @@ those points are listed once as **Operator**. Status words as in the
 | 1.3.3 Threat model | Pass / Operator | this page, including [what Vanishly cannot protect against](#what-vanishly-cannot-protect-against) |
 | 2.1.6 Credentials and tokens | Pass | tokens 256 bits, stored as HMAC-SHA256, constant-time compare; local passwords as scrypt; sessions under a hash of the cookie |
 | 2.2.1 Requirements per endpoint | Pass | one table in `src/app.js` with switch, rate-limit bucket, scope and IP class per endpoint; `security` per operation in the OpenAPI document |
-| 2.2.2, 3.1.4 TLS | Operator | TLS and the HTTP-to-HTTPS redirect at the reverse proxy, `HSTS_ENABLE=true`; Redis over TLS with `rediss://` and `REDIS_TLS_CA_FILE` |
+| 2.2.2, 3.1.4 TLS | Operator | TLS and the HTTP-to-HTTPS redirect at the reverse proxy, `HSTS_ENABLE=true`; proxy to container over TLS with `TLS_CERT_FILE`/`TLS_KEY_FILE` (only the proxy with `TLS_CA_FILE`, client certificates); Redis over TLS with `rediss://` and `REDIS_TLS_CA_FILE` |
 | 2.2.3 Request validation and authorization | Pass | every field checked on the server (types, base64url patterns, lengths, ranges); ids through `validId()`; body size limit; IP lists, scopes and recipients before anything is read or changed |
 | 2.2.4 Response validation | Pass | answers built field by field, never whole records; salt and views only for recipients; admins see metadata only; contract test |
 | 2.2.5 Rate limits | Pass | per client IP (`RATE_LIMIT_*`, shared in Redis, IPs HMACed), per token (`API_TOKEN_RATE_LIMIT`), own counters for sign-in, OAuth and MCP, `429` with `Retry-After`. WAF and DDoS protection: operator |

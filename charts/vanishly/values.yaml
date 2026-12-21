@@ -76,6 +76,22 @@ config:
   HOST: ""
   # Listen port inside the container (3000); also the container port.
   PORT: ""
+  # HTTPS in the container: PEM certificate (chain) and key files, both or
+  # neither (plain HTTP). Simpler: tls.secretName below sets both.
+  TLS_CERT_FILE: ""
+  # PEM private key of TLS_CERT_FILE.
+  TLS_KEY_FILE: ""
+  # File with the passphrase of an encrypted TLS_KEY_FILE (mount it with extraVolumes).
+  TLS_KEY_PASSPHRASE_FILE: ""
+  # PEM CA bundle for client certificates (mutual TLS); simpler: tls.clientCA.
+  # The probes then switch to TCP checks (kubelet has no client certificate).
+  TLS_CA_FILE: ""
+  # PEM DH parameters for DHE suites (TLS 1.2 only; none: no DHE suites).
+  TLS_DH_PARAM_FILE: ""
+  # Oldest TLS version: TLSv1.2 or TLSv1.3 (TLSv1.2).
+  TLS_MIN_VERSION: ""
+  # OpenSSL cipher list for TLS 1.2, e.g. ECDHE+AESGCM:ECDHE+CHACHA20 (Node.js's list).
+  TLS_CIPHERS: ""
   # Reverse proxies in front: a number of hops (1), loopback, address ranges
   # (10.0.0.0/8), or false. Behind an ingress controller set it, otherwise
   # all clients share one rate limit bucket (the controller's address).
@@ -573,6 +589,19 @@ readinessProbe:
   periodSeconds: 5
   timeoutSeconds: 3
   failureThreshold: 3
+
+tls:
+  # -- Serve HTTPS in the container with an existing Kubernetes TLS Secret
+  # (keys tls.crt and tls.key, e.g. from cert-manager), mounted read-only;
+  # sets config.TLS_CERT_FILE and TLS_KEY_FILE. A renewed certificate is
+  # picked up within a minute, without a restart. Empty: plain HTTP.
+  secretName: ""
+  # -- Where the Secret is mounted.
+  mountPath: /etc/vanishly/tls
+  # -- Mutual TLS: only clients with a certificate of the CA in the Secret's
+  # `ca.crt` (cert-manager writes it) may connect, e.g. only the ingress
+  # controller; sets config.TLS_CA_FILE. The HTTP probes become TCP checks.
+  clientCA: false
 
 # -- Container lifecycle hooks.
 lifecycle: {}

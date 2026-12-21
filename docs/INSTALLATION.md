@@ -246,6 +246,42 @@ with `TRUST_PROXY=false` behind a proxy all clients share one limit.
 With several replicas also set the same `RATE_LIMIT_KEY` on all of them,
 otherwise each replica counts on its own (the Helm chart generates one).
 
+### HTTPS in the container
+
+By default the hop from the proxy to Vanishly is plain HTTP on port 3000.
+If that hop crosses a network you do not trust (another host, a shared
+cluster), let the container speak HTTPS too: set `TLS_CERT_FILE` and
+`TLS_KEY_FILE` and mount the files
+([CONFIG.md](CONFIG.md#https-in-the-container)). The port stays the same;
+the proxy then talks `https://` to it. nginx:
+
+```nginx
+    location / {
+        proxy_pass https://vanishly.internal.example.com:3000;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/nginx/vanishly-ca.pem;   # CA of the container's certificate
+        # ... the proxy_set_header lines as above
+    }
+```
+
+Caddy: `reverse_proxy https://vanishly.internal.example.com:3000`
+(`tls_trusted_ca_certs` in a `transport http` block for an own CA).
+
+To let only the proxy in, set `TLS_CA_FILE` (mutual TLS) and give the proxy
+a client certificate of that CA: nginx `proxy_ssl_certificate` and
+`proxy_ssl_certificate_key`, Caddy `tls_client_auth` in the `transport http`
+block. `TLS_MIN_VERSION`, `TLS_CIPHERS`, `TLS_DH_PARAM_FILE` and
+`TLS_KEY_PASSPHRASE_FILE` are described in
+[CONFIG.md](CONFIG.md#https-in-the-container).
+
+**Without a proxy**, Vanishly faces the clients itself: publish the port
+(e.g. `-p 443:3000`), use a certificate the browsers trust, set
+`BASE_URL=https://ots.example.com`, `HSTS_ENABLE=true` and keep
+`TRUST_PROXY=false`. There is no HTTP-to-HTTPS redirect then, and the TLS
+key exchange is Node.js's (`X25519MLKEM768` with the container image, see
+[SECURITY.md](SECURITY.md#quantum-computers)).
+
 ## 6. Own templates
 
 With Compose, next to `docker-compose.yml` (in `docker-compose/standalone/`
