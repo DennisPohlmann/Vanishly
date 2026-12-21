@@ -271,8 +271,8 @@ Caddy: `reverse_proxy https://vanishly.internal.example.com:3000`
 To let only the proxy in, set `TLS_CA_FILE` (mutual TLS) and give the proxy
 a client certificate of that CA: nginx `proxy_ssl_certificate` and
 `proxy_ssl_certificate_key`, Caddy `tls_client_auth` in the `transport http`
-block. `TLS_MIN_VERSION`, `TLS_CIPHERS`, `TLS_DH_PARAM_FILE` and
-`TLS_KEY_PASSPHRASE_FILE` are described in
+block. `TLS_MIN_VERSION`, `TLS_CIPHERS`, `TLS_GROUPS`, `TLS_DH_PARAM_FILE`
+and `TLS_KEY_PASSPHRASE_FILE` are described in
 [CONFIG.md](CONFIG.md#https-in-the-container).
 
 **Without a proxy**, Vanishly faces the clients itself: publish the port
