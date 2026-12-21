@@ -90,7 +90,7 @@ client Ruby ruby ruby 'ruby test/test_vectors.rb'
 client Java mvn java 'mvn -B -q test'
 
 step "OpenAPI document"
-npx --yes @redocly/cli@2.96.0 lint --extends=minimal openapi/openapi.json
+npx --yes @redocly/cli@2.98.0 lint --extends=minimal openapi/openapi.json
 
 if [ "$FAST" = 1 ]; then
   skip "accessibility (--fast)"
