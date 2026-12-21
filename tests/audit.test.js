@@ -1184,6 +1184,11 @@ test('owners of service accounts: right "secrets" shows the status of the secret
   const ref = list[0].ref;
   const st = await a.call(`/api/v1/me/secrets/${ref}`, { cookie: bob });
   assert.deepEqual([st.status, st.data.state, st.data.mayBurn], [200, 'new', true]);
+  // The owner sees which service account created it: in the list (actor type) and on the status page.
+  assert.deepEqual([list[0].creator.type, list[0].creator.name, st.data.service], ['service_account', 'api_aap', 'api_aap']);
+  const aliceRef = (await mine(alice)).find((/** @type {any} */ x) => x.comment === 'by alice').ref;
+  const own1 = await a.call(`/api/v1/me/secrets/${aliceRef}`, { cookie: alice });
+  assert.deepEqual([own1.status, own1.data.service], [200, undefined], 'not for the creator');
   assert.equal((await a.call(`/api/v1/me/secrets/${ref}`, { cookie: dave })).status, 404, 'not the owner of this one');
   assert.equal((await a.call(`/api/v1/me/secrets/${ref}/burn`, { cookie: dave, body: {} })).status, 404);
   // A personal token of the owner does not reach them (owner rights need a session).

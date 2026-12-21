@@ -343,7 +343,7 @@
   "secrets.title": "Segreti",
   "secrets.intro": "Tutti i segreti come li conosce il registro di audit: chi li ha creati e per chi, il commento, la scadenza, lo stato e chi li ha aperti, quando e come. Mai il loro contenuto o le loro chiavi.",
   "mine.title": "I miei segreti",
-  "mine.intro": "I segreti che hai creato e quelli condivisi con te o con uno dei tuoi gruppi, come li conosce il registro di audit: per chi, il commento, la scadenza, lo stato e chi li ha aperti. Mai il loro contenuto o le chiavi.",
+  "mine.intro": "I segreti creati da te o da uno dei tuoi account di servizio e quelli condivisi con te o con uno dei tuoi gruppi, come li conosce il registro di audit: per chi, il commento, la scadenza, lo stato e chi li ha aperti. Mai il loro contenuto o le chiavi.",
   "mine.loginText": "Accedi per vedere i tuoi segreti.",
   "secrets.f.creator": "Creato da",
   "secrets.f.qHint": "Parte del commento, del riferimento o di chi l’ha aperto",

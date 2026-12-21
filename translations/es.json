@@ -343,7 +343,7 @@
   "secrets.title": "Secretos",
   "secrets.intro": "Todos los secretos tal como los conoce el registro de auditoría: quién los creó y para quién, el comentario, la caducidad, el estado y quién los abrió, cuándo y cómo. Nunca su contenido ni sus claves.",
   "mine.title": "Mis secretos",
-  "mine.intro": "Los secretos que has creado y los compartidos contigo o con uno de tus grupos, tal como los conoce el registro de auditoría: para quién, el comentario, la caducidad, el estado y quién los abrió. Nunca su contenido ni sus claves.",
+  "mine.intro": "Los secretos que has creado tú o una de tus cuentas de servicio y los compartidos contigo o con uno de tus grupos, tal como los conoce el registro de auditoría: para quién, el comentario, la caducidad, el estado y quién los abrió. Nunca su contenido ni sus claves.",
   "mine.loginText": "Inicia sesión para ver tus secretos.",
   "secrets.f.creator": "Creado por",
   "secrets.f.qHint": "Parte del comentario, de la referencia o de quién lo abrió",

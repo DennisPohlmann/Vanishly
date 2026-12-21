@@ -343,7 +343,7 @@
   "secrets.title": "Secrets",
   "secrets.intro": "Tous les secrets tels que le journal d'audit les connaît : qui les a créés pour qui, le commentaire, l'expiration, l'état et qui les a ouverts, quand et comment. Jamais leur contenu ni leurs clés.",
   "mine.title": "Mes secrets",
-  "mine.intro": "Les secrets que vous avez créés et ceux partagés avec vous ou l'un de vos groupes, tels que le journal d'audit les connaît : pour qui, le commentaire, l'expiration, l'état et qui les a ouverts. Jamais leur contenu ni leurs clés.",
+  "mine.intro": "Les secrets créés par vous ou par l'un de vos comptes de service et ceux partagés avec vous ou l'un de vos groupes, tels que le journal d'audit les connaît : pour qui, le commentaire, l'expiration, l'état et qui les a ouverts. Jamais leur contenu ni leurs clés.",
   "mine.loginText": "Connectez-vous pour voir vos secrets.",
   "secrets.f.creator": "Créé par",
   "secrets.f.qHint": "Partie du commentaire, de la référence ou de qui l’a ouvert",

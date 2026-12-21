@@ -343,7 +343,7 @@
   "secrets.title": "Geheimnisse",
   "secrets.intro": "Alle Geheimnisse, wie das Audit-Log sie kennt: wer sie für wen erstellt hat, Kommentar, Ablauf, Status und wer sie wann und wie geöffnet hat. Nie ihr Inhalt oder Schlüssel.",
   "mine.title": "Meine Geheimnisse",
-  "mine.intro": "Die Geheimnisse, die Sie erstellt haben, und die für Sie oder eine Ihrer Gruppen, wie das Audit-Log sie kennt: für wen, Kommentar, Ablauf, Status und wer sie geöffnet hat. Nie ihr Inhalt oder Schlüssel.",
+  "mine.intro": "Die Geheimnisse, die Sie oder einer Ihrer Service-Accounts erstellt haben, und die für Sie oder eine Ihrer Gruppen, wie das Audit-Log sie kennt: für wen, Kommentar, Ablauf, Status und wer sie geöffnet hat. Nie ihr Inhalt oder Schlüssel.",
   "mine.loginText": "Melden Sie sich an, um Ihre Geheimnisse zu sehen.",
   "secrets.f.creator": "Erstellt von",
   "secrets.f.qHint": "Teil des Kommentars, der Referenz oder wer es geöffnet hat",

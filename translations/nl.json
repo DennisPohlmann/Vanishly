@@ -343,7 +343,7 @@
   "secrets.title": "Geheimen",
   "secrets.intro": "Alle geheimen zoals het auditlog ze kent: wie ze voor wie heeft gemaakt, de opmerking, de vervaldatum, de status en wie ze heeft geopend, wanneer en hoe. Nooit hun inhoud of sleutels.",
   "mine.title": "Mijn geheimen",
-  "mine.intro": "De geheimen die je hebt gemaakt en die met jou of een van je groepen zijn gedeeld, zoals het auditlogboek ze kent: voor wie, de opmerking, de vervaldatum, de status en wie ze heeft geopend. Nooit hun inhoud of sleutels.",
+  "mine.intro": "De geheimen die jij of een van je serviceaccounts heeft gemaakt en die met jou of een van je groepen zijn gedeeld, zoals het auditlogboek ze kent: voor wie, de opmerking, de vervaldatum, de status en wie ze heeft geopend. Nooit hun inhoud of sleutels.",
   "mine.loginText": "Log in om je geheimen te zien.",
   "secrets.f.creator": "Gemaakt door",
   "secrets.f.qHint": "Deel van de opmerking, de referentie of wie het opende",

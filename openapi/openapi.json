@@ -1577,7 +1577,7 @@
         ],
         "operationId": "mySecretStatus",
         "summary": "Status of one of my secrets",
-        "description": "The status page of a secret the signed-in user created, by its ref from `GET /api/v1/me/secrets`: the same answer as `GET /api/v1/receipts/{id}` for its creator (RECEIPT_SHOW_VIEWER applies), but without `secretPath` (the key is not on the server). The page `/secrets/{ref}` uses it. Only for the creator and, with a session, the owners of the service account that created it (owner right `secrets`), not for recipients; the audit event then has `details.service`. Needs MY_SECRETS_DETAILS_ENABLE (default true), MY_SECRETS_ENABLE and RECEIPT_ENABLE. With an API token of the user: the scope `status`.",
+        "description": "The status page of a secret the signed-in user created, by its ref from `GET /api/v1/me/secrets`: the same answer as `GET /api/v1/receipts/{id}` for its creator (RECEIPT_SHOW_VIEWER applies), but without `secretPath` (the key is not on the server). The page `/secrets/{ref}` uses it. Only for the creator and, with a session, the owners of the service account that created it (owner right `secrets`), not for recipients; for an owner the answer has `service` (its name) and the audit event `details.service`. Needs MY_SECRETS_DETAILS_ENABLE (default true), MY_SECRETS_ENABLE and RECEIPT_ENABLE. With an API token of the user: the scope `status`.",
         "security": [
           {
             "sessionCookie": []
@@ -6671,6 +6671,10 @@
               }
             },
             "description": "RECEIPT_ACCESS=signed-in: who created the secret (null otherwise or when created without sign-in)"
+          },
+          "service": {
+            "type": "string",
+            "description": "Only `GET /api/v1/me/secrets/{ref}` for an owner of the service account that created the secret (owner right `secrets`): its name. The status page shows it as \"Created by\" with a \"Service account\" badge."
           },
           "responsible": {
             "type": "object",

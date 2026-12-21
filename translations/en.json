@@ -343,7 +343,7 @@
   "secrets.title": "Secrets",
   "secrets.intro": "All secrets as the audit log knows them: who created them for whom, the comment, the expiry, the state and who opened them, when and how. Never their content or keys.",
   "mine.title": "My secrets",
-  "mine.intro": "The secrets you created and those shared with you or one of your groups, as the audit log knows them: for whom, the comment, the expiry, the state and who opened them. Never their content or keys.",
+  "mine.intro": "The secrets you or one of your service accounts created and those shared with you or one of your groups, as the audit log knows them: for whom, the comment, the expiry, the state and who opened them. Never their content or keys.",
   "mine.loginText": "Sign in to see your secrets.",
   "secrets.f.creator": "Created by",
   "secrets.f.qHint": "Part of the comment, the reference or who opened it",

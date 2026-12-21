@@ -343,7 +343,7 @@
   "secrets.title": "Sekrety",
   "secrets.intro": "Wszystkie sekrety tak, jak zna je dziennik audytu: kto je utworzył i dla kogo, komentarz, termin wygaśnięcia, stan oraz kto je otworzył, kiedy i jak. Nigdy ich treść ani klucze.",
   "mine.title": "Moje sekrety",
-  "mine.intro": "Sekrety, które utworzyłeś, oraz te udostępnione Tobie lub jednej z Twoich grup, tak jak zna je dziennik audytu: dla kogo, komentarz, ważność, stan i kto je otworzył. Nigdy ich treść ani klucze.",
+  "mine.intro": "Sekrety utworzone przez Ciebie lub jedno z Twoich kont serwisowych oraz te udostępnione Tobie lub jednej z Twoich grup, tak jak zna je dziennik audytu: dla kogo, komentarz, ważność, stan i kto je otworzył. Nigdy ich treść ani klucze.",
   "mine.loginText": "Zaloguj się, aby zobaczyć swoje sekrety.",
   "secrets.f.creator": "Utworzył(a)",
   "secrets.f.qHint": "Część komentarza, odnośnika lub tego, kto go otworzył",

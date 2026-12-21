@@ -1173,6 +1173,10 @@ function initSecret() {
 function person(name, user) {
   return name && user && name !== user ? `${name} · ${user}` : name || user || '';
 }
+/** A service account's name when it created the secret (audit actor "svc:<name>"), else ''. @param {any} c */
+const svcName = (c) => (c?.type === 'service_account' ? c.name || String(c.user || '').replace(/^svc:/, '') : '');
+/** The badge "Service account". */
+const svcBadge = () => Object.assign(document.createElement('span'), { className: 'badge', textContent: t('svc.badge') });
 /** "Name · address" of each address (names in the same order, "" unknown), groups after them as they are. @param {string[]} list @param {string[]} [names] */
 const persons = (list, names = []) => list.map((u, i) => person(names[i], u));
 
@@ -1212,11 +1216,13 @@ async function initReceipt() {
     showError(err, '');
     // Who created it and who is responsible (RECEIPT_ACCESS=signed-in).
     const resp = [...persons(data.responsible?.users || [], data.responsible?.names), ...(data.responsible?.groups || [])];
-    $('r-creator-row').hidden = !data.creator;
+    $('r-creator-row').hidden = !data.creator && !data.service;
     if (data.creator) $('r-creator').textContent = person(data.creator.name, data.creator.user);
+    // Owner right "secrets": the service account that created it, by its name and a badge.
+    if (data.service) $('r-creator').replaceChildren(data.service, ' ', svcBadge());
     $('r-responsible-row').hidden = !resp.length;
     $('r-responsible').textContent = resp.join(', ');
-    $('r-people').hidden = !data.creator && !resp.length;
+    $('r-people').hidden = !data.creator && !data.service && !resp.length;
     $('receipt-facts').hidden = false;
     const state = $('r-state');
     state.textContent = t(`receipt.state.${data.state}`);
@@ -1745,7 +1751,7 @@ function initSecrets(url) {
   const admin = $('admin-card');
   const canBurn = admin?.dataset.burn === '1';
   /** @param {any} s */
-  const who = (s) => (s.creator.token ? `${s.creator.user} (${s.creator.token})` : person(s.creator.name, s.creator.user) || t(`secrets.anonymous`));
+  const who = (s) => (s.creator.token ? `${svcName(s.creator) || s.creator.user} (${s.creator.token})` : person(s.creator.name, s.creator.user) || t(`secrets.anonymous`));
   let shown = 0;
   // One page at a time from the server; the filter starts at the first, a burn reloads this one.
   const load = async (offset = 0) => {
@@ -1800,7 +1806,10 @@ function initSecrets(url) {
           });
           act.append(btn);
         }
-        tr.append(cell(fmt(s.created)), cell(`${who(s)}${created ? ` · ${created}` : ''}`), cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : '', admin), ...(admin ? [act] : []));
+        const by = cell(who(s));
+        if (svcName(s.creator)) by.append(' ', svcBadge());
+        if (created) by.append(` · ${created}`);
+        tr.append(cell(fmt(s.created)), by, cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : '', admin), ...(admin ? [act] : []));
         return tr;
       }),
     );

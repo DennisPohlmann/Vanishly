@@ -1527,8 +1527,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   api.get('/v1/me/secrets/:ref', limit('read'), async (req, res) => {
     const { r, refs, details } = await myReceipt(req, res, 'status');
     await ev(req, res, 'receipt.viewed', { secret: refs, details: { state: r.state, ...details } });
-    // The creator: all they would see with the link, but no link (the key is not on the server).
-    res.json(receiptBody(r, { view: true, burn: true }, res, false));
+    // The creator: all they would see with the link, but no link (the key is not on the server); an owner: also which service account created it.
+    res.json({ ...receiptBody(r, { view: true, burn: true }, res, false), ...(details.service ? { service: details.service } : {}) });
   });
 
   api.post('/v1/me/secrets/:ref/burn', limit('read'), async (req, res) => {
