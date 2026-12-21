@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { duration } from '../src/app.js';
-import { RENAMED, SETTINGS, loadConfig, parseDuration, parseDurations } from '../src/config.js';
+import { RENAMED, SETTINGS, TLS_CIPHERS_DEFAULT, loadConfig, parseDuration, parseDurations } from '../src/config.js';
 import { makeCertificate } from './oidc-mock.js';
 
 test('TTL_OPTIONS: units, order, duplicates, limits', () => {
@@ -468,7 +468,12 @@ test('HTTPS in the container: TLS_CERT_FILE and TLS_KEY_FILE', () => {
   const both = { TLS_CERT_FILE: a.cert, TLS_KEY_FILE: a.key };
   const tls = /** @type {NonNullable<ReturnType<typeof loadConfig>['tls']>} */ (loadConfig(both).tls);
   assert.equal(tls.certFile, a.cert);
-  assert.deepEqual(tls.options, { cert: a.pem, key: readFileSync(a.key, 'utf8'), minVersion: 'TLSv1.2' });
+  // Defaults: TLS 1.2 and 1.3, ECDHE + AEAD suites, post-quantum key exchange first.
+  assert.deepEqual(tls.options, {
+    cert: a.pem, key: readFileSync(a.key, 'utf8'), minVersion: 'TLSv1.2', maxVersion: 'TLSv1.3', honorCipherOrder: true,
+    ciphers: TLS_CIPHERS_DEFAULT, ecdhCurve: 'X25519MLKEM768:X25519:secp256r1:secp384r1',
+  });
+  for (const suite of TLS_CIPHERS_DEFAULT.split(':')) assert.match(suite, /^ECDHE-(ECDSA|RSA)-(AES(128|256)-GCM-SHA(256|384)|CHACHA20-POLY1305)$/);
   assert.throws(() => loadConfig({ TLS_CERT_FILE: a.cert }), /TLS_CERT_FILE and TLS_KEY_FILE must be set together/);
   assert.throws(() => loadConfig({ TLS_KEY_FILE: a.key }), /must be set together/);
   assert.throws(() => loadConfig({ TLS_CERT_FILE: join(tmpdir(), 'vanishly-missing.pem'), TLS_KEY_FILE: a.key }), /TLS_CERT_FILE: cannot read .*vanishly-missing\.pem \(ENOENT\)/);
@@ -488,7 +493,7 @@ test('HTTPS in the container: TLS_CA_FILE, TLS_DH_PARAM_FILE, TLS_KEY_PASSPHRASE
   const f = (/** @type {string} */ name) => join(dir, name);
   const options = (/** @type {Record<string, string>} */ env) => /** @type {any} */ (loadConfig(env).tls).options;
   // Each needs TLS_CERT_FILE and TLS_KEY_FILE.
-  for (const [name, value] of [['TLS_CA_FILE', a.cert], ['TLS_DH_PARAM_FILE', a.cert], ['TLS_KEY_PASSPHRASE_FILE', a.cert], ['TLS_MIN_VERSION', 'TLSv1.3'], ['TLS_CIPHERS', 'ECDHE+AESGCM']]) {
+  for (const [name, value] of [['TLS_CA_FILE', a.cert], ['TLS_DH_PARAM_FILE', a.cert], ['TLS_KEY_PASSPHRASE_FILE', a.cert], ['TLS_MIN_VERSION', 'TLSv1.3'], ['TLS_CIPHERS', 'ECDHE+AESGCM'], ['TLS_GROUPS', 'X25519']]) {
     assert.throws(() => loadConfig({ [name]: value }), new RegExp(`${name} needs TLS_CERT_FILE and TLS_KEY_FILE`));
   }
   // TLS_CA_FILE: a PEM certificate (bundle).
@@ -516,6 +521,10 @@ test('HTTPS in the container: TLS_CA_FILE, TLS_DH_PARAM_FILE, TLS_KEY_PASSPHRASE
   assert.equal(options({ ...both, TLS_CIPHERS: 'ECDHE+AESGCM:ECDHE+CHACHA20:!aNULL' }).ciphers, 'ECDHE+AESGCM:ECDHE+CHACHA20:!aNULL');
   assert.throws(() => loadConfig({ ...both, TLS_CIPHERS: 'NO-SUCH-CIPHER' }), /no cipher match/);
   assert.throws(() => loadConfig({ ...both, TLS_CIPHERS: 'ECDHE AESGCM;x' }), /TLS_CIPHERS: an OpenSSL cipher list/);
+  // TLS_GROUPS: key exchange groups OpenSSL knows.
+  assert.equal(options({ ...both, TLS_GROUPS: 'X25519:secp384r1' }).ecdhCurve, 'X25519:secp384r1');
+  assert.throws(() => loadConfig({ ...both, TLS_GROUPS: 'X25519:no-such-group' }), /TLS_GROUPS: .* has a group this OpenSSL does not know/);
+  assert.throws(() => loadConfig({ ...both, TLS_GROUPS: 'X25519,P-256' }), /TLS_GROUPS: key exchange groups separated by :/);
 });
 
 /** @param {() => unknown} fn */

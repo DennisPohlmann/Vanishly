@@ -38,9 +38,10 @@ The container then does not come up (`docker compose logs vanishly`).
 | `TLS_KEY_FILE` | (none) | PEM file of the private key of `TLS_CERT_FILE` |
 | `TLS_KEY_PASSPHRASE_FILE` | (none) | File with the passphrase of an encrypted `TLS_KEY_FILE` (first line); never logged |
 | `TLS_CA_FILE` | (none) | PEM CA bundle for client certificates (mutual TLS, e.g. only the reverse proxy may connect): clients without a certificate of it are refused |
-| `TLS_DH_PARAM_FILE` | (none, no DHE suites) | PEM DH parameters for DHE cipher suites; only TLS 1.2 DHE suites use them, ECDHE and TLS 1.3 do not |
-| `TLS_MIN_VERSION` | `TLSv1.2` | Oldest TLS version accepted: `TLSv1.2` or `TLSv1.3` |
-| `TLS_CIPHERS` | (Node.js's list) | OpenSSL cipher list for TLS 1.2, e.g. `ECDHE+AESGCM:ECDHE+CHACHA20`; a list OpenSSL cannot use stops the start |
+| `TLS_DH_PARAM_FILE` | (none) | PEM DH parameters; only for DHE suites added to `TLS_CIPHERS` (the default has none; ECDHE and TLS 1.3 do not use them) |
+| `TLS_MIN_VERSION` | `TLSv1.2` | Oldest TLS version accepted: `TLSv1.2` (1.2 and 1.3) or `TLSv1.3` (1.3 only) |
+| `TLS_CIPHERS` | ECDHE with AES-GCM or ChaCha20-Poly1305, see [below](#https-in-the-container) | OpenSSL cipher list for TLS 1.2; a list OpenSSL cannot use stops the start |
+| `TLS_GROUPS` | `X25519MLKEM768:X25519:secp256r1:secp384r1` | Key exchange groups, preferred first: hybrid post-quantum ML-KEM, then classic ones for older clients; a group OpenSSL does not know stops the start |
 | `TRUST_PROXY` | `false` | Reverse proxies in front: a number of hops (`1`), `loopback`, or address ranges; needed for correct client IPs in the rate limits |
 | `HSTS_ENABLE` | `false` | Send `Strict-Transport-Security` (only if served via HTTPS) |
 | `SITE_NAME` | (the template's `siteName`, otherwise `Vanishly`) | Name in the header and in the browser tab title (`<page> - <name>`), e.g. `ACME Secrets`; at most 80 characters. Wins over `siteName` in `template.json` |
@@ -401,14 +402,29 @@ the file, never key material):
   client certificate: that works when the same CA signed the server
   certificate and the certificate allows client use (no extended key usage,
   or `clientAuth` next to `serverAuth`).
-- **`TLS_DH_PARAM_FILE`**: only for DHE cipher suites of TLS 1.2; ECDHE and
-  TLS 1.3 do not use it, so most setups need none. A standard group is
-  enough: `openssl genpkey -genparam -algorithm DH -pkeyopt group:ffdhe2048 -out dhparam.pem`.
+- **Defaults:** TLS 1.2 and 1.3 (no older versions), the server's order
+  of suites wins. TLS 1.3 uses its three AEAD suites (`TLS_AES_256_GCM_SHA384`,
+  `TLS_CHACHA20_POLY1305_SHA256`, `TLS_AES_128_GCM_SHA256`). TLS 1.2 uses a
+  "high" list of only ECDHE key exchange (forward secrecy) with AEAD
+  ciphers: `ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256`.
+  Not OpenSSL's `HIGH` keyword: that still has CBC suites and RSA key
+  exchange without forward secrecy. The key exchange offers the hybrid
+  post-quantum group `X25519MLKEM768` first (current browsers, curl and
+  OpenSSL 3.5 use it), then `X25519`, `secp256r1`, `secp384r1`; it
+  protects recorded traffic against later decryption by a quantum
+  computer ([SECURITY.md](SECURITY.md#quantum-computers)). The container
+  image (Node.js 26, OpenSSL 3.5) has it; with an older OpenSSL (a
+  distribution's Node.js) the default leaves it out.
+- **`TLS_DH_PARAM_FILE`**: only for DHE suites you add to `TLS_CIPHERS`
+  (the default has none); ECDHE and TLS 1.3 do not use it. A standard
+  group is enough: `openssl genpkey -genparam -algorithm DH -pkeyopt group:ffdhe2048 -out dhparam.pem`.
 - **`TLS_MIN_VERSION=TLSv1.3`** refuses TLS 1.2 clients; then
   `TLS_CIPHERS` and `TLS_DH_PARAM_FILE` have no effect.
-- **`TLS_CIPHERS`**: an OpenSSL cipher list for TLS 1.2 (TLS 1.3 suite
-  names such as `TLS_AES_256_GCM_SHA384` may be added); empty keeps
-  Node.js's list.
+- **`TLS_CIPHERS`**: an OpenSSL cipher list for TLS 1.2 instead of the
+  default (TLS 1.3 suite names such as `TLS_AES_256_GCM_SHA384` may be
+  added).
+- **`TLS_GROUPS`**: the key exchange groups instead of the default, e.g.
+  `X25519:secp256r1` without post-quantum.
 
 There is no host name setting: the client checks its host name against the
 certificate, and the server has nothing to choose with it (SNI picks a

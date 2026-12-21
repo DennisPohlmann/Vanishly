@@ -278,9 +278,12 @@ block. `TLS_MIN_VERSION`, `TLS_CIPHERS`, `TLS_DH_PARAM_FILE` and
 **Without a proxy**, Vanishly faces the clients itself: publish the port
 (e.g. `-p 443:3000`), use a certificate the browsers trust, set
 `BASE_URL=https://ots.example.com`, `HSTS_ENABLE=true` and keep
-`TRUST_PROXY=false`. There is no HTTP-to-HTTPS redirect then, and the TLS
-key exchange is Node.js's (`X25519MLKEM768` with the container image, see
-[SECURITY.md](SECURITY.md#quantum-computers)).
+`TRUST_PROXY=false`. There is no HTTP-to-HTTPS redirect then. The
+defaults allow TLS 1.2 and 1.3 with strong suites only and offer the
+post-quantum key exchange `X25519MLKEM768` first
+([CONFIG.md](CONFIG.md#https-in-the-container),
+[SECURITY.md](SECURITY.md#quantum-computers)); the `openssl s_client` check
+above works against the container too.
 
 ## 6. Own templates
 

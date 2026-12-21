@@ -78,6 +78,21 @@ test('serves HTTPS with TLS_CERT_FILE and TLS_KEY_FILE; the Dockerfile health ch
   assert.equal(await healthz(port, { ca: cert.pem }), 200);
   assert.equal(await healthcheck({ PORT: port, TLS_CERT_FILE: cert.cert }), 0);
   assert.equal(await healthcheck({ PORT: port }), 1, 'plain HTTP against the HTTPS port fails');
+
+  // The defaults, seen by an OpenSSL client: TLS 1.3 with post-quantum key
+  // exchange, TLS 1.2 only with ECDHE + AEAD.
+  /** @param {string[]} args */
+  const sClient = (...args) => spawnSync('openssl', ['s_client', '-connect', `127.0.0.1:${port}`, ...args], { input: '', encoding: 'utf8' }).stdout;
+  if (/^OpenSSL 3\.([5-9]|\d\d)|^OpenSSL [4-9]/.test(spawnSync('openssl', ['version'], { encoding: 'utf8' }).stdout)) {
+    assert.match(sClient('-groups', 'X25519MLKEM768'), /Negotiated TLS1\.3 group: X25519MLKEM768/);
+  }
+  assert.match(sClient(), /New, TLSv1\.3, Cipher is TLS_AES_256_GCM_SHA384/);
+  assert.match(sClient('-tls1_2'), /New, TLSv1\.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384/, 'the server order wins');
+  assert.match(sClient('-tls1_2', '-cipher', 'ECDHE-RSA-CHACHA20-POLY1305'), /Cipher is ECDHE-RSA-CHACHA20-POLY1305/);
+  for (const weak of ['ECDHE-RSA-AES128-SHA256', 'ECDHE-RSA-AES256-SHA', 'AES256-GCM-SHA384', 'DHE-RSA-AES128-GCM-SHA256']) {
+    assert.match(sClient('-tls1_2', '-cipher', weak), /Cipher is \(NONE\)/, `${weak} refused`);
+  }
+  assert.match(sClient('-tls1_1'), /Cipher is \(NONE\)/, 'TLS 1.1 refused');
 });
 
 test('TLS_CA_FILE (client certificates), encrypted key with TLS_KEY_PASSPHRASE_FILE, TLS_MIN_VERSION=TLSv1.3', { skip: !haveRedis && 'needs Redis' }, async (t) => {

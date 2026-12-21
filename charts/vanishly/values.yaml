@@ -88,10 +88,12 @@ config:
   TLS_CA_FILE: ""
   # PEM DH parameters for DHE suites (TLS 1.2 only; none: no DHE suites).
   TLS_DH_PARAM_FILE: ""
-  # Oldest TLS version: TLSv1.2 or TLSv1.3 (TLSv1.2).
+  # Oldest TLS version: TLSv1.2 or TLSv1.3 (TLSv1.2: 1.2 and 1.3).
   TLS_MIN_VERSION: ""
-  # OpenSSL cipher list for TLS 1.2, e.g. ECDHE+AESGCM:ECDHE+CHACHA20 (Node.js's list).
+  # OpenSSL cipher list for TLS 1.2 (ECDHE with AES-GCM or ChaCha20-Poly1305 only).
   TLS_CIPHERS: ""
+  # Key exchange groups, preferred first (X25519MLKEM768:X25519:secp256r1:secp384r1, post-quantum first).
+  TLS_GROUPS: ""
   # Reverse proxies in front: a number of hops (1), loopback, address ranges
   # (10.0.0.0/8), or false. Behind an ingress controller set it, otherwise
   # all clients share one rate limit bucket (the controller's address).

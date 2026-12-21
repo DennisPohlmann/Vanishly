@@ -312,7 +312,14 @@ function classes(v) {
 // also those added in LANG_TRANSLATIONS_DIR (checked in src/theme.js).
 const CONFIRM_TEXT_LANG = /^CONFIRM_TEXT_(?!ANY$)([A-Z]{2,3})$/;
 
-/** @typedef {{ certFile: string, keyFile: string, caFile: string, dhParamFile: string, passphraseFile: string, minVersion: 'TLSv1.2' | 'TLSv1.3', ciphers: string }} TlsSettings */
+/** @typedef {{ certFile: string, keyFile: string, caFile: string, dhParamFile: string, passphraseFile: string, minVersion: 'TLSv1.2' | 'TLSv1.3', ciphers: string, groups: string }} TlsSettings */
+
+// TLS 1.2 suites by default: ECDHE (forward secrecy) with AEAD only, no CBC,
+// RSA key exchange or SHA-1; TLS 1.3 keeps Node.js's three AEAD suites.
+export const TLS_CIPHERS_DEFAULT = 'ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256';
+// Key exchange: hybrid post-quantum ML-KEM first, classic groups for older clients.
+export const TLS_GROUPS_DEFAULT = 'X25519MLKEM768:X25519:secp256r1:secp384r1';
+const TLS_GROUPS_CLASSIC = 'X25519:secp256r1:secp384r1';
 
 /**
  * The secure context options of the HTTPS server from the TLS_* files, checked
@@ -333,7 +340,7 @@ export function readTls(t) {
   if (!cert.includes('-----BEGIN CERTIFICATE-----')) throw new Error(`TLS_CERT_FILE: ${t.certFile} holds no PEM certificate`);
   if (!/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(key)) throw new Error(`TLS_KEY_FILE: ${t.keyFile} holds no PEM private key`);
   /** @type {import('node:tls').SecureContextOptions} */
-  const opts = { cert, key, minVersion: t.minVersion };
+  const opts = { cert, key, minVersion: t.minVersion, maxVersion: 'TLSv1.3', ciphers: t.ciphers, honorCipherOrder: true, ecdhCurve: t.groups };
   if (t.passphraseFile) {
     // The first line, like the other *_FILE settings; never logged.
     opts.passphrase = read('TLS_KEY_PASSPHRASE_FILE', t.passphraseFile).split(/\r?\n/)[0];
@@ -348,7 +355,6 @@ export function readTls(t) {
     opts.dhparam = read('TLS_DH_PARAM_FILE', t.dhParamFile);
     if (!opts.dhparam.includes('-----BEGIN DH PARAMETERS-----')) throw new Error(`TLS_DH_PARAM_FILE: ${t.dhParamFile} holds no PEM DH parameters`);
   }
-  if (t.ciphers) opts.ciphers = t.ciphers;
   try {
     createSecureContext(opts);
   } catch (err) {
@@ -361,7 +367,7 @@ export function readTls(t) {
 // Every setting this app reads. A name one or two letters off one of these
 // is a typo (VEIWS_ENABLE) and stops the start, like any invalid value.
 export const SETTINGS = [
-  'PORT', 'HOST', 'TLS_CERT_FILE', 'TLS_KEY_FILE', 'TLS_KEY_PASSPHRASE_FILE', 'TLS_CA_FILE', 'TLS_DH_PARAM_FILE', 'TLS_MIN_VERSION', 'TLS_CIPHERS', 'BASE_URL', 'REDIS_URL', 'REDIS_URL_FILE', 'REDIS_TLS_CA_FILE', 'REDIS_PREFIX', 'TRUST_PROXY', 'HSTS_ENABLE',
+  'PORT', 'HOST', 'TLS_CERT_FILE', 'TLS_KEY_FILE', 'TLS_KEY_PASSPHRASE_FILE', 'TLS_CA_FILE', 'TLS_DH_PARAM_FILE', 'TLS_MIN_VERSION', 'TLS_CIPHERS', 'TLS_GROUPS', 'BASE_URL', 'REDIS_URL', 'REDIS_URL_FILE', 'REDIS_TLS_CA_FILE', 'REDIS_PREFIX', 'TRUST_PROXY', 'HSTS_ENABLE',
   'SITE_NAME', 'TEMPLATE', 'TEMPLATE_DIR', 'LANG_TRANSLATIONS_DIR', 'LANG_AVAILABLE', 'LANG_DEFAULT', 'THEME_DEFAULT_MODE',
   'TTL_OPTIONS', 'TTL_DEFAULT', 'TTL_MAX', 'VIEWS_MAX', 'SECRET_MAX_CHARS', 'SECRET_MIN_CHARS',
   'PASSPHRASE_MIN_LENGTH', 'PASSPHRASE_COMPLEXITY', 'PASSPHRASE_REQUIRED', 'PASSPHRASE_ATTEMPTS',
@@ -1332,7 +1338,7 @@ export function loadConfig(env = process.env) {
     }),
     // HTTPS in the container: both PEM files, or neither (plain HTTP).
     tls: (() => {
-      const extra = ['TLS_KEY_PASSPHRASE_FILE', 'TLS_CA_FILE', 'TLS_DH_PARAM_FILE', 'TLS_MIN_VERSION', 'TLS_CIPHERS'];
+      const extra = ['TLS_KEY_PASSPHRASE_FILE', 'TLS_CA_FILE', 'TLS_DH_PARAM_FILE', 'TLS_MIN_VERSION', 'TLS_CIPHERS', 'TLS_GROUPS'];
       if (!env.TLS_CERT_FILE && !env.TLS_KEY_FILE) {
         const set = extra.find((n) => env[n]);
         if (set) throw new Error(`${set} needs TLS_CERT_FILE and TLS_KEY_FILE (HTTPS in the container)`);
@@ -1347,8 +1353,20 @@ export function loadConfig(env = process.env) {
         caFile: env.TLS_CA_FILE || '',
         dhParamFile: env.TLS_DH_PARAM_FILE || '',
         minVersion: /** @type {'TLSv1.2' | 'TLSv1.3'} */ (str('TLS_MIN_VERSION', /^TLSv1\.[23]$/, 'TLSv1.2', 'TLSv1.2 or TLSv1.3')),
-        ciphers: str('TLS_CIPHERS', /^[\w:+!@=.,-]{1,2000}$/, '', 'an OpenSSL cipher list, e.g. ECDHE+AESGCM:ECDHE+CHACHA20'),
+        ciphers: str('TLS_CIPHERS', /^[\w:+!@=.,-]{1,2000}$/, TLS_CIPHERS_DEFAULT, 'an OpenSSL cipher list, e.g. ECDHE+AESGCM:ECDHE+CHACHA20'),
+        groups: str('TLS_GROUPS', /^[\w-]+(:[\w-]+){0,31}$/, '', 'key exchange groups separated by :, e.g. X25519MLKEM768:X25519'),
       };
+      const groupsWork = (/** @type {string} */ g) => {
+        try {
+          createSecureContext({ ecdhCurve: g });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      if (t.groups && !groupsWork(t.groups)) throw new Error(`TLS_GROUPS: ${t.groups} has a group this OpenSSL does not know (${process.versions.openssl})`);
+      // shortcut: OpenSSL before 3.5 (a distribution's Node.js) has no ML-KEM; the default then drops it.
+      if (!t.groups) t.groups = groupsWork(TLS_GROUPS_DEFAULT) ? TLS_GROUPS_DEFAULT : TLS_GROUPS_CLASSIC;
       // Read once here, so the server starts with exactly the files checked.
       return { ...t, options: readTls(t) };
     })(),

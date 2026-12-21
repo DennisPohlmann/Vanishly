@@ -220,6 +220,8 @@ with a classic method.
   it gets them the plain text or the key. Use the hybrid TLS key exchange
   `X25519MLKEM768` at the reverse proxy:
   [INSTALLATION.md](INSTALLATION.md#5-reverse-proxy) shows how to check it.
+  HTTPS in the container (`TLS_CERT_FILE`) offers it first by default
+  (`TLS_GROUPS`).
 - **Outgoing connections** (sign-in provider, audit webhook, OTLP, syslog
   over TLS, Redis over TLS) offer `X25519MLKEM768` when Node.js runs with
   OpenSSL 3.5 or newer, as in the container image (Node.js 26). The other

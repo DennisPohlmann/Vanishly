@@ -194,8 +194,9 @@ that CA). The kubelet has no client certificate, so the HTTP probes become
 TCP checks of the port; the `helm test` pod shows the Secret's own
 certificate. With `config.TLS_CA_FILE` from your own volume instead, set
 `tests.enabled: false`: the test pod has no certificate to show. The other TLS settings (`TLS_MIN_VERSION`,
-`TLS_CIPHERS`, `TLS_DH_PARAM_FILE`, `TLS_KEY_PASSPHRASE_FILE`) go into
-`config` as usual (files from `extraVolumes`).
+`TLS_CIPHERS`, `TLS_GROUPS`, `TLS_DH_PARAM_FILE`, `TLS_KEY_PASSPHRASE_FILE`)
+go into `config` as usual (files from `extraVolumes`); the defaults allow
+TLS 1.2 and 1.3 with strong suites only and post-quantum key exchange first.
 
 ### Labels, annotations and overrides
 
