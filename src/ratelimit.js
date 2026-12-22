@@ -3,7 +3,7 @@
 // RATE_LIMIT_KEY shares the same fixed windows; the client IP is HMACed before it reaches the
 // middleware's store or its debug output.
 
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 /** @typedef {import('./store.js').Store} Store */
 
@@ -55,7 +55,8 @@ export function limiter({ store, bucket, limit, window, onLimit, skip }) {
     windowMs: window * 1000,
     limit,
     store: /** @type {import('express-rate-limit').Store} */ (new RedisCounter(store, bucket, window)),
-    keyGenerator: (req) => store.ipKey(req.ip || ''),
+    // IPv6 per /56 (the library's default): a client holds a whole prefix and could take a new address per request.
+    keyGenerator: (req) => store.ipKey(ipKeyGenerator(req.ip || '')),
     skip: (req) => !limit || Boolean(skip?.(req)),
     // Answers as before: only Retry-After (set by onLimit), no RateLimit-* headers.
     standardHeaders: false,

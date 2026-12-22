@@ -900,8 +900,10 @@ test('rate limits: 429 with Retry-After, per client IP, shared Redis counter, 0 
   // A second replica on the same Redis shares the counter.
   const two = await serve({ RATE_LIMIT_READ: '3', RATE_LIMIT_CREATE: '1000' });
   const off = await serve({ RATE_LIMIT_READ: '0', RATE_LIMIT_CREATE: '1000' });
+  const six = await serve({ RATE_LIMIT_READ: '3', RATE_LIMIT_CREATE: '1000', TRUST_PROXY: 'true' });
   try {
     await store.resetHits('read', store.ipKey('127.0.0.1'));
+    await store.resetHits('read', store.ipKey('2001:db8::/56'));
     // TRUST_PROXY=false: a forged X-Forwarded-For changes nothing.
     /** @param {string} b @param {number} i */
     const get = (b, i) => fetch(`${b}/api/v1/secrets/${id}`, { headers: { 'X-Forwarded-For': `198.51.100.${i}` } });
@@ -918,9 +920,15 @@ test('rate limits: 429 with Retry-After, per client IP, shared Redis counter, 0 
     // The counter is the one store.rateLimit() uses (same Redis key).
     assert.equal((await store.rateLimit('read', '127.0.0.1', 3, 60)).ok, false);
     for (let i = 0; i < 5; i++) assert.notEqual((await get(off.b, i)).status, 429);
+    // IPv6 counts per /56: a new address in the same prefix gets no new budget.
+    const v6 = (/** @type {number} */ i) => fetch(`${six.b}/api/v1/secrets/${id}`, { headers: { 'X-Forwarded-For': `2001:db8:0:${i}::${i + 1}` } });
+    const six6 = [];
+    for (let i = 0; i < 4; i++) six6.push((await v6(i)).status);
+    assert.deepEqual(six6.map((c) => c === 429), [false, false, false, true], six6.join(','));
   } finally {
     await store.resetHits('read', store.ipKey('127.0.0.1'));
-    for (const s of [one, two, off]) s.srv.close();
+    await store.resetHits('read', store.ipKey('2001:db8::/56'));
+    for (const s of [one, two, off, six]) s.srv.close();
   }
 });
 

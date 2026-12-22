@@ -75,7 +75,7 @@ The container then does not come up (`docker compose logs vanishly`).
 | `GENERATOR_EXTENDED_NO_VOWELS` | `false` | `true`: starts with "no vowels" ticked |
 | `GENERATOR_EXTENDED_EXCLUDE` | (none) | Starting "leave out these characters", at most 200 characters |
 | `RECEIPT_KEEP` | `7d` | How long a receipt (the status page) stays after its secret expired, `0` to `1y`, e.g. `1m`, `30d`, `6mo`, `1y` ([durations](#durations)); `0`: it goes with the secret |
-| `RATE_LIMIT_CREATE` | `30` | New secrets per client IP and window; `0` = off |
+| `RATE_LIMIT_CREATE` | `30` | New secrets per client IP (IPv6: per /56) and window; `0` = off |
 | `RATE_LIMIT_READ` | `120` | Reads, reveals, receipts and burns per client IP and window; with sign-in also `/auth/login` and `/auth/callback` (own counter), with `MCP_OAUTH_ENABLE` also `/oauth/*` (own counter), with MCP also `/mcp` (own counter). With sign-in, all requests of one client IP together (not static files, `/healthz`) may reach 10 × the larger of `RATE_LIMIT_READ` and `RATE_LIMIT_CREATE` per window. `0` = off |
 | `RATE_LIMIT_WINDOW` | `10m` | Window of the rate limits, `1s` to `1d` ([durations](#durations)) |
 | `RATE_LIMIT_KEY` (`_FILE`) | (random per process) | At least 32 characters, no whitespace (`openssl rand -base64 48`): keys the IP hashes of the rate limits. Use the same value on all replicas so they share the limits. Unset: a random key per process, so limits are per process and reset on restart, with a warning at start (fine for one replica). Changing it starts the counters over. The Helm chart generates one |

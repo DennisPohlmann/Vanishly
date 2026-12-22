@@ -250,8 +250,8 @@ with a classic method.
 
 ## Abuse protection
 
-- Rate limits per client IP for creating and for reading
-  (`RATE_LIMIT_*`). Behind a reverse proxy set `TRUST_PROXY`, or every
+- Rate limits per client IP (IPv6 per /56 prefix, which one client usually
+  holds) for creating and for reading (`RATE_LIMIT_*`). Behind a reverse proxy set `TRUST_PROXY`, or every
   visitor counts as the proxy; set it as narrow as you can, and make sure
   only the proxy can reach Vanishly (in Kubernetes: `networkPolicy` with
   `ingress.from` limited to the ingress controller), or anything else in
@@ -447,7 +447,7 @@ those points are listed once as **Operator**. Status words as in the
 | 2.2.2, 3.1.4 TLS | Operator | TLS and the HTTP-to-HTTPS redirect at the reverse proxy, `HSTS_ENABLE=true`; proxy to container over TLS with `TLS_CERT_FILE`/`TLS_KEY_FILE` (only the proxy with `TLS_CA_FILE`, client certificates); Redis over TLS with `rediss://` and `REDIS_TLS_CA_FILE` |
 | 2.2.3 Request validation and authorization | Pass | every field checked on the server (types, base64url patterns, lengths, ranges); ids through `validId()`; body size limit; IP lists, scopes and recipients before anything is read or changed |
 | 2.2.4 Response validation | Pass | answers built field by field, never whole records; salt and views only for recipients; admins see metadata only; contract test |
-| 2.2.5 Rate limits | Pass | per client IP (`RATE_LIMIT_*`, shared in Redis, IPs HMACed), per token (`API_TOKEN_RATE_LIMIT`), own counters for sign-in, OAuth and MCP, `429` with `Retry-After`. WAF and DDoS protection: operator |
+| 2.2.5 Rate limits | Pass | per client IP, IPv6 per /56 (`RATE_LIMIT_*`, shared in Redis, IPs HMACed), per token (`API_TOKEN_RATE_LIMIT`), own counters for sign-in, OAuth and MCP, `429` with `Retry-After`. WAF and DDoS protection: operator |
 | 2.2.6, 2.3.3, 2.4.6, 4.1.1, 4.1.2 Logging | Pass | access log without ids or query strings (IPs and user agents only in the `combined` format); the [audit log](#audit-log-and-api-tokens) with hash chain, never secrets, keys or full tokens; shipping to a SIEM (syslog, OTLP, webhook) |
 | 2.3.1, 2.3.2 Errors | Pass | one shape `{"error", "message"}`, no stack traces or internals (`500 internal`); status codes as meant (`401`, `403`, `404`, `405` with `Allow`, `409`, `410`, `413`, `422`, `429`, `502`, `503`) |
 | 2.3.5 Error recovery | Pass | fail-closed view taking, `AUDIT_LOG_FAIL=closed`, `/healthz` with a write check |
