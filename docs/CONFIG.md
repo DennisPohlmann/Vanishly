@@ -862,7 +862,9 @@ and (Entra) tenant. Per provider: [Entra](providers/entra.md#api-tokens)
 that user; a token of an app (client credentials) can create secrets, but
 has no user and so cannot open restricted ones; the log and the pages
 name it by its display name where the token carries one (Entra:
-`app_displayname`), otherwise by its client id. Without
+`app_displayname`), otherwise by its client id. A provider token is no
+session: it cannot use the admin API, make API tokens or act as owner of a
+service account (403 `session_required`). Without
 `AUTH_API_AUDIENCE`, scripts can only create secrets with
 `AUTH_CREATE=anyone` and cannot open restricted ones.
 

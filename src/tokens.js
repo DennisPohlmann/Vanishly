@@ -137,7 +137,7 @@ export class Tokens {
    * @param {import('./auth.js').User | null} user
    */
   mayCreate(user) {
-    if (!user?.user || user.app || user.token) return false;
+    if (!user?.user || user.app || user.token || user.bearer) return false;
     const { users, groups } = this.c;
     if (!users.length && !groups.length) return true;
     return users.includes(user.user) || groups.some((g) => user.ids.includes(this.hash('g', g)));

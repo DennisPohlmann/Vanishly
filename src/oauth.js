@@ -263,7 +263,7 @@ export function oauthRouter({ auth, tokens, store, origin, userOf, ev, page, err
    */
   const person = async (res) => {
     const u = userOf(res);
-    if (!u || u.token || u.app) return { u: null, why: 'login' };
+    if (!u || u.token || u.app || u.bearer) return { u: null, why: 'login' };
     if (!tokens.mayCreate(u)) return { u, why: 'oauth.notAllowed' };
     const policy = await tokens.policy(u.user, u.ids);
     if (!policy.scopes.some((s) => SCOPES.includes(s))) return { u, why: 'oauth.notAllowed' };

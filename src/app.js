@@ -1274,7 +1274,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const sessionUser = (res) => {
     const u = userOf(res);
     if (!u || u.app || !u.user) throw new ApiError(401, 'login_required', 'Sign in first');
-    if (u.token) throw new ApiError(403, 'session_required', 'API tokens are managed on the API tokens page, not with a token');
+    if (u.token || u.bearer) throw new ApiError(403, 'session_required', 'Only with a session (sign-in on the pages), not with a token');
     return u;
   };
   /**
@@ -1495,7 +1495,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * @param {import('./auth.js').User} u @returns {Promise<Set<string>>}
    */
   const ownedCreators = async (u) => {
-    if (!ownersOn || !tokens || u.token) return new Set();
+    if (!ownersOn || !tokens || u.token || u.bearer) return new Set();
     const list = await tokens.ownedServices(u.ids, (s) => isOwnerOf(s, u) && ownerRights(s).includes('secrets'));
     return new Set(list.map((s) => `svc:${s.name}`.toLowerCase()));
   };
@@ -2132,7 +2132,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   if (ownersOn && tokens) {
     app.use(async (req, res, next) => {
       const u = userOf(res);
-      if (req.method === 'GET' && u?.user && !u.token && !u.app) res.locals.ownsSvc = await tokens
+      if (req.method === 'GET' && u?.user && !u.token && !u.app && !u.bearer) res.locals.ownsSvc = await tokens
           .ownedServices(u.ids, (s) => isOwnerOf(s, u), 1)
           .then((l) => l.length > 0)
           .catch(() => false);

@@ -23,7 +23,7 @@ import { Users } from './users.js';
 /** @typedef {NonNullable<import('./config.js').Config['auth']>} AuthConfig */
 /**
  * @typedef {{ name: string, user: string, mail?: string, email?: string, ids: string[], app?: boolean,
- *   token?: { id: string, name: string, scopes: string[] }, service?: string, admin?: boolean, sv?: string }} User
+ *   token?: { id: string, name: string, scopes: string[] }, service?: string, admin?: boolean, sv?: string, bearer?: boolean }} User
  * user: the sign-in address (the key); mail: the address shown instead (ENTRA_SHOW_ADDRESS=mail);
  * email: Entra: the mail address when it differs from user (for the audit log);
  * ids: the recipient hashes this user matches (addresses and groups);
@@ -318,7 +318,7 @@ export class Auth {
    * @param {User | null} user
    */
   isAdmin(user) {
-    if (!user?.user || user.app || user.token) return false;
+    if (!user?.user || user.app || user.token || user.bearer) return false;
     const { users, groups } = this.c.admin;
     return Boolean(user.admin) || users.includes(user.user) || groups.some((g) => user.ids.includes(this.hash('g', g)));
   }
@@ -690,7 +690,9 @@ export class Auth {
         // Entra (v1 tokens) names the app; its id only where it does not.
         return { name: String(payload.app_displayname || payload.azp || payload.appid || 'app'), user: '', ids: [], app: true };
       }
-      return await this.identity(payload);
+      // A provider token acts as a signed-in user, never as a session (tokens, admin API, owners).
+      const who = await this.identity(payload);
+      return who && { ...who, bearer: true };
     } catch {
       return null;
     }

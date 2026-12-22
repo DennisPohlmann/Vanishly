@@ -616,6 +616,20 @@ test('API bearer tokens: create, open; other tenants and audiences refused', opt
   assert.equal((await call('/api/v1/me', { bearer: 'not.a.token' })).data.signedIn, false);
 });
 
+test('provider tokens (AUTH_API_AUDIENCE) are no session: no admin API, no API tokens', opts, async () => {
+  const { call, login } = await startApp({ AUTH_API_AUDIENCE: `api://${CLIENT}`, API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'alice@example.com' });
+  const alice = await mock.sign(ALICE, { aud: `api://${CLIENT}` });
+  assert.equal((await call('/api/v1/me', { bearer: alice })).data.signedIn, true);
+  assert.equal((await call('/api/v1/admin/status', { bearer: alice })).data.error, 'session_required');
+  assert.equal((await call('/api/v1/tokens', { bearer: alice })).data.error, 'session_required');
+  const made = await call('/api/v1/tokens', { bearer: alice, body: { name: 'x', scopes: ['create'] } });
+  assert.equal(made.status, 403);
+  assert.equal(made.data.error, 'session_required');
+  // The same person with a session is admin.
+  const cookie = (await login(ALICE)).cookie;
+  assert.equal((await call('/api/v1/admin/status', { cookie })).status, 200);
+});
+
 test('sign-in tokens from another tenant are refused; Entra e-mail only when verified', opts, async () => {
   const { login, call } = await startApp();
   const r = await login({ ...ALICE, tid: OTHER_TENANT });
