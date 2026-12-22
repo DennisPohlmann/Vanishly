@@ -416,7 +416,6 @@ async function withApp(env, fn) {
   }
 }
 
-/**
 test('RECEIPT_SHARE_LINK_ENABLE: the status link has no key by default; on, a second one with the key', opts, async () => {
   for (const on of [false, true]) {
     await withApp({ API_SERVER_CREATE_ENABLE: 'true', ...(on ? { RECEIPT_SHARE_LINK_ENABLE: 'true' } : {}) }, async (b) => {
@@ -432,6 +431,7 @@ test('RECEIPT_SHARE_LINK_ENABLE: the status link has no key by default; on, a se
   }
 });
 
+/**
  * The page language and the Set-Cookie header of a request.
  * @param {string} url
  * @param {Record<string, string>} [headers]
