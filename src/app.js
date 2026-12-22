@@ -144,6 +144,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const audit = auditIn === undefined ? (config.audit ? new Audit(config.audit, { redis: store.redis, p: store.p, version }) : null) : auditIn;
   // API_TOKEN_ENABLE (src/tokens.js): personal API tokens; needs sign-in.
   const tokens = auth?.c.tokens ? new Tokens(auth.c.tokens, store, auth.c, (k, v) => auth.hash(k, v)) : null;
+  if (tokens && auth?.directory) tokens.groupsNow = (sub, email) => auth.groupsNow(sub, email);
   app.locals.audit = audit;
   app.locals.tokens = tokens;
   // AUTH_PROVIDER=local: the accounts (src/server.js creates the first admin).

@@ -157,6 +157,8 @@ export async function startMock(opts) {
       mock.graphCalls++;
       if (req.headers.authorization !== 'Bearer graph-app-token') return json(res, 401, { error: { code: 'InvalidAuthenticationToken' } });
       const m = /^\/v1\.0\/users\/([0-9a-f-]{36})\/getMemberGroups$/.exec(p);
+      // null: a user the tenant no longer has.
+      if (m && req.method === 'POST' && mock.memberGroups[m[1]] === null) return json(res, 404, { error: { code: 'Request_ResourceNotFound' } });
       if (m && req.method === 'POST') return json(res, 200, { value: mock.memberGroups[m[1]] || [] });
       const u = /^\/v1\.0\/users\/([0-9a-f-]{36})$/.exec(p);
       if (u && url.searchParams.get('$select') === 'mail') return json(res, 200, { mail: mock.mail[u[1]] || null });

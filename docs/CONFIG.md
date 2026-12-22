@@ -976,9 +976,14 @@ curl -s -X POST https://ots.example.com/api/v1/share \
   `API_TOKEN_IP_BINDING=required`, `API_TOKEN_MAX_EXPIRY=1y`,
   `API_TOKEN_COMMENT=required`. Behind a reverse proxy set `TRUST_PROXY`
   right, or the proxy's address is checked instead of the caller's.
-- A token picks up the owner's groups at each sign-in of the owner. Until then it
-  keeps the old ones: for a leaver revoke the tokens in "Admin", or set
-  `API_TOKEN_MAX_EXPIRY`.
+- A token picks up the owner's groups at each sign-in of the owner. With a
+  directory that knows the groups (`ENTRA_GRAPH_ENABLE=true`, Google with
+  `DIRECTORY_ENABLE=true`) it asks it again when used (kept 5 minutes): a group
+  left at the provider counts no more, and a user the directory no longer has
+  (`404`) has no working tokens; when the directory cannot answer, the groups
+  of the last sign-in count. Without such a directory the token keeps the old
+  groups until the next sign-in: for a leaver revoke the tokens in "Admin", or
+  set `API_TOKEN_MAX_EXPIRY`.
 
 ## Admin interface
 

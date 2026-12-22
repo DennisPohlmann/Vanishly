@@ -78,7 +78,8 @@ export function ipAllowed(ipIn, nets) {
 
 /**
  * @typedef {{ id: string, name: string, owner: string, ownerName: string, ids: string[], created: number,
- *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string, prefix: string }} TokenRecord
+ *   expires: number, ips: string[], scopes: string[], revoked: number, used: number, revokedBy: string, svc: string, aud: string, prefix: string,
+ *   sub: string, uids: string[] }} TokenRecord
  *   svc: the service account it belongs to ('' for a person's token); aud: 'mcp' or '' (the whole API)
  * @typedef {{ name: string, note: string, owners: string[], ownerGroups: string[], ownerRights: string[], ips: string[], enabled: boolean,
  *   max: number | null, created: number, by: string, byName: string, updated: number }} Service a service account;
@@ -120,6 +121,19 @@ export class Tokens {
     this.p = store.p;
     this.pepper = createHmac('sha256', authCfg.secret).update('vanishly api tokens v1').digest();
     this.hash = hash;
+    /** The owner's current groups from the directory (src/app.js: Auth.groupsNow), or null. @type {((sub: string, email: string) => Promise<string[] | 'gone' | null>) | null} */
+    this.groupsNow = null;
+  }
+
+  /**
+   * What a token stores about the owner's sign-in: the subject and the
+   * recipient hashes without the groups, so the groups can be checked again.
+   * @param {{ sub?: string, groups?: string[], ids: string[] }} who
+   */
+  idp(who) {
+    if (!who.sub || !who.groups) return {};
+    const g = new Set(who.groups.map((x) => this.hash('g', x)));
+    return { sub: who.sub, uids: who.ids.filter((i) => !g.has(i)).join(' ') };
   }
 
   /** @param {string} token */
@@ -151,6 +165,8 @@ export class Tokens {
       owner: h.own || '',
       ownerName: h.nm || '',
       ids: (h.ids || '').split(' ').filter(Boolean),
+      sub: h.sub || '',
+      uids: (h.uids || '').split(' ').filter(Boolean),
       created: Number(h.created || 0),
       expires: Number(h.expires || 0),
       ips: (h.ips || '').split(' ').filter(Boolean),
@@ -195,7 +211,7 @@ export class Tokens {
   async create(user, b, o = {}) {
     // What this user may give a token (API_TOKEN_ALLOWED_SCOPES, by group, admin policy).
     const policy = await this.policy(user.user, user.ids);
-    return this.issue({ owner: user.user, ownerName: user.name || user.user, ids: user.ids, svc: '' }, b, {
+    return this.issue({ owner: user.user, ownerName: user.name || user.user, ids: user.ids, svc: '', idp: this.idp(user) }, b, {
       allowed: policy.scopes,
       defaults: this.defaultScopes(policy),
       max: policy.max,
@@ -207,7 +223,7 @@ export class Tokens {
 
   /**
    * Makes a token for a user or a service account under the given rules.
-   * @param {{ owner: string, ownerName: string, ids: string[], svc: string }} who
+   * @param {{ owner: string, ownerName: string, ids: string[], svc: string, idp?: Record<string, string> }} who
    * @param {{ name?: unknown, expires?: unknown, ips?: unknown, scopes?: unknown }} b
    * @param {{ allowed: string[], defaults: string[], max: number, maxExpiry: string, ipsRequired: boolean, aud?: string, expiry?: string }} rules
    * @returns {Promise<{ token: string, record: TokenRecord } | { error: string, message: string, active?: number, max?: number, allowed?: string[], maxExpiry?: string }>}
@@ -254,6 +270,7 @@ export class Tokens {
       own: who.owner,
       nm: who.ownerName,
       ids: who.ids.join(' '),
+      ...who.idp,
       name,
       created: String(now),
       expires: String(expires),
@@ -370,6 +387,13 @@ export class Tokens {
       const a = this.c.adminTokens;
       const scopes = record.scopes.filter((s) => !PRIVILEGED.includes(s) || (a.enabled && (!a.requireIp || record.ips.length > 0)));
       return { ok: true, record, scopes, policy: { scopes: record.scopes, max: 0, source: 'default' } };
+    }
+    // With a directory: the owner's groups of now, not of the last sign-in; a
+    // user the directory no longer knows has no tokens.
+    if (this.groupsNow && record.sub && record.uids.length) {
+      const now = await this.groupsNow(record.sub, record.owner);
+      if (now === 'gone') return { ok: false, reason: 'revoked', record };
+      if (now) record.ids = [...record.uids, ...now.map((g) => this.hash('g', g))];
     }
     // Only while the owner may still make tokens (API_TOKEN_USERS / API_TOKEN_GROUPS,
     // groups as of the last sign-in): taking a user off the list stops their tokens.
@@ -504,7 +528,7 @@ export class Tokens {
   async refresh(who) {
     if (!who.user) return;
     for (const r of await this.list(who.user)) {
-      if (!r.revoked) await this.redis.hSet(`${this.p}tok:${r.id}`, { ids: who.ids.join(' '), nm: who.name || who.user });
+      if (!r.revoked) await this.redis.hSet(`${this.p}tok:${r.id}`, { ids: who.ids.join(' '), nm: who.name || who.user, ...this.idp(who) });
     }
   }
 

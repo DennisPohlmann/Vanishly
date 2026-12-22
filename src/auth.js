@@ -23,7 +23,8 @@ import { Users } from './users.js';
 /** @typedef {NonNullable<import('./config.js').Config['auth']>} AuthConfig */
 /**
  * @typedef {{ name: string, user: string, mail?: string, email?: string, ids: string[], app?: boolean,
- *   token?: { id: string, name: string, scopes: string[] }, service?: string, admin?: boolean, sv?: string, bearer?: boolean }} User
+ *   token?: { id: string, name: string, scopes: string[] }, service?: string, admin?: boolean, sv?: string, bearer?: boolean,
+ *   sub?: string, groups?: string[] }} User
  * user: the sign-in address (the key); mail: the address shown instead (ENTRA_SHOW_ADDRESS=mail);
  * email: Entra: the mail address when it differs from user (for the audit log);
  * ids: the recipient hashes this user matches (addresses and groups);
@@ -77,7 +78,7 @@ export class Auth {
     this.directory = createDirectory(cfg, { fetch: this.fetch, oidc: () => this.oidc() });
     /** @type {string} origins of the provider for form-action (see csp()) */
     this.formOrigins = '';
-    /** @type {Map<string, { ids: string[], until: number }>} groups of API callers, 5 minutes */
+    /** @type {Map<string, { ids: string[], until: number, gone?: boolean }>} groups of API callers and token owners (now:<sub>), 5 minutes */
     this.groupCache = new Map();
     /** @type {Map<string, { mail: string, until: number }>} mail addresses from the directory, 5 minutes */
     this.mailCache = new Map();
@@ -244,7 +245,43 @@ export class Auth {
     for (const g of groups) ids.push(this.hash('g', g));
     const name = typeof claims.name === 'string' && claims.name.trim() ? claims.name.trim() : user[0] || '';
     const other = mail && mail !== user[0] ? mail : '';
-    return { name: name.slice(0, 100), user: user[0] || '', ...(this.c.showMail && other ? { mail: other } : {}), ...(other ? { email: other } : {}), ids };
+    // sub and groups: for API tokens, which check the groups again at the directory (groupsNow).
+    const sub = typeof claims.oid === 'string' ? claims.oid : typeof claims.sub === 'string' ? claims.sub : '';
+    return { name: name.slice(0, 100), user: user[0] || '', ...(this.c.showMail && other ? { mail: other } : {}), ...(other ? { email: other } : {}), ids, ...(sub ? { sub } : {}), groups };
+  }
+
+  /**
+   * The current groups of a token's owner from the directory (ENTRA_GRAPH_ENABLE,
+   * DIRECTORY_ENABLE), as groupsOf: null when there is no directory or it could
+   * not answer (the token keeps the groups of the last sign-in), 'gone' when the
+   * directory no longer knows the user. Kept 5 minutes.
+   * @param {string} sub oid (Entra) or sub @param {string} email
+   * @returns {Promise<string[] | 'gone' | null>}
+   */
+  async groupsNow(sub, email) {
+    if (!this.directory || !sub) return null;
+    const key = `now:${sub}`;
+    const cached = this.groupCache.get(key);
+    if (cached && cached.until > Date.now()) return cached.gone ? 'gone' : cached.ids;
+    /** @type {string[] | null} */
+    let found;
+    try {
+      // _claim_names: as a token with too many groups, so Entra asks Graph.
+      found = await this.directory.groupsOf({ oid: sub, sub, email, _claim_names: { groups: 'src1' } });
+    } catch (err) {
+      if (!/ answered 404$/.test(/** @type {Error} */ (err).message)) return null;
+      this.groupCache.set(key, { ids: [], gone: true, until: Date.now() + 300000 });
+      return 'gone';
+    }
+    if (!found) return null;
+    const { any, list } = this.c.groups;
+    const extra = this.c.extraGroups || [];
+    const all = any || Boolean(this.c.tokens?.adminPolicy);
+    const groups = found.map((g) => this.group(g)).filter(Boolean);
+    const ids = all ? groups : groups.filter((g) => list.some((l) => l.id === g) || extra.includes(g));
+    this.groupCache.set(key, { ids, until: Date.now() + 300000 });
+    if (this.groupCache.size > 1000) this.groupCache.delete(this.groupCache.keys().next().value || '');
+    return ids;
   }
 
   /**
@@ -540,7 +577,7 @@ export class Auth {
     const now = String(Date.now());
     await this.redis
       .multi()
-      .hSet(key, { name: who.name, user: who.user, ...(who.mail ? { mail: who.mail } : {}), ...(who.email ? { email: who.email } : {}), ids: who.ids.join(' '), created: now, ...(this.c.sessionIdle ? { seen: now } : {}), ...(idToken ? { it: idToken } : {}), ...(who.sv ? { sv: who.sv } : {}) })
+      .hSet(key, { name: who.name, user: who.user, ...(who.mail ? { mail: who.mail } : {}), ...(who.email ? { email: who.email } : {}), ids: who.ids.join(' '), ...(who.sub && who.groups ? { sub: who.sub, gr: JSON.stringify(who.groups) } : {}), created: now, ...(this.c.sessionIdle ? { seen: now } : {}), ...(idToken ? { it: idToken } : {}), ...(who.sv ? { sv: who.sv } : {}) })
       .expire(key, this.c.sessionIdle ? Math.min(this.c.sessionTtl, this.c.sessionIdle + IDLE_GRACE) : this.c.sessionTtl)
       .exec();
     return sid;
@@ -645,7 +682,12 @@ export class Auth {
       const u = await this.users.get(h.user);
       return u && !u.disabled && u.sv === h.sv ? this.users.identity(u) : null;
     }
-    return { name: h.name, user: h.user, ...(h.mail ? { mail: h.mail } : {}), ...(h.email ? { email: h.email } : {}), ids: h.ids.split(' ').filter(Boolean) };
+    /** @type {string[] | undefined} */
+    let groups;
+    try {
+      groups = h.gr ? strings(JSON.parse(h.gr)) : undefined;
+    } catch {}
+    return { name: h.name, user: h.user, ...(h.mail ? { mail: h.mail } : {}), ...(h.email ? { email: h.email } : {}), ids: h.ids.split(' ').filter(Boolean), ...(h.sub && groups ? { sub: h.sub, groups } : {}) };
   }
 
   /**

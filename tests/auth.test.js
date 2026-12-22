@@ -413,6 +413,25 @@ test('RECIPIENTS_GROUPS=*: group search and overage via Graph', opts, async () =
   assert.deepEqual(mine.data.secrets[0].recipients, ['IT Admins · it-admins@example.com']);
 });
 
+test('API tokens with Graph: groups of now, not of the last sign-in; a user the tenant no longer has, no tokens', opts, async () => {
+  const { call, login } = await startApp({ RECIPIENTS_GROUPS: '*', ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true' });
+  mock.memberGroups[CAROL.oid] = [IT];
+  const alice = (await login(ALICE)).cookie;
+  const carol = (await login({ ...CAROL, _claim_names: { groups: 'src1' } })).cookie;
+  const t = (await call('/api/v1/tokens', { cookie: carol, body: { name: 'cli', scopes: ['read'] } })).data.token;
+  const c = await create(call, alice, { recipientGroups: [IT] });
+  // Carol leaves the group in Entra and does not sign in again: her token no longer opens it.
+  mock.memberGroups[CAROL.oid] = [];
+  assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { bearer: t, body: {} })).data.error, 'not_recipient');
+  // Bob is deleted in Entra: his token is refused.
+  const bob = (await login(BOB)).cookie;
+  const b = (await call('/api/v1/tokens', { cookie: bob, body: { name: 'cli', scopes: ['read'] } })).data.token;
+  mock.memberGroups[BOB.oid] = null;
+  assert.equal((await call('/api/v1/me', { bearer: b })).status, 401);
+  delete mock.memberGroups[BOB.oid];
+  delete mock.memberGroups[CAROL.oid];
+});
+
 test('ENTRA_CLIENT_CERTIFICATE_FILE: sign-in and Graph with a client assertion instead of the secret', opts, async () => {
   const c = makeCertificate();
   mock.clientCert = c.pem;
