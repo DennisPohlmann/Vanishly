@@ -9,6 +9,7 @@ import { createApp } from '../src/app.js';
 import { loadConfig } from './defaults.js';
 import { Store } from '../src/store.js';
 import { loadTheme } from '../src/theme.js';
+import { Auth } from '../src/auth.js';
 import { encryptSecret, unlockKey, verifierFor, decryptSecret } from '../public/js/vanishly-crypto.js';
 import { makeCertificate, startMock } from './oidc-mock.js';
 
@@ -679,6 +680,17 @@ test('API_TOKEN_MAX_EXPIRY of today: a lowered limit also ends older tokens, "ne
   assert.equal(r.data.error, 'token_expired');
   // Without the limit it works again: nothing was changed in Redis.
   assert.equal((await call('/api/v1/me', { bearer: made.token })).data.signedIn, true);
+});
+
+test('HTTPS: the login state counts only with the __Host- cookie of this host (no login CSRF from a sibling subdomain)', () => {
+  const cfg = loadConfig({ BASE_URL: 'https://ots.example.com', AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40) });
+  const a = new Auth(/** @type {any} */ (cfg.auth), { redis: null, p: '' });
+  const state = 'S'.repeat(43);
+  const req = (/** @type {string} */ cookie) => /** @type {any} */ ({ headers: { cookie } });
+  // A sibling subdomain can set __Secure-vanishly-login (Domain=example.com), not the __Host- one.
+  assert.equal(a.boundState(req(`__Secure-vanishly-login=${state}`)), '');
+  assert.equal(a.boundState(req(`__Secure-vanishly-login=${state}; __Host-vanishly-login-bind=${a.stateMac('T'.repeat(43))}`)), '');
+  assert.equal(a.boundState(req(`__Secure-vanishly-login=${state}; __Host-vanishly-login-bind=${a.stateMac(state)}`)), state);
 });
 
 test('sign-in tokens from another tenant are refused; Entra e-mail only when verified', opts, async () => {

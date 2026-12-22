@@ -70,6 +70,9 @@ export class Auth {
     this.cookie = this.secure ? '__Host-vanishly-session' : 'vanishly-session';
     // The login's state, bound to the browser that started it (only sent to the callback).
     this.stateCookie = this.secure ? '__Secure-vanishly-login' : 'vanishly-login';
+    // __Secure- with the callback's path can be set by a sibling subdomain; this
+    // __Host- cookie (only this host can set it) holds an HMAC of the state.
+    this.bindCookie = '__Host-vanishly-login-bind';
     this.statePath = new URL(cfg.redirectUri).pathname;
     /** @type {Promise<client.Configuration> | null} */
     this.discovered = null;
@@ -505,6 +508,7 @@ export class Auth {
     // Only this browser may finish the login: a link with someone else's
     // state (login CSRF, a session fixed on the victim) has no matching cookie.
     res.cookie(this.stateCookie, state, { httpOnly: true, secure: this.secure, sameSite: 'lax', path: this.statePath, maxAge: STATE_TTL * 1000 });
+    if (this.secure) res.cookie(this.bindCookie, this.stateMac(state), { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: STATE_TTL * 1000 });
     // Google: hd preselects the Workspace domain (only a hint; identity() checks it).
     const hd = this.c.provider === 'google' && this.c.allowedDomains.length === 1 ? { hd: this.c.allowedDomains[0] } : {};
     return client.buildAuthorizationUrl(cfg, {
@@ -597,12 +601,22 @@ export class Auth {
   /** The login state this browser holds (set by {@link loginUrl}). @param {import('express').Request} req */
   boundState(req) {
     const m = new RegExp(`(?:^|;\\s*)${this.stateCookie}=([A-Za-z0-9_-]{16,128})(?:;|$)`).exec(req.headers.cookie || '');
-    return m ? m[1] : '';
+    if (!m) return '';
+    if (!this.secure) return m[1];
+    // Over HTTPS only with the __Host- cookie of this host for the same state.
+    const b = new RegExp(`(?:^|;\\s*)${this.bindCookie}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(req.headers.cookie || '');
+    return b && b[1] === this.stateMac(m[1]) ? m[1] : '';
+  }
+
+  /** The HMAC of a login state for the __Host- cookie. @param {string} state */
+  stateMac(state) {
+    return createHmac('sha256', this.c.secret).update(`login state ${state}`).digest('base64url');
   }
 
   /** The state cookie serves one callback only. @param {import('express').Response} res */
   dropState(res) {
     res.clearCookie(this.stateCookie, { httpOnly: true, secure: this.secure, sameSite: 'lax', path: this.statePath });
+    if (this.secure) res.clearCookie(this.bindCookie, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
   }
 
   /** @param {import('express').Response} res @param {string} sid */
