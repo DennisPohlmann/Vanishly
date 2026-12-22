@@ -209,9 +209,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         }
         const bytes = res.getHeader('content-length');
         const referer = req.get('referer');
+        // logEscape already escapes every control character; oneLine is the barrier CodeQL recognizes.
         console.log(
-          `${req.ip && isIP(req.ip) ? req.ip : '-'} - - [${clfTime(at)}] "${logEscape(`${req.method} ${path} HTTP/${req.httpVersion}`)}" ${res.statusCode} ${bytes === undefined ? '-' : Number(bytes)} ` +
-            `"${referer ? logEscape(maskIds(referer)) : '-'}" "${logEscape(req.get('user-agent') || '-')}"`,
+          oneLine(
+            `${req.ip && isIP(req.ip) ? req.ip : '-'} - - [${clfTime(at)}] "${logEscape(`${req.method} ${path} HTTP/${req.httpVersion}`)}" ${res.statusCode} ${bytes === undefined ? '-' : Number(bytes)} ` +
+              `"${referer ? logEscape(maskIds(referer)) : '-'}" "${logEscape(req.get('user-agent') || '-')}"`,
+          ),
         );
       });
       next();
