@@ -1165,6 +1165,12 @@ test('owners of service accounts: switched off, and only the rights of API_SERVI
   await admin('/api_aap', { ownerRights: [] });
   assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2, body: { name: 'q', scopes: ['create'] } })).data.error, 'right_not_granted');
   assert.equal((await b.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bo2 })).status, 200, 'still sees its tokens');
+
+  // API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: what a new one gets without ownerRights, and what the form ticks.
+  const d = await adminApp({ API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: 'revoke' });
+  const al3 = await d.login(ALICE);
+  assert.deepEqual((await d.call('/api/v1/admin/service-accounts', { cookie: al3, body: { name: 'api_def', owners: ['bob@example.com'] } })).data.service.ownerRights, ['revoke']);
+  assert.deepEqual((await d.call('/api/v1/admin/service-accounts', { cookie: al3 })).data.owners.defaultRights, ['revoke']);
 });
 
 test('owners of service accounts: right "secrets" shows the status of the secrets it created under "My secrets" and lets them burn them', opts, async () => {

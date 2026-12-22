@@ -461,8 +461,10 @@ config:
   API_SERVICE_ACCOUNT_ENABLE: ""
   # Owners of service accounts manage them under "My service accounts" (true).
   API_SERVICE_ACCOUNT_OWNERS_ENABLE: ""
-  # What owners may do at most: issue, rotate, revoke, edit, secrets, or none (issue,rotate,revoke,edit,secrets); per service account the admin ticks within it, a new one starts with issue, rotate, revoke and secrets.
+  # What owners may do at most: issue, rotate, revoke, edit, secrets, or none (issue,rotate,revoke,edit,secrets); per service account the admin ticks within it.
   API_SERVICE_ACCOUNT_OWNER_RIGHTS: ""
+  # Ticked for the owners of a new service account (form, API without ownerRights): the same values or none (issue,rotate,revoke,secrets).
+  API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: ""
   # Who can be an owner: users, groups or users,groups (users,groups).
   API_SERVICE_ACCOUNT_OWNER_TYPES: ""
   # Only addresses matching this regular expression can be owners (any).

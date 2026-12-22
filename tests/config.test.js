@@ -638,7 +638,7 @@ test('MCP_PROTOCOL_VERSIONS and MCP_OAUTH_TOKEN_EXPIRY: checked, ordered, within
 
 test('owners of service accounts: switch and rights, checked', () => {
   const signIn = { AUTH_PROVIDER: 'local', AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'https://ots.example.com', API_TOKEN_ENABLE: 'true' };
-  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'], types: ['users', 'groups'], usersFilter: null, groupsFilter: null });
+  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners, { enabled: true, rights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'], defaultRights: ['issue', 'rotate', 'revoke', 'secrets'], types: ['users', 'groups'], usersFilter: null, groupsFilter: null });
   const of = loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '@example\\.com$', API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: '^team-' }).auth?.tokens?.owners;
   assert.ok(of?.usersFilter?.test('Bob@EXAMPLE.com') && of.groupsFilter?.test('Team-A') && !of.groupsFilter.test('ops'));
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: '(' }), /API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER: not a regular expression/);
@@ -647,6 +647,10 @@ test('owners of service accounts: switch and rights, checked', () => {
   assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'none' }).auth?.tokens?.owners.rights, []);
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue,delete' }), /API_SERVICE_ACCOUNT_OWNER_RIGHTS: "delete"/);
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNER_RIGHTS: 'issue' }), /needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true/);
+  assert.deepEqual(loadConfig(signIn).auth?.tokens?.owners.defaultRights, ['issue', 'rotate', 'revoke', 'secrets']);
+  assert.deepEqual(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: 'none' }).auth?.tokens?.owners.defaultRights, []);
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: 'delete' }), /API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: "delete"/);
+  assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: 'issue' }), /needs API_SERVICE_ACCOUNT_OWNERS_ENABLE=true/);
   assert.equal(loadConfig({ ...signIn, API_SERVICE_ACCOUNT_ENABLE: 'false' }).auth?.tokens?.owners.enabled, false, 'off without service accounts');
   assert.throws(() => loadConfig({ ...signIn, API_SERVICE_ACCOUNT_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'true' }), /API_SERVICE_ACCOUNT_OWNERS_ENABLE needs API_SERVICE_ACCOUNT_ENABLE=true/);
   assert.throws(() => loadConfig({ ...signIn, API_TOKEN_ENABLE: 'false', API_SERVICE_ACCOUNT_OWNERS_ENABLE: 'true' }), /needs API_TOKEN_ENABLE=true/);

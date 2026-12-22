@@ -1989,6 +1989,8 @@ function initServices(owner = false) {
       ownerTypes = data.owners.types;
       // Only the rights API_SERVICE_ACCOUNT_OWNER_RIGHTS allows can be given.
       for (const x of RIGHTS) /** @type {HTMLElement} */ ($(`svc-right-${x}`).parentElement).hidden = !data.owners.rights.includes(x);
+      // API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS: ticked for a new one, also after the form is reset.
+      for (const x of RIGHTS) /** @type {HTMLInputElement} */ ($(`svc-right-${x}`)).defaultChecked = data.owners.defaultRights.includes(x);
     }
     expiry.all = data.expiry;
     expiry.def = data.defaultExpiry;

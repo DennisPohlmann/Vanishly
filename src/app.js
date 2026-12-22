@@ -1729,7 +1729,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       // API_TOKEN_MAX_PER_USER: what an empty "max" means (0 = no limit).
       maxPerUser: tokens.c.maxPerUser,
       // API_SERVICE_ACCOUNT_OWNERS_ENABLE: the owners fields of the form, and what owners may do at most.
-      owners: { enabled: ownersOn, rights: tokens.c.owners.rights, types: tokens.c.owners.types },
+      owners: { enabled: ownersOn, rights: tokens.c.owners.rights, defaultRights: tokens.c.owners.defaultRights, types: tokens.c.owners.types },
       // lastUsed: the latest use of any of its tokens (revoked ones too), null if none was ever used.
       services: await withGroupNames(
         list.map((s) => {

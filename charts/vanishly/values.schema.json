@@ -1889,6 +1889,14 @@
             }
           ]
         },
+        "API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:none|(issue|rotate|revoke|edit|secrets)([\\s,+]+(issue|rotate|revoke|edit|secrets))*)$"
+            }
+          ]
+        },
         "API_SERVICE_ACCOUNT_OWNER_USERS_FILTER": {
           "anyOf": [
             {

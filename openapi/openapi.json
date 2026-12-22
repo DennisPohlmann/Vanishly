@@ -3808,12 +3808,18 @@
                     },
                     "owners": {
                       "type": "object",
-                      "description": "API_SERVICE_ACCOUNT_OWNERS_ENABLE, what owners may do at most (API_SERVICE_ACCOUNT_OWNER_RIGHTS) and who can be one (API_SERVICE_ACCOUNT_OWNER_TYPES)",
+                      "description": "API_SERVICE_ACCOUNT_OWNERS_ENABLE, what owners may do at most (API_SERVICE_ACCOUNT_OWNER_RIGHTS), what is ticked for a new service account (`defaultRights`, API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS) and who can be one (API_SERVICE_ACCOUNT_OWNER_TYPES)",
                       "properties": {
                         "enabled": {
                           "type": "boolean"
                         },
                         "rights": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "defaultRights": {
                           "type": "array",
                           "items": {
                             "type": "string"
@@ -7614,7 +7620,7 @@
                 "secrets"
               ]
             },
-            "description": "admins only: what the owners may do; default issue, rotate, revoke and secrets on create, unchanged on update when left out; effective only within API_SERVICE_ACCOUNT_OWNER_RIGHTS"
+            "description": "admins only: what the owners may do; default API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS (issue, rotate, revoke, secrets) on create, unchanged on update when left out; effective only within API_SERVICE_ACCOUNT_OWNER_RIGHTS"
           },
           "ips": {
             "type": "array",

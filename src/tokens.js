@@ -578,8 +578,8 @@ export class Tokens {
       }
       ownerGroups = [...new Set(b.ownerGroups.map((g) => g.trim()))];
     }
-    // A new service account: its owners may manage its tokens and secrets; edit only when an admin ticks it.
-    let ownerRights = old ? old.ownerRights : ['issue', 'rotate', 'revoke', 'secrets'];
+    // A new service account: API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS.
+    let ownerRights = old ? old.ownerRights : [...this.c.owners.defaultRights];
     if (b.ownerRights !== undefined) {
       if (!Array.isArray(b.ownerRights) || !b.ownerRights.every((x) => OWNER_RIGHTS.includes(x))) return { error: 'invalid_owner_rights', message: `ownerRights: a list of ${OWNER_RIGHTS.join(', ')}` };
       ownerRights = OWNER_RIGHTS.filter((x) => /** @type {unknown[]} */ (b.ownerRights).includes(x));
