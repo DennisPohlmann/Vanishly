@@ -333,8 +333,9 @@ set `LANG_AVAILABLE=en`.
 
 A current `docker-compose.yml` sets no settings itself: when you take a newer
 copy or `git pull` a checkout, `.env` is required and must hold
-`REDIS_URL=redis://redis:6379`, otherwise Vanishly looks for Redis on localhost
-and exits with code 69. All settings: `docker-compose/standalone/.env.example`.
+`REDIS_URL=redis://:<password>@redis:6379` (since 6.0 with a password, see
+"Update to 6.0" below), otherwise Vanishly looks for Redis on localhost and
+exits with code 69. All settings: `docker-compose/standalone/.env.example`.
 
 Compose: `docker compose pull && docker compose up -d` (built from a
 checkout: `git pull` and the build command from section 1). Redis uses the tag `redis:8-alpine`, the latest

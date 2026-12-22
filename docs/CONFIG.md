@@ -29,7 +29,7 @@ The container then does not come up (`docker compose logs vanishly`).
 |---|---|---|
 | `BASE_URL` | (from the request) | Public address, e.g. `https://ots.example.com`; used for the links that `POST /api/v1/share` returns |
 | `REDIS_URL` | `redis://localhost:6379` | Redis connection, any host: with password `redis://:change-me@host:6379`, with an ACL user `redis://app:change-me@host:6379`, database 2 `redis://host:6379/2`, TLS `rediss://host:6380` (certificate checked against the system CAs). The Compose examples' own Redis takes its password from here (letters, digits and `. _ ~ -`) and does not start without one |
-| `REDIS_URL_FILE` | (none) | File with the URL (first line) instead of `REDIS_URL`, e.g. a Docker secret, so the password is not in the environment |
+| `REDIS_URL_FILE` | (none) | File with the URL (first line) instead of `REDIS_URL`, e.g. a Docker secret, so the password is not in the environment. The Redis of the Compose examples reads only `REDIS_URL`: with `REDIS_URL_FILE` give it its password yourself (`requirepass`) or use an external Redis |
 | `REDIS_TLS_CA_FILE` | (none) | PEM file of an own CA for `rediss://` (e.g. a company CA); the certificate is always checked |
 | `REDIS_PREFIX` | `vanishly:` | Prefix of all keys, to share one Redis with other apps |
 | `HOST` | `0.0.0.0` | Listen address (`127.0.0.1` in the systemd unit) |
