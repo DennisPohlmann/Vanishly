@@ -376,6 +376,11 @@ owners send `ownerRights` from now on.
 - `API_TOKEN_MAX_EXPIRY` and `API_ADMIN_TOKEN_MAX_EXPIRY` count for existing
   tokens too: a token older than the limit (also one made with `never`
   before the limit was set) no longer works.
+- API tokens need the scope `create` for the people and group search
+  (`/api/v1/people`, `/api/v1/groups`); `admin` and `services` tokens keep it.
+- Admin tokens of a service account (`API_ADMIN_TOKEN_REQUIRE_IP`) name
+  their networks in the request; the service account's default networks
+  are no longer taken over.
 
 Open secrets survive an app update; a restart of Redis without persistence
 drops them (see [CONFIG.md](CONFIG.md#redis)).
