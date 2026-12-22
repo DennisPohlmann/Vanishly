@@ -7,7 +7,7 @@
 // start: name, platform, size and the checksums, so a request never touches
 // a path that came from the client.
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync } from 'node:fs';
+import { closeSync, constants, existsSync, fstatSync, openSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** The repository whose GitHub Actions build and sign the binaries. */
@@ -44,8 +44,15 @@ export function loadDownloads(dir) {
     for (const name of readdirSync(dir).sort()) {
       const m = NAME.exec(name);
       if (!m) continue;
-      // Check and read through one descriptor, so the file cannot be swapped in between.
-      const fd = openSync(join(dir, name), 'r');
+      // Check and read through one descriptor, so the file cannot be swapped in between; no
+      // symlink is followed and a FIFO does not block the start (as readSmall in theme.js).
+      let fd;
+      try {
+        fd = openSync(join(dir, name), constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+      } catch (err) {
+        if (/** @type {NodeJS.ErrnoException} */ (err).code === 'ELOOP') continue;
+        throw err;
+      }
       let data;
       try {
         if (!fstatSync(fd).isFile()) continue;

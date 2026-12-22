@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -91,6 +91,13 @@ test('the files of the folder, with every checksum', () => {
   assert.equal(sums.SHA256SUMS, `${l.checksums.sha256}  vanishly-linux-amd64\n${files[1].checksums.sha256}  vanishly-windows-arm64.exe\n`);
   assert.deepEqual(Object.keys(sums), ['SHA256SUMS', 'SHA512SUMS', 'SHA3-256SUMS', 'SHA3-512SUMS', 'B2SUMS']);
   assert.deepEqual(loadDownloads(join(dir, 'missing')).files, []);
+  // A symlink or a FIFO named like a client is skipped, and the FIFO does not block.
+  const odd = mkdtempSync(join(tmpdir(), 'vanishly-dl-odd-'));
+  writeFileSync(join(odd, 'real'), 'x');
+  symlinkSync(join(odd, 'real'), join(odd, 'vanishly-linux-arm64'));
+  spawnSync('mkfifo', [join(odd, 'vanishly-darwin-arm64')]);
+  writeFileSync(join(odd, 'vanishly-linux-amd64'), 'linux binary');
+  assert.deepEqual(loadDownloads(odd).files.map((f) => f.name), ['vanishly-linux-amd64']);
 });
 
 test('download page, files, checksum files and the API', opts, async () => {
