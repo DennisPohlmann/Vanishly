@@ -69,5 +69,39 @@ class TokenStaysWithConfiguredServer(unittest.TestCase):
         self.assertEqual(hits, [(servers[0].server_port, "Bearer vnly_x")])
 
 
+    def test_redirect_to_another_host_drops_the_token(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from vanishly.client import Client
+        seen = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append((self.server.server_port, self.headers.get("Authorization")))
+                if self.path.startswith("/api/v1/groups") and self.server is servers[0]:
+                    self.send_response(302)
+                    self.send_header("Location", f"http://localhost:{servers[1].server_port}/x")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, *a):
+                pass
+
+        servers = [HTTPServer(("127.0.0.1", 0), Handler) for _ in range(2)]
+        for s in servers:
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            Client(f"http://127.0.0.1:{servers[0].server_port}", token="vnly_t").groups("a")
+        finally:
+            for s in servers:
+                s.shutdown()
+        self.assertEqual(seen[0], (servers[0].server_port, "Bearer vnly_t"))
+        self.assertEqual(seen[1], (servers[1].server_port, None))
+
+
 if __name__ == "__main__":
     unittest.main()

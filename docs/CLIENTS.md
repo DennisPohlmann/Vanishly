@@ -71,7 +71,8 @@ is dropped. The token is a personal API token (`vnly_...`) or a token of
 the sign-in provider and goes as `Authorization: Bearer`. The audit headers
 `X-Run-Id`, `X-Audit-Comment` and `X-On-Behalf-Of` go with every request
 and end up in the [audit log](INTERFACE.md#audit-log). Every request also sends
-`X-Vanishly-Client` ([Client versions](#client-versions)).
+`X-Vanishly-Client` ([Client versions](#client-versions)). A redirect to
+another host or port does not get the token.
 
 ### End-to-end encryption
 

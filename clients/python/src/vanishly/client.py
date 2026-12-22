@@ -33,6 +33,21 @@ def parse_link(link: str):
     return m.group(1), m.group(2), m.group(3)
 
 
+class _SameOriginAuth(urllib.request.HTTPRedirectHandler):
+    """Follows redirects, but the token and the audit headers only to the same origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        origin = lambda u: urllib.parse.urlsplit(u)[:2]  # noqa: E731
+        if new is not None and origin(newurl) != origin(req.full_url):
+            for h in [h for h in new.headers if h.lower() in ("authorization", "x-run-id", "x-audit-comment", "x-on-behalf-of")]:
+                del new.headers[h]
+        return new
+
+
+_OPENER = urllib.request.build_opener(_SameOriginAuth)
+
+
 def _seg(value: str) -> str:
     return urllib.parse.quote(str(value), safe="")
 
@@ -83,7 +98,7 @@ class Client:
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(url, data=data, method=method.upper(), headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as res:
+            with _OPENER.open(req, timeout=self.timeout) as res:
                 self._note(res.headers)
                 text = res.read().decode("utf-8")
         except urllib.error.HTTPError as err:
