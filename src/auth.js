@@ -397,7 +397,7 @@ export class Auth {
   }
 
   /**
-   * Members of RECIPIENTS_USER_GROUP whose name, mail or user name starts
+   * Members of RECIPIENTS_USER_GROUPS whose name, mail or user name starts
    * with q, at most 10. "user" is the address the person signs in with, so
    * it matches identity(); with ENTRA_SHOW_ADDRESS=mail their mail address
    * (identity() adds it too). Answers are kept for a minute.
@@ -406,7 +406,7 @@ export class Auth {
    */
   async searchPeople(q) {
     const term = q.replace(/["\\]/g, '').trim().toLowerCase().slice(0, 64);
-    if (term.length < 2 || !this.c.userGroup || !this.directory) return [];
+    if (term.length < 2 || !this.c.userGroups.length || !this.directory) return [];
     const cached = this.peopleCache.get(term);
     if (cached && cached.until > Date.now()) return cached.people;
     const people = [];
@@ -427,7 +427,7 @@ export class Auth {
 
   /**
    * The full name of the person with this address, from the people search
-   * (RECIPIENTS_USER_GROUP); "" when unknown or the directory fails, then only
+   * (RECIPIENTS_USER_GROUPS); "" when unknown or the directory fails, then only
    * the address is shown.
    * @param {string} address
    */

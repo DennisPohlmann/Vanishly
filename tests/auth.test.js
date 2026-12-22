@@ -433,7 +433,7 @@ test('ENTRA_CLIENT_CERTIFICATE_FILE: sign-in and Graph with a client assertion i
 });
 
 test('people search for the owners of a service account: only API_SERVICE_ACCOUNT_OWNER_USERS_FILTER', opts, async () => {
-  const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '^bob@' });
+  const { call, login } = await startApp({ RECIPIENTS_USER_GROUPS: IT, ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_OWNER_USERS_FILTER: '^bob@' });
   mock.members[IT] = [
     { displayName: 'Bob Example', mail: 'bob.example@example.com', userPrincipalName: 'bob@example.com' },
     { displayName: 'Bobby Guest', mail: 'bobby@partner.example', userPrincipalName: 'bobby_partner.example#EXT#@example.onmicrosoft.com' },
@@ -445,7 +445,7 @@ test('people search for the owners of a service account: only API_SERVICE_ACCOUN
 });
 
 test('service accounts: the names of the creator (from before 5.2) and of the owners from the people search', opts, async () => {
-  const { call, login, app } = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'alice@example.com' });
+  const { call, login, app } = await startApp({ RECIPIENTS_USER_GROUPS: IT, ENTRA_GRAPH_ENABLE: 'true', API_TOKEN_ENABLE: 'true', ADMIN_USERS: 'alice@example.com' });
   mock.members[IT] = [{ displayName: 'Bob Example', mail: 'bob@example.com', userPrincipalName: 'bob@example.com' }];
   // Stored without a name, as before 5.2.
   await app.locals.tokens.saveService({ name: 'old_one', owners: ['bob@example.com', 'gone@example.com'] }, 'bob@example.com', true);
@@ -455,9 +455,9 @@ test('service accounts: the names of the creator (from before 5.2) and of the ow
   assert.deepEqual(list[1].ownerNames, ['Bob Example', '']);
 });
 
-test('RECIPIENTS_USER_GROUP: people search from one group, picked person can open', opts, async () => {
-  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', RECIPIENTS_USER_GROUP: IT }), /RECIPIENTS_USER_GROUP|required/);
-  const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT.toUpperCase(), ENTRA_GRAPH_ENABLE: 'true' });
+test('RECIPIENTS_USER_GROUPS: people search from one group, picked person can open', opts, async () => {
+  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', RECIPIENTS_USER_GROUPS: IT }), /RECIPIENTS_USER_GROUPS|required/);
+  const { call, login } = await startApp({ RECIPIENTS_USER_GROUPS: IT.toUpperCase(), ENTRA_GRAPH_ENABLE: 'true' });
   mock.members[IT] = [
     { displayName: 'Bob Example', mail: 'bob.example@example.com', userPrincipalName: 'Bob@Example.com' },
     { displayName: 'Bobby Guest', mail: 'bobby@partner.example', userPrincipalName: 'bobby_partner.example#EXT#@example.onmicrosoft.com' },
@@ -479,7 +479,7 @@ test('RECIPIENTS_USER_GROUP: people search from one group, picked person can ope
   assert.match(home, /id="people-results" role="listbox"/);
   assert.match(home, /id="recipient-add"/);
   // RECIPIENTS_DIRECTORY_ONLY: people are picked like groups, no "Add" button.
-  const only = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true' });
+  const only = await startApp({ RECIPIENTS_USER_GROUPS: IT, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true' });
   const onlyHome = String((await only.call('/', { cookie: (await only.login(ALICE)).cookie })).data);
   assert.match(onlyHome, /id="people-results" role="listbox"/);
   assert.doesNotMatch(onlyHome, /id="recipient-add"/);
@@ -489,7 +489,7 @@ test('RECIPIENTS_USER_GROUP: people search from one group, picked person can ope
   const bob = (await login(BOB)).cookie;
   assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).status, 200);
   // The status page shows each person with the full name from the search, an unknown address as it is.
-  const named = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', RESPONSIBLE_MODE: 'optional' });
+  const named = await startApp({ RECIPIENTS_USER_GROUPS: IT, ENTRA_GRAPH_ENABLE: 'true', RESPONSIBLE_MODE: 'optional' });
   const an = (await named.login(ALICE)).cookie;
   const cn = await create(named.call, an, { recipients: ['bob@example.com', 'dave@example.com'], responsible: ['Carol@example.com'] });
   const rn = (await named.call(`/api/v1/receipts/${cn.data.receiptId}`, { cookie: an })).data;
@@ -500,7 +500,7 @@ test('RECIPIENTS_USER_GROUP: people search from one group, picked person can ope
   assert.deepEqual((await named.call(`/api/v1/receipts/${cx.data.receiptId}`, { cookie: an })).data.recipientNames, { users: ['dave@example.com'], groups: [] });
   // Graph down: a clear error, no crash.
   mock.members = {};
-  const graphFetch = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });
+  const graphFetch = await startApp({ RECIPIENTS_USER_GROUPS: IT, ENTRA_GRAPH_ENABLE: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });
   const a2 = (await graphFetch.login(ALICE)).cookie;
   assert.equal((await graphFetch.call('/api/v1/people?q=bo', { cookie: a2 })).data.error, 'directory_unavailable');
   // Off by default: no endpoint, plain e-mail field.
@@ -512,7 +512,7 @@ test('RECIPIENTS_USER_GROUP: people search from one group, picked person can ope
 
 test('ENTRA_SHOW_ADDRESS=mail: the mail address is shown, searched and matches as recipient', opts, async () => {
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost', ENTRA_SHOW_ADDRESS: 'email' }), /ENTRA_SHOW_ADDRESS/);
-  const { call, login } = await startApp({ RECIPIENTS_USER_GROUP: IT, ENTRA_GRAPH_ENABLE: 'true', ENTRA_SHOW_ADDRESS: 'mail', AUDIT_LOG_ENABLE: 'false' });
+  const { call, login } = await startApp({ RECIPIENTS_USER_GROUPS: IT, ENTRA_GRAPH_ENABLE: 'true', ENTRA_SHOW_ADDRESS: 'mail', AUDIT_LOG_ENABLE: 'false' });
   mock.members[IT] = [{ displayName: 'Bob Example', mail: 'bob.example@example.com', userPrincipalName: 'Bob@Example.com' }];
   mock.mail[BOB.oid] = 'Bob.Example@example.com';
   const alice = (await login(ALICE)).cookie;

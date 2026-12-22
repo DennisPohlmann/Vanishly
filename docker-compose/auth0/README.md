@@ -52,7 +52,7 @@ Optional:
 | `RECIPIENTS_GROUPS` | `Finance=finance,IT=it` (role names; no group search with Auth0) |
 | `DIRECTORY_CLIENT_ID` / `DIRECTORY_CLIENT_SECRET` | the Machine to Machine application |
 | `DIRECTORY_URL` | with a custom domain: `https://<tenant>.<region>.auth0.com` |
-| `RECIPIENTS_USER_GROUP` | `rol_...`, the id of the role whose users the form suggests |
+| `RECIPIENTS_USER_GROUPS` | `rol_...`, the id of the role (several: comma-separated) whose users the form suggests |
 | `ADMIN_GROUPS` | a role name of the admins; or `ADMIN_USERS` with e-mail addresses |
 
 ```bash

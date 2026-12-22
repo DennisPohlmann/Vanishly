@@ -75,7 +75,7 @@ second lock next to the link, enforced by the server:
 - Addresses are matched on the user name / e-mail claims. If an address is
   given to a new person while a secret for the old one is still open, the
   new person could open it; keep expiries short.
-- The people search (`RECIPIENTS_USER_GROUP`) shows every signed-in sender
+- The people search (`RECIPIENTS_USER_GROUPS`) shows every signed-in sender
   names and addresses of that group's members (at most 10 per search, from
   2 characters on, rate limited). It uses read-only directory access of
   the app itself (Graph application permissions, a Keycloak service
@@ -130,7 +130,7 @@ is not enough.
 | SHA-256 of the passphrase check value | the key (it is only in the link) |
 | views left, wrong passphrase count, created, expires | the passphrase |
 | receipt: state, view times, burn time | IP addresses, user agents, names (except `RECEIPT_SHOW_VIEWER` and `RECEIPT_ACCESS=signed-in`, below) |
-| with `RECEIPT_ACCESS=signed-in`: creator, responsible people and openers as keyed hashes (who may see the status), and the names and addresses of creator, responsible people and recipients to show on the status page (full names of responsible people and recipients from the people search, `RECIPIENTS_USER_GROUP`) | |
+| with `RECEIPT_ACCESS=signed-in`: creator, responsible people and openers as keyed hashes (who may see the status), and the names and addresses of creator, responsible people and recipients to show on the status page (full names of responsible people and recipients from the people search, `RECIPIENTS_USER_GROUPS`) | |
 | rate limit counters, keyed by a truncated HMAC-SHA256 of the IP with `RATE_LIMIT_KEY` (never stored in Redis); a plain hash of an IPv4 address could be reversed by trying all addresses | |
 | with sign-in: recipients and responsible people as keyed hashes (HMAC with `AUTH_SECRET`) | the addresses or groups a secret is for |
 | with sign-in: sessions (name, user name, recipient hashes) under a hash of the cookie | access or refresh tokens of the provider |

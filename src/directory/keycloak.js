@@ -23,20 +23,28 @@ export class Keycloak extends Directory {
     return (await this.request(`${this.base()}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } })).data;
   }
 
-  /** RECIPIENTS_USER_GROUP as id; a path is looked up once. */
-  async groupId() {
-    if (!this.c.userGroup.startsWith('/')) return this.c.userGroup;
-    if (!this.id) {
-      const g = await this.get(`/group-by-path/${this.c.userGroup.slice(1).split('/').map(encodeURIComponent).join('/')}`);
+  /** Group path -> id. @type {Map<string, string>} */
+  ids = new Map();
+
+  /**
+   * A group of RECIPIENTS_USER_GROUPS as id; a path is looked up once.
+   * @param {string} group
+   */
+  async groupId(group) {
+    if (!group.startsWith('/')) return group;
+    let id = this.ids.get(group);
+    if (!id) {
+      const g = await this.get(`/group-by-path/${group.slice(1).split('/').map(encodeURIComponent).join('/')}`);
       if (typeof g?.id !== 'string') throw new Error('Keycloak: group not found');
-      /** @type {string | undefined} */
-      this.id = g.id;
+      id = /** @type {string} */ (g.id);
+      this.ids.set(group, id);
     }
-    return /** @type {string} */ (this.id);
+    return id;
   }
 
-  async members() {
-    const id = encodeURIComponent(await this.groupId());
+  /** @param {string} group */
+  async members(group) {
+    const id = encodeURIComponent(await this.groupId(group));
     const people = [];
     for (let first = 0; first < 5000; first += 200) {
       const page = await this.get(`/groups/${id}/members?first=${first}&max=200&briefRepresentation=true`);

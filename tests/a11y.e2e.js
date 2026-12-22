@@ -283,7 +283,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
     ENTRA_GRAPH_ENABLE: 'true',
     ENTRA_GRAPH_URL: mock.base,
     RECIPIENTS_GROUPS: `IT Admins=${IT}`,
-    RECIPIENTS_USER_GROUP: IT,
+    RECIPIENTS_USER_GROUPS: IT,
     RECEIPT_SHOW_VIEWER: 'true',
     PASSPHRASE_REQUIRED: 'unless-recipients',
     RESPONSIBLE_MODE: 'optional',

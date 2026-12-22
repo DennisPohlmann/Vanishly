@@ -39,7 +39,7 @@ and `rule` give the rule of the form's checkbox in the language of the request:
 | `POST /api/v1/me/secrets/{ref}/burn` | burns it (same rules, `BURN_ENABLE`; a token needs the scope `burn`); `409 gone` when already gone |
 | `GET /api/v1/admin/secrets/{ref}` | admins: the status of any secret by its ref from `/admin/secrets`, as its creator sees it, without `secretPath`; `mayBurn` with `ADMIN_BURN_ENABLE` (burn: `POST /api/v1/admin/secrets/{ref}/burn`) (`MY_SECRETS_DETAILS_ENABLE`, `AUDIT_LOG_REDIS_ENABLE`, `RECEIPT_ENABLE`) |
 | `GET /api/v1/groups?q=` | search groups for recipients (`RECIPIENTS_GROUPS`: the listed groups, with `*` the directory); `&for=responsible` for the responsible field (`RESPONSIBLE_GROUPS_FILTER`), `&for=owners` for the owners of a service account (`API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER`) |
-| `GET /api/v1/people?q=` | search people for recipients (`RECIPIENTS_USER_GROUP`, in the provider's directory): `{ people: [{ name, user, mail }] }`, put `user` into `recipients`; `&for=owners`: only addresses `API_SERVICE_ACCOUNT_OWNER_USERS_FILTER` matches |
+| `GET /api/v1/people?q=` | search people for recipients (`RECIPIENTS_USER_GROUPS`, in the provider's directory): `{ people: [{ name, user, mail }] }`, put `user` into `recipients`; `&for=owners`: only addresses `API_SERVICE_ACCOUNT_OWNER_USERS_FILTER` matches |
 | `GET/POST /api/v1/tokens`, `POST /api/v1/tokens/{id}/revoke` | personal API tokens (`API_TOKEN_ENABLE`; session only), see [API tokens](#api-tokens-and-admin-api) |
 | `GET /api/v1/admin/audit`, `/admin/audit/verify`, `/admin/tokens` | audit log and all tokens for admins (`ADMIN_USERS`, `ADMIN_GROUPS`) |
 

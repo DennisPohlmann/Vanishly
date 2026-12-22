@@ -24,7 +24,7 @@ group search with PingOne.
 A **Worker** application with the role **Identity Data Read Only** for the
 environment, as `DIRECTORY_CLIENT_ID` / `DIRECTORY_CLIENT_SECRET`.
 
-`RECIPIENTS_USER_GROUP` is the id of the group whose members the form
+`RECIPIENTS_USER_GROUPS` is the id of the group (several: comma-separated) whose members the form
 suggests. The API address follows the issuer
 (`https://api.pingone.<region>/v1/environments/<id>`); `DIRECTORY_URL`
 overrides it.
@@ -49,7 +49,7 @@ RECIPIENTS_GROUPS=Finance=Finance,IT=IT
 DIRECTORY_ENABLE=true
 DIRECTORY_CLIENT_ID=change-me
 DIRECTORY_CLIENT_SECRET_FILE=/run/secrets/ping_worker_secret
-RECIPIENTS_USER_GROUP=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
+RECIPIENTS_USER_GROUPS=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
 ```
 
 ## Troubleshooting

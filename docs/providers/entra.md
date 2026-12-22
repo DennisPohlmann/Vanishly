@@ -117,7 +117,7 @@ secrets for a group.
 more than 200 groups) and `User.Read.All` (people search) → **Grant admin
 consent**, then `ENTRA_GRAPH_ENABLE=true`.
 
-`RECIPIENTS_USER_GROUP` is the object id of the group whose members the form
+`RECIPIENTS_USER_GROUPS` is the object id of the group (several: comma-separated) whose members the form
 suggests. Entra searches the directory for each query; a person is added
 with their UPN (guests: their e-mail; with `ENTRA_SHOW_ADDRESS=mail` their
 mail address).
@@ -147,7 +147,7 @@ ENTRA_CLIENT_SECRET_FILE=/run/secrets/entra_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
 # RECIPIENTS_GROUPS=IT Admins=<group object id>,HR=<group object id>
 # ENTRA_GRAPH_ENABLE=true
-# RECIPIENTS_USER_GROUP=<object id of the group whose members are suggested>
+# RECIPIENTS_USER_GROUPS=<object id of the group whose members are suggested>
 ```
 
 ## Troubleshooting

@@ -55,7 +55,7 @@ Optional, all with group **object ids** from Entra:
 | Setting | Example |
 |---|---|
 | `RECIPIENTS_GROUPS` | `IT Admins=<object id>,HR=<object id>`, or `*` to search all groups (needs `ENTRA_GRAPH_ENABLE=true`) |
-| `RECIPIENTS_USER_GROUP` | `<object id>` of the group whose members the form suggests (needs `ENTRA_GRAPH_ENABLE=true`) |
+| `RECIPIENTS_USER_GROUPS` | `<object id>` of the group (several: comma-separated) whose members the form suggests (needs `ENTRA_GRAPH_ENABLE=true`) |
 | `ADMIN_GROUPS` | `<object id>` of the admins' group; or `ADMIN_USERS` with UPNs |
 | `ENTRA_SHOW_ADDRESS` | `mail` shows the mail address instead of the UPN |
 

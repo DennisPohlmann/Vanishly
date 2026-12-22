@@ -6,7 +6,7 @@ that know each provider's issuer format and groups claim and, with
 `DIRECTORY_ENABLE=true`, can search its directory for the form. Everything is
 off by default; without a directory the sender types e-mail addresses.
 
-| Provider | `AUTH_PROVIDER` | Groups from | Group search (`RECIPIENTS_GROUPS=*`) | People search (`RECIPIENTS_USER_GROUP`) | Directory access | Status | Setup |
+| Provider | `AUTH_PROVIDER` | Groups from | Group search (`RECIPIENTS_GROUPS=*`) | People search (`RECIPIENTS_USER_GROUPS`) | Directory access | Status | Setup |
 |---|---|---|---|---|---|---|---|
 | No sign-in (default) | `none` | – | – | – | – | default | [none.md](none.md) |
 | Microsoft Entra ID | `entra` | `groups` (object ids); Graph for users in more than 200 groups | yes (`ENTRA_GRAPH_ENABLE=true`) | yes, group id | app permissions in Graph | tests with stand-ins | [entra.md](entra.md) |
@@ -61,7 +61,7 @@ AUTH_SECRET_FILE=/run/secrets/auth_secret
 # OIDC_GROUPS_CLAIM=groups         # the claim with the groups (preset default)
 # RECIPIENTS_GROUPS=Finance=finance,IT=it   # or * with a directory
 # DIRECTORY_ENABLE=true                # people / group search in the directory
-# RECIPIENTS_USER_GROUP=...          # whose members the form suggests
+# RECIPIENTS_USER_GROUPS=...         # groups whose members the form suggests (comma-separated)
 ```
 
 All settings: [CONFIG.md](../CONFIG.md#sign-in-and-recipients-auth_-entra_-oidc_-directory_-local_-recipient);
@@ -70,7 +70,8 @@ what sign-in changes for senders, recipients and the status page:
 
 ## How the search works
 
-- Vanishly lists the members of `RECIPIENTS_USER_GROUP` once (at most 5000)
+- Vanishly lists the members of the `RECIPIENTS_USER_GROUPS` groups once (at most 5000,
+  a person in several groups once)
   and keeps the list in memory for 5 minutes; a search filters it by the
   start of a name, the e-mail address or the user name (from 2 characters
   on, at most 10 hits). Entra and Google search in the directory instead.

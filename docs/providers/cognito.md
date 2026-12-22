@@ -39,7 +39,7 @@ EKS with IAM roles for service accounts `AWS_ROLE_ARN` and
 `AWS_WEB_IDENTITY_TOKEN_FILE`, which EKS sets itself. Instance profiles
 and the shared credentials file are not read.
 
-`RECIPIENTS_USER_GROUP` is the name of the group whose members the form
+`RECIPIENTS_USER_GROUPS` is the name of the group (several: comma-separated) whose members the form
 suggests.
 
 ## API tokens
@@ -67,7 +67,7 @@ OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc_client_secret
 AUTH_SECRET_FILE=/run/secrets/auth_secret
 RECIPIENTS_GROUPS=*
 DIRECTORY_ENABLE=true
-RECIPIENTS_USER_GROUP=staff
+RECIPIENTS_USER_GROUPS=staff
 # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, or the EKS role variables
 ```
 

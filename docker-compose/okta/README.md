@@ -47,7 +47,7 @@ Optional:
 | Setting | Example |
 |---|---|
 | `RECIPIENTS_GROUPS` | `IT=IT Admins,Finance=Finance` (group names), or `*` to search all groups |
-| `RECIPIENTS_USER_GROUP` | `00g...`, the id of the group whose members the form suggests |
+| `RECIPIENTS_USER_GROUPS` | `00g...`, the id of the group (several: comma-separated) whose members the form suggests |
 | `ADMIN_GROUPS` | the group name of the admins; or `ADMIN_USERS` with e-mail addresses |
 
 ```bash

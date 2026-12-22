@@ -50,13 +50,16 @@ export class Google extends Directory {
     return (await this.request(`${this.base()}${path}`, { headers: { Authorization: `Bearer ${await this.bearer()}`, Accept: 'application/json' } })).data;
   }
 
-  /** The members (also of nested groups); Google lists only their addresses. */
-  async members() {
+  /**
+   * The members (also of nested groups); Google lists only their addresses.
+   * @param {string} group
+   */
+  async members(group) {
     const people = [];
     let token = '';
     for (let n = 0; n < 25; n++) {
       const q = new URLSearchParams({ maxResults: '200', includeDerivedMembership: 'true', ...(token ? { pageToken: token } : {}) });
-      const data = await this.get(`/groups/${encodeURIComponent(this.c.userGroup)}/members?${q}`);
+      const data = await this.get(`/groups/${encodeURIComponent(group)}/members?${q}`);
       for (const m of Array.isArray(data?.members) ? data.members : []) {
         if (m?.type !== 'USER' || (m?.status && m.status !== 'ACTIVE')) continue;
         const mail = str(m?.email).toLowerCase();

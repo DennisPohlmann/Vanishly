@@ -85,11 +85,12 @@ export class Cognito extends Directory {
     return data;
   }
 
-  async members() {
+  /** @param {string} group */
+  async members(group) {
     const people = [];
     let next = '';
     for (let n = 0; n < 100; n++) {
-      const data = await this.call('ListUsersInGroup', { UserPoolId: this.aws.pool, GroupName: this.c.userGroup, Limit: 60, ...(next ? { NextToken: next } : {}) });
+      const data = await this.call('ListUsersInGroup', { UserPoolId: this.aws.pool, GroupName: group, Limit: 60, ...(next ? { NextToken: next } : {}) });
       for (const u of Array.isArray(data?.Users) ? data.Users : []) {
         if (u?.Enabled === false) continue;
         /** @type {Record<string, string>} */

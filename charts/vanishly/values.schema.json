@@ -1353,7 +1353,7 @@
             }
           ]
         },
-        "RECIPIENTS_USER_GROUP": {
+        "RECIPIENTS_USER_GROUPS": {
           "anyOf": [
             {
               "type": "string",

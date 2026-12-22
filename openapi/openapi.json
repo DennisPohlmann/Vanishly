@@ -1973,7 +1973,7 @@
         ],
         "operationId": "searchPeople",
         "summary": "Search people for recipients",
-        "description": "Only with RECIPIENTS_USER_GROUP and a directory (Entra with ENTRA_GRAPH_ENABLE=true, a preset with DIRECTORY_ENABLE=true), for signed-in users (not app tokens): members of that group (with Entra, Google and JumpCloud also through nested groups) whose name, e-mail or user name starts with q, at most 10. Put \"user\" into \"recipients\" of a new secret; it is the address the person signs in with (Entra with ENTRA_SHOW_ADDRESS=mail: their mail address, which matches too).",
+        "description": "Only with RECIPIENTS_USER_GROUPS and a directory (Entra with ENTRA_GRAPH_ENABLE=true, a preset with DIRECTORY_ENABLE=true), for signed-in users (not app tokens): members of those groups (with Entra, Google and JumpCloud also through nested groups) whose name, e-mail or user name starts with q, at most 10. Put \"user\" into \"recipients\" of a new secret; it is the address the person signs in with (Entra with ENTRA_SHOW_ADDRESS=mail: their mail address, which matches too).",
         "parameters": [
           {
             "name": "q",
@@ -6697,7 +6697,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
+                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUPS); only when one is known, and not on receipts from before this field: show the address then"
               }
             },
             "description": "RECEIPT_ACCESS=signed-in: the responsible people and groups"
@@ -6723,7 +6723,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUP); only when one is known, and not on receipts from before this field: show the address then"
+                "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUPS); only when one is known, and not on receipts from before this field: show the address then"
               }
             },
             "description": "RECEIPT_ACCESS=signed-in: the recipients (addresses and groups) by name; empty otherwise and for receipts from before this field (recipients keeps the count)"
@@ -6999,7 +6999,7 @@
               },
               "peopleSearch": {
                 "type": "boolean",
-                "description": "true with RECIPIENTS_USER_GROUP: GET /v1/people suggests people"
+                "description": "true with RECIPIENTS_USER_GROUPS: GET /v1/people suggests people"
               }
             }
           }

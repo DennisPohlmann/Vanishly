@@ -1,6 +1,6 @@
 // Vanishly - Auth0 through its Management API. A machine-to-machine
 // application with read:users and read:roles (DIRECTORY_CLIENT_ID/SECRET, or
-// the sign-in client). RECIPIENTS_USER_GROUP is a role; Auth0 has no groups
+// the sign-in client). RECIPIENTS_USER_GROUPS is a role; Auth0 has no groups
 // of its own, so there is no group search. With a custom domain set
 // DIRECTORY_URL to the tenant domain (https://<tenant>.<region>.auth0.com).
 
@@ -29,12 +29,13 @@ export class Auth0 extends Directory {
     });
   }
 
-  async members() {
+  /** @param {string} group */
+  async members(group) {
     const people = [];
     // The Management API gives at most 1000 users of a role this way.
     for (let page = 0; page < 10; page++) {
       const { data } = await this.request(
-        `${this.base()}/api/v2/roles/${encodeURIComponent(this.c.userGroup)}/users?per_page=100&page=${page}`,
+        `${this.base()}/api/v2/roles/${encodeURIComponent(group)}/users?per_page=100&page=${page}`,
         { headers: { Authorization: `Bearer ${await this.bearer()}`, Accept: 'application/json' } },
       );
       const list = Array.isArray(data) ? data : [];

@@ -55,7 +55,7 @@ Optional:
 | Setting | Example |
 |---|---|
 | `RECIPIENTS_GROUPS` | `Finance=finance@example.com` (group addresses), or `*` to search all groups |
-| `RECIPIENTS_USER_GROUP` | the address of the group whose members the form suggests |
+| `RECIPIENTS_USER_GROUPS` | the address of the group (several: comma-separated) whose members the form suggests |
 | `ADMIN_GROUPS` | the group address of the admins; or `ADMIN_USERS` with e-mail addresses |
 
 ```bash

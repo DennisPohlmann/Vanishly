@@ -1,5 +1,5 @@
 // Vanishly - JumpCloud through its API with an API key (DIRECTORY_API_TOKEN,
-// of a read-only administrator). RECIPIENTS_USER_GROUP is a user group id;
+// of a read-only administrator). RECIPIENTS_USER_GROUPS is a user group id;
 // members of nested groups count. EU organisations: DIRECTORY_URL=https://console.eu.jumpcloud.com
 
 import { Directory, str } from './base.js';
@@ -16,11 +16,12 @@ export class JumpCloud extends Directory {
     return (await this.request(`${this.base()}${path}`, { headers: { 'x-api-key': this.d.token, Accept: 'application/json' } })).data;
   }
 
-  async members() {
+  /** @param {string} group */
+  async members(group) {
     /** @type {string[]} */
     const ids = [];
     for (let skip = 0; skip < 5000; skip += 100) {
-      const page = await this.get(`/api/v2/usergroups/${encodeURIComponent(this.c.userGroup)}/membership?limit=100&skip=${skip}`);
+      const page = await this.get(`/api/v2/usergroups/${encodeURIComponent(group)}/membership?limit=100&skip=${skip}`);
       const list = Array.isArray(page) ? page : [];
       for (const m of list) if (m?.type === 'user' && /^[0-9a-f]{24}$/.test(str(m?.id))) ids.push(m.id);
       if (list.length < 100) break;

@@ -1,6 +1,6 @@
 // Vanishly - PingOne through its Platform API. A worker application with
 // the Identity Data Read Only role (DIRECTORY_CLIENT_ID/SECRET, or the
-// sign-in client when it is a worker). RECIPIENTS_USER_GROUP is a group id.
+// sign-in client when it is a worker). RECIPIENTS_USER_GROUPS is a group id.
 
 import { Directory, str } from './base.js';
 
@@ -15,9 +15,10 @@ export class Ping extends Directory {
     return `https://${u.hostname.replace(/^auth\./, 'api.')}/v1/environments/${env}`;
   }
 
-  async members() {
+  /** @param {string} group */
+  async members(group) {
     const people = [];
-    const filter = `memberOfGroups[id eq "${this.c.userGroup}"]`;
+    const filter = `memberOfGroups[id eq "${group}"]`;
     let url = `${this.base()}/users?limit=100&filter=${encodeURIComponent(filter)}`;
     for (let n = 0; url && n < 50; n++) {
       const token = await this.clientToken();

@@ -40,7 +40,7 @@ memberships). The values are the group addresses:
    user with at least read access to users and groups, e.g. a custom role
    with "Users: Read" and "Groups: Read").
 
-`RECIPIENTS_USER_GROUP` is the address of the group whose members the form
+`RECIPIENTS_USER_GROUPS` is the address of the group (several: comma-separated) whose members the form
 suggests (also through nested groups).
 
 ## Example (`.env` or Compose)
@@ -64,7 +64,7 @@ RECIPIENTS_GROUPS=*
 DIRECTORY_ENABLE=true
 DIRECTORY_GOOGLE_CREDENTIALS_FILE=/run/secrets/google_service_account.json
 DIRECTORY_GOOGLE_ADMIN=directory-reader@example.com
-RECIPIENTS_USER_GROUP=staff@example.com
+RECIPIENTS_USER_GROUPS=staff@example.com
 ```
 
 ## Troubleshooting

@@ -95,7 +95,7 @@ export class Entra extends Directory {
   }
 
   /**
-   * Graph searches the group itself (also nested groups). "user" is the
+   * Graph searches each group itself (also nested groups). "user" is the
    * address the person signs in with: the UPN, for guests (#EXT#) their mail.
    * @param {string} term
    */
@@ -106,10 +106,10 @@ export class Entra extends Directory {
       $top: '10',
       $count: 'true',
     });
-    const r = await this.graph(`/groups/${this.c.userGroup}/transitiveMembers/microsoft.graph.user?${params}`, {
-      headers: { ConsistencyLevel: 'eventual' },
-    });
-    return (Array.isArray(r.value) ? r.value : []).map((/** @type {any} */ u) => {
+    const pages = await Promise.all(
+      this.c.userGroups.map((g) => this.graph(`/groups/${g}/transitiveMembers/microsoft.graph.user?${params}`, { headers: { ConsistencyLevel: 'eventual' } })),
+    );
+    return pages.flatMap((r) => (Array.isArray(r.value) ? r.value : [])).map((/** @type {any} */ u) => {
       const upn = str(u?.userPrincipalName).toLowerCase();
       const mail = str(u?.mail).toLowerCase();
       return { name: str(u?.displayName), user: upn.includes('#ext#') ? mail : upn, mail };

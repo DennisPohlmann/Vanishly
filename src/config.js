@@ -399,7 +399,7 @@ export const SETTINGS = [
   'DIRECTORY_API_TOKEN_FILE', 'DIRECTORY_GOOGLE_CREDENTIALS_FILE', 'DIRECTORY_GOOGLE_ADMIN',
   'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_SESSION_IDLE', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS', 'RECIPIENTS_GROUPS_FILTER',
   'RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER',
-  'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
+  'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
   'ADMIN_USERS', 'ADMIN_GROUPS', 'ADMIN_AUDIT_VIEW_ENABLE', 'ADMIN_BURN_ENABLE',
   'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
   'API_TOKEN_EXPIRY_OPTIONS', 'API_TOKEN_DEFAULT_EXPIRY', 'API_TOKEN_MAX_EXPIRY', 'API_TOKEN_MAX_PER_USER',
@@ -492,7 +492,7 @@ function entraCertificate(env) {
  *   example      an issuer, for the error message
  *   issuer       the issuer's form (checked); slash: the issuer ends with "/"
  *   access       what the directory needs: client (client credentials), token (API token), google, aws
- *   userGroup    the form of RECIPIENTS_USER_GROUP
+ *   userGroup    the form of one group in RECIPIENTS_USER_GROUPS
  *   groupSearch  RECIPIENTS_GROUPS=* works (the directory lists groups by the claim's value)
  *   lower        group values are compared in lower case
  *   paths        group values are paths: "finance" (mapper without full path) counts as "/finance"
@@ -558,7 +558,7 @@ const PRESETS = {
 // local: Vanishly's own user accounts (src/users.js), no OpenID Connect.
 export const PROVIDERS = ['entra', ...Object.keys(PRESETS), 'local'];
 // What only the OpenID Connect providers use: refused with AUTH_PROVIDER=local.
-const OIDC_ONLY = ['AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DIRECTORY_ONLY'];
+const OIDC_ONLY = ['AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DIRECTORY_ONLY'];
 
 /**
  * A group value as it is compared and hashed (the same in config, token and form).
@@ -800,20 +800,21 @@ function authConfig(env, baseUrl) {
   const recipients = env.RECIPIENTS_MODE || 'optional';
   if (!/^(off|optional|required)$/.test(recipients)) throw new Error('RECIPIENTS_MODE: off, optional or required');
   if (recipients === 'off' && (groups.any || groups.list.length)) throw new Error('RECIPIENTS_GROUPS needs RECIPIENTS_MODE=optional or required');
-  // The people search of the form: the members of one group in the directory.
-  let userGroup = (env.RECIPIENTS_USER_GROUP || '').trim();
-  if (userGroup) {
+  // The people search of the form: the members of these groups in the directory (comma-separated).
+  const userGroups = (env.RECIPIENTS_USER_GROUPS || '').split(',').map((g) => g.trim()).filter(Boolean);
+  if (userGroups.length) {
+    if (userGroups.length > 20) throw new Error('RECIPIENTS_USER_GROUPS: at most 20 groups');
     if (entra) {
-      userGroup = userGroup.toLowerCase();
-      if (!GUID.test(userGroup)) throw new Error('RECIPIENTS_USER_GROUP: the object id of a group, a GUID');
-      if (!graph) throw new Error('RECIPIENTS_USER_GROUP needs ENTRA_GRAPH_ENABLE=true (the people search uses Microsoft Graph)');
+      if (!graph) throw new Error('RECIPIENTS_USER_GROUPS needs ENTRA_GRAPH_ENABLE=true (the people search uses Microsoft Graph)');
     } else {
-      if (!preset?.userGroup) throw new Error('RECIPIENTS_USER_GROUP needs a provider with a directory (entra, keycloak, okta, auth0, google, ping, jumpcloud, cognito)');
-      if (!preset.userGroup[0].test(userGroup)) throw new Error(`RECIPIENTS_USER_GROUP: ${preset.userGroup[1]}`);
-      if (!directory) throw new Error('RECIPIENTS_USER_GROUP needs DIRECTORY_ENABLE=true (the people search uses the directory)');
-      if (preset.lower) userGroup = userGroup.toLowerCase();
+      if (!preset?.userGroup) throw new Error('RECIPIENTS_USER_GROUPS needs a provider with a directory (entra, keycloak, okta, auth0, google, ping, jumpcloud, cognito)');
+      if (!directory) throw new Error('RECIPIENTS_USER_GROUPS needs DIRECTORY_ENABLE=true (the people search uses the directory)');
     }
-    if (recipients === 'off') throw new Error('RECIPIENTS_USER_GROUP needs RECIPIENTS_MODE=optional or required');
+    userGroups.forEach((g, i) => {
+      if (entra ? !GUID.test(g) : !preset?.userGroup?.[0].test(g)) throw new Error(`RECIPIENTS_USER_GROUPS: "${g}" is not ${entra ? 'the object id of a group, a GUID' : preset?.userGroup?.[1]}`);
+      if (entra || preset?.lower) userGroups[i] = g.toLowerCase();
+    });
+    if (recipients === 'off') throw new Error('RECIPIENTS_USER_GROUPS needs RECIPIENTS_MODE=optional or required');
   }
   // Sign out also at the provider (RP-initiated logout), so the next sign-in
   // asks again. Not for Entra by default: that ends the Microsoft 365 session too.
@@ -921,7 +922,7 @@ function authConfig(env, baseUrl) {
     recipientsMax: num('RECIPIENTS_MAX', 10, 1, 50),
     groups,
     responsibleFilter,
-    userGroup,
+    userGroups: [...new Set(userGroups)],
     domains,
     logout: /** @type {'provider' | 'local'} */ (logout),
     showMail: entra && showAddress === 'mail',
@@ -1235,7 +1236,7 @@ export const RENAMED = {
   DIRECTORY_API: 'DIRECTORY_ENABLE',
   ENTRA_GRAPH: 'ENTRA_GRAPH_ENABLE',
   RECIPIENT_GROUPS: 'RECIPIENTS_GROUPS',
-  RECIPIENT_USER_GROUP: 'RECIPIENTS_USER_GROUP',
+  RECIPIENT_USER_GROUP: 'RECIPIENTS_USER_GROUPS',
   RECIPIENT_DOMAINS: 'RECIPIENTS_DOMAINS',
   AUDIT_LOG: 'AUDIT_LOG_ENABLE',
   AUDIT_LOG_STDOUT: 'AUDIT_LOG_STDOUT_ENABLE',
@@ -1252,6 +1253,8 @@ export const RENAMED = {
   RECIPIENTS: 'RECIPIENTS_MODE',
   RESPONSIBLE: 'RESPONSIBLE_MODE',
   AUDIT_COMMENT: 'AUDIT_COMMENT_MODE',
+  // 5.4: it takes several groups now.
+  RECIPIENTS_USER_GROUP: 'RECIPIENTS_USER_GROUPS',
 };
 
 /** @param {NodeJS.ProcessEnv} env */

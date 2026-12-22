@@ -48,7 +48,7 @@ A second client for the search keeps the sign-in client small:
 Without `DIRECTORY_CLIENT_ID` Vanishly uses the sign-in client; it then
 needs the service account and the roles itself.
 
-`RECIPIENTS_USER_GROUP` is the path (`/staff`) or the id of the group whose
+`RECIPIENTS_USER_GROUPS` is the path (`/staff`) or the id of the group (several: comma-separated) whose
 members the form suggests. Only direct members count, not those of
 subgroups. `RECIPIENTS_GROUPS=*` searches all groups by name and offers
 their full paths.
@@ -72,7 +72,7 @@ RECIPIENTS_GROUPS=*
 DIRECTORY_ENABLE=true
 DIRECTORY_CLIENT_ID=vanishly-directory
 DIRECTORY_CLIENT_SECRET=change-me
-RECIPIENTS_USER_GROUP=/staff
+RECIPIENTS_USER_GROUPS=/staff
 ```
 
 `DIRECTORY_URL` overrides the admin API address (default: the issuer with
@@ -86,7 +86,7 @@ internally.
 | Start stops with `OIDC_ISSUER: the issuer of keycloak, e.g. ...` | Use `https://<host>/realms/<realm>` (older versions: `/auth/realms/<realm>`) |
 | Log `auth: people search failed: Keycloak answered 401` (Keycloak 26.8 or newer) | The directory client lacks the client scope `kc-admin-api`: add it as **Default** (Clients → the client → Client scopes) |
 | Log `auth: people search failed: Keycloak answered 403` | The directory client lacks `view-users`, `query-users` or `query-groups` of `realm-management` |
-| Log `auth: people search failed: Keycloak: group not found` | `RECIPIENTS_USER_GROUP` is not the path (`/staff`) or id of an existing group |
+| Log `auth: people search failed: Keycloak: group not found` | `RECIPIENTS_USER_GROUPS` is not the path (`/staff`) or id of an existing group |
 | A group member gets "not shared with your account" | The Group Membership mapper is missing, or **Add to ID token** is off |
 | Sign-in refused: no e-mail address | The user has no e-mail address, or **Email verified** is off |
 

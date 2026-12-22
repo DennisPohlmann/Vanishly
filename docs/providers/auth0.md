@@ -37,8 +37,8 @@ Management API** with the scopes `read:users` and `read:roles`. Set it as
 `DIRECTORY_CLIENT_ID` / `DIRECTORY_CLIENT_SECRET` (or authorize the
 sign-in application itself and leave them out).
 
-`RECIPIENTS_USER_GROUP` is the id of a **role** (`rol_...`): the form
-suggests its users, at most 1000.
+`RECIPIENTS_USER_GROUPS` is the id of a **role** (`rol_...`; several:
+comma-separated): the form suggests its users, at most 1000 per role.
 
 With a custom domain the Management API still lives on the tenant domain:
 `DIRECTORY_URL=https://<tenant>.<region>.auth0.com`.
@@ -64,7 +64,7 @@ RECIPIENTS_GROUPS=Finance=finance,IT=it
 DIRECTORY_ENABLE=true
 DIRECTORY_CLIENT_ID=change-me
 DIRECTORY_CLIENT_SECRET_FILE=/run/secrets/auth0_m2m_secret
-RECIPIENTS_USER_GROUP=rol_abcdefghijklmnop
+RECIPIENTS_USER_GROUPS=rol_abcdefghijklmnop
 ```
 
 ## Troubleshooting

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { Auth } from '../src/auth.js';
+import { Entra } from '../src/directory/entra.js';
 import { loadConfig } from './defaults.js';
 import { startMock } from './oidc-mock.js';
 
@@ -75,7 +76,7 @@ test('keycloak: members of a group path, group search as paths, claim values wit
       return { body: [{ name: 'staff', path: '/staff', subGroups: [{ name: 'finance', path: '/staff/finance', subGroups: [] }] }] };
     }
   });
-  const a = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENTS_USER_GROUP: '/staff/finance', RECIPIENTS_GROUPS: '*' }, f);
+  const a = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENTS_USER_GROUPS: '/staff/finance', RECIPIENTS_GROUPS: '*' }, f);
   assert.deepEqual(await a.searchPeople('ali'), [{ name: 'Alice Example', user: 'alice@example.com', mail: 'alice@example.com' }]);
   assert.deepEqual(await a.searchPeople('exam'), [{ name: 'Alice Example', user: 'alice@example.com', mail: 'alice@example.com' }]);
   assert.deepEqual(await a.searchPeople('carl'), []); // disabled
@@ -89,7 +90,7 @@ test('keycloak: members of a group path, group search as paths, claim values wit
   assert.equal(list.hash('g', 'finance'), list.hash('g', '/finance'));
   assert.ok(list.groupAllowed('finance'));
   // A separate service-account client must be accepted by the provider.
-  const other = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENTS_USER_GROUP: '/staff/finance', DIRECTORY_CLIENT_ID: 'search', DIRECTORY_CLIENT_SECRET: 'wrong-one' }, f);
+  const other = auth({ AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, RECIPIENTS_USER_GROUPS: '/staff/finance', DIRECTORY_CLIENT_ID: 'search', DIRECTORY_CLIENT_SECRET: 'wrong-one' }, f);
   await assert.rejects(other.searchPeople('ali'));
 });
 
@@ -113,7 +114,7 @@ test('okta: API token, paging only on the same server, group names', async () =>
     }
     if (url.pathname === '/api/v1/groups') return { body: [{ profile: { name: 'IT Admins' } }] };
   });
-  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUP: '00g1abcdefghijklmnop', RECIPIENTS_GROUPS: '*' }, f);
+  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com/oauth2/default', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUPS: '00g1abcdefghijklmnop', RECIPIENTS_GROUPS: '*' }, f);
   assert.deepEqual((await a.searchPeople('b')).map((p) => p.user), []); // 2 characters at least
   assert.deepEqual((await a.searchPeople('be')).map((p) => p.user), ['bert@example.com']);
   assert.deepEqual((await a.searchPeople('bui')).map((p) => p.name), ['Bob Builder']);
@@ -144,7 +145,7 @@ test('auth0: management token for the tenant, users of a role', async () => {
     if (url.pathname === '/api/v2/roles/rol_abcdefghijklmnop/users') return { body: [{ email: 'dana@example.com', name: 'Dana Doe' }] };
   });
   const a = auth(
-    { AUTH_PROVIDER: 'auth0', OIDC_ISSUER: 'https://login.example.com/', DIRECTORY_URL: 'https://example.eu.auth0.com', DIRECTORY_CLIENT_ID: 'm2m', DIRECTORY_CLIENT_SECRET: 'change-me', RECIPIENTS_USER_GROUP: 'rol_abcdefghijklmnop' },
+    { AUTH_PROVIDER: 'auth0', OIDC_ISSUER: 'https://login.example.com/', DIRECTORY_URL: 'https://example.eu.auth0.com', DIRECTORY_CLIENT_ID: 'm2m', DIRECTORY_CLIENT_SECRET: 'change-me', RECIPIENTS_USER_GROUPS: 'rol_abcdefghijklmnop' },
     f,
   );
   assert.deepEqual(await a.searchPeople('doe'), [{ name: 'Dana Doe', user: 'dana@example.com', mail: 'dana@example.com' }]);
@@ -193,7 +194,7 @@ test('google: service account for an admin, members and groups from the director
       AUTH_ALLOWED_DOMAINS: 'example.com',
       DIRECTORY_GOOGLE_CREDENTIALS_FILE: keyFile,
       DIRECTORY_GOOGLE_ADMIN: 'admin@example.com',
-      RECIPIENTS_USER_GROUP: 'staff@example.com',
+      RECIPIENTS_USER_GROUPS: 'staff@example.com',
       RECIPIENTS_GROUPS: 'Ops=ops@example.com',
     },
     f,
@@ -226,7 +227,7 @@ test('ping: worker token, members by filter, links to other servers ignored', as
       };
     }
   });
-  const a = auth({ AUTH_PROVIDER: 'ping', OIDC_ISSUER: ping.issuer, RECIPIENTS_USER_GROUP: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }, f);
+  const a = auth({ AUTH_PROVIDER: 'ping', OIDC_ISSUER: ping.issuer, RECIPIENTS_USER_GROUPS: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }, f);
   assert.deepEqual(await a.searchPeople('fi'), [{ name: 'Finn Fisher', user: 'finn@example.com', mail: 'finn@example.com' }]);
 });
 
@@ -241,7 +242,7 @@ test('jumpcloud: API key, membership then user details', async () => {
     }
   });
   const a = auth(
-    { AUTH_PROVIDER: 'jumpcloud', OIDC_ISSUER: 'https://oauth.id.jumpcloud.com/', DIRECTORY_URL: 'https://console.eu.jumpcloud.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUP: '0123456789abcdef0123abcd' },
+    { AUTH_PROVIDER: 'jumpcloud', OIDC_ISSUER: 'https://oauth.id.jumpcloud.com/', DIRECTORY_URL: 'https://console.eu.jumpcloud.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUPS: '0123456789abcdef0123abcd' },
     f,
   );
   assert.deepEqual(await a.searchPeople('g'), []);
@@ -266,7 +267,7 @@ test('cognito: SigV4-signed calls, users in a group, group list, cognito:groups 
       OIDC_ISSUER: 'https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_AbC123',
       AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE',
       AWS_SECRET_ACCESS_KEY: 'change-me',
-      RECIPIENTS_USER_GROUP: 'staff',
+      RECIPIENTS_USER_GROUPS: 'staff',
       RECIPIENTS_GROUPS: '*',
     },
     f,
@@ -277,8 +278,33 @@ test('cognito: SigV4-signed calls, users in a group, group list, cognito:groups 
   assert.deepEqual(await a.groupsOf({ sub: 'c1', 'cognito:groups': ['hr'] }), ['hr']);
 });
 
+test('several groups in RECIPIENTS_USER_GROUPS: members of all of them, each once', async () => {
+  const groups = { '00g1abcdefghijklmnop': ['Bob Builder', 'Bea Both'], '00g2abcdefghijklmnop': ['Bea Both', 'Ben Second'] };
+  const { f, calls } = fakeFetch((url) => {
+    const m = /^\/api\/v1\/groups\/(\w+)\/users$/.exec(url.pathname);
+    const list = m && /** @type {Record<string, string[]>} */ (groups)[m[1]];
+    if (list) return { body: list.map((n) => ({ status: 'ACTIVE', profile: { displayName: n, email: `${n.split(' ')[0].toLowerCase()}@example.com` } })) };
+  });
+  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUPS: '00g1abcdefghijklmnop, 00g2abcdefghijklmnop' }, f);
+  assert.deepEqual((await a.searchPeople('be')).map((p) => p.user), ['bea@example.com', 'ben@example.com']);
+  assert.deepEqual((await a.searchPeople('bo')).map((p) => p.user), ['bea@example.com', 'bob@example.com']); // Bea Both, Bob Builder
+  assert.equal(calls.length, 2); // one list per group, kept
+  // Entra: Graph searches each group; a person in both shows once.
+  const e = new Entra(/** @type {any} */ ({ userGroups: ['g1', 'g2'], graphUrl: 'https://graph.example.com', directory: {} }), { fetch: f, oidc: async () => /** @type {any} */ ({}) });
+  /** @type {string[]} */ const asked = [];
+  e.graph = async (/** @type {string} */ path) => {
+    asked.push(path.split('/')[2]);
+    const upn = path.includes('/g1/') ? ['ann@example.com', 'abe@example.com'] : ['abe@example.com'];
+    return { value: upn.map((u) => ({ displayName: u, userPrincipalName: u })) };
+  };
+  assert.deepEqual((await e.searchPeople('ab')).map((p) => p.user), ['ann@example.com', 'abe@example.com', 'abe@example.com']);
+  assert.deepEqual(asked, ['g1', 'g2']);
+  a.directory = /** @type {any} */ (e); // Auth removes the repeat and sorts
+  assert.deepEqual((await a.searchPeople('ab')).map((p) => p.user), ['abe@example.com', 'ann@example.com']);
+});
+
 test('errors name only the status, never the request', async () => {
   const { f } = fakeFetch(() => ({ status: 403, body: { error: 'forbidden' } }));
-  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUP: '00g1abcdefghijklmnop' }, f);
+  const a = auth({ AUTH_PROVIDER: 'okta', OIDC_ISSUER: 'https://example.okta.com', DIRECTORY_API_TOKEN: 'change-me-token', RECIPIENTS_USER_GROUPS: '00g1abcdefghijklmnop' }, f);
   await assert.rejects(a.searchPeople('secret-term'), (err) => /** @type {Error} */ (err).message === 'Okta answered 403');
 });

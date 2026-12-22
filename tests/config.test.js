@@ -244,7 +244,8 @@ test('feature switches', () => {
   // 5.0: every old name stops the start with its new one, before the "did you mean" check.
   assert.throws(() => loadConfig({ ENABLE_GENERATOR_EXTENDED: 'false' }), /ENABLE_GENERATOR_EXTENDED is now called GENERATOR_EXTENDED_ENABLE/);
   assert.throws(() => loadConfig({ RECIPIENTS: 'off' }), /RECIPIENTS is now called RECIPIENTS_MODE/);
-  assert.equal(Object.keys(RENAMED).length, 70, '67 renames of 5.0 and the 3 older ones');
+  assert.equal(Object.keys(RENAMED).length, 71, '67 renames of 5.0, the 3 older ones and RECIPIENTS_USER_GROUP');
+  assert.throws(() => loadConfig({ RECIPIENTS_USER_GROUP: '/staff' }), /^Error: RECIPIENTS_USER_GROUP is now called RECIPIENTS_USER_GROUPS$/);
   for (const [old, now] of Object.entries(RENAMED)) {
     assert.ok(SETTINGS.includes(now), `${now} is a setting`);
     assert.ok(!SETTINGS.includes(old), `${old} is no setting any more`);
@@ -368,11 +369,16 @@ test('sign-in settings: off by default, checked when on', () => {
   assert.deepEqual(g?.groups.list, [{ name: 'IT Admins', id: '0f0f0f0f-1111-2222-3333-444444444444' }]);
   assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_MODE: 'off', RECIPIENTS_GROUPS: '*' }), /RECIPIENTS_GROUPS needs/);
   const ug = '0F0F0F0F-1111-2222-3333-444444444444';
-  assert.equal(loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUP: ug }).auth?.userGroup, ug.toLowerCase());
-  assert.equal(loadConfig(entra).auth?.userGroup, '');
-  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_USER_GROUP: ug }), /ENTRA_GRAPH_ENABLE=true/);
-  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUP: 'IT Admins' }), /GUID/);
-  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_MODE: 'off', RECIPIENTS_USER_GROUP: ug }), /RECIPIENTS_MODE=optional/);
+  assert.deepEqual(loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUPS: ug }).auth?.userGroups, [ug.toLowerCase()]);
+  assert.deepEqual(loadConfig(entra).auth?.userGroups, []);
+  // Several groups, comma-separated; repeats count once; one bad entry fails the whole list.
+  const ug2 = '0f0f0f0f-5555-6666-7777-888888888888';
+  assert.deepEqual(loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUPS: ` ${ug}, ${ug2},,${ug.toLowerCase()} ` }).auth?.userGroups, [ug.toLowerCase(), ug2]);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUPS: `${ug},IT Admins` }), /"IT Admins" is not the object id of a group, a GUID/);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUPS: Array(21).fill(ug).join(',') }), /at most 20 groups/);
+  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_USER_GROUPS: ug }), /ENTRA_GRAPH_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_USER_GROUPS: 'IT Admins' }), /GUID/);
+  assert.throws(() => loadConfig({ ...entra, ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_MODE: 'off', RECIPIENTS_USER_GROUPS: ug }), /RECIPIENTS_MODE=optional/);
   const o = loadConfig({
     AUTH_PROVIDER: 'oidc',
     BASE_URL: 'http://localhost:3000',
@@ -384,7 +390,7 @@ test('sign-in settings: off by default, checked when on', () => {
   }).auth;
   assert.equal(o?.issuer, 'http://localhost:8080/default');
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'oidc', BASE_URL: 'https://a.example.com', OIDC_ISSUER: 'https://x.example.com', OIDC_CLIENT_ID: 'v', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), ENTRA_GRAPH_ENABLE: 'true' }), /does not apply/);
-  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'oidc', BASE_URL: 'https://a.example.com', OIDC_ISSUER: 'https://x.example.com', OIDC_CLIENT_ID: 'v', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), RECIPIENTS_USER_GROUP: 'ops' }), /needs a provider with a directory/);
+  assert.throws(() => loadConfig({ AUTH_PROVIDER: 'oidc', BASE_URL: 'https://a.example.com', OIDC_ISSUER: 'https://x.example.com', OIDC_CLIENT_ID: 'v', OIDC_CLIENT_SECRET: 's', AUTH_SECRET: 'z'.repeat(32), RECIPIENTS_USER_GROUPS: 'ops' }), /needs a provider with a directory/);
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'onelogin' }), /none, entra, oidc, keycloak/);
 });
 
@@ -396,13 +402,15 @@ test('sign-in presets: issuer forms, groups claim, directory credentials', () =>
       loadConfig({ AUTH_PROVIDER: provider, BASE_URL: 'https://ots.example.com', OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: 'change-me', AUTH_SECRET: 'z'.repeat(32), ...more }).auth
     );
   // Keycloak: groups claim, directory with the sign-in client, group path or id.
-  const kc = cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUP: '/staff', RECIPIENTS_GROUPS: '*' });
+  const kc = cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUPS: '/staff', RECIPIENTS_GROUPS: '*' });
   assert.equal(kc.groupsClaim, 'groups');
-  assert.equal(kc.userGroup, '/staff');
+  assert.deepEqual(kc.userGroups, ['/staff']);
+  assert.deepEqual(cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUPS: '/staff,/staff/finance' }).userGroups, ['/staff', '/staff/finance']);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUPS: '/staff,finance' }), /"finance" is not the path of a group/);
   assert.equal(kc.directory?.clientId, '');
   assert.throws(() => cfg('keycloak', 'https://sso.example.com/auth'), /issuer of keycloak/);
-  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { RECIPIENTS_USER_GROUP: '/staff' }), /DIRECTORY_ENABLE=true/);
-  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUP: 'staff' }), /path of a group/);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { RECIPIENTS_USER_GROUPS: '/staff' }), /DIRECTORY_ENABLE=true/);
+  assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', RECIPIENTS_USER_GROUPS: 'staff' }), /path of a group/);
   assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', DIRECTORY_CLIENT_ID: 'search' }), /go together/);
   assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_URL: 'https://x.example.com' }), /needs DIRECTORY_ENABLE=true/);
   assert.throws(() => cfg('keycloak', 'https://sso.example.com/realms/main', { DIRECTORY_ENABLE: 'true', DIRECTORY_API_TOKEN: 'change-me-token' }), /does not apply/);
@@ -424,9 +432,9 @@ test('sign-in presets: issuer forms, groups claim, directory credentials', () =>
   assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_ENABLE: 'true' }), /DIRECTORY_GOOGLE_CREDENTIALS_FILE/);
   const key = join(dir, 'sa.json');
   writeFileSync(key, JSON.stringify({ type: 'service_account', client_email: 'vanishly@example.iam.gserviceaccount.com', private_key: 'change-me', private_key_id: 'k1' }));
-  const goo = cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_ENABLE: 'true', DIRECTORY_GOOGLE_CREDENTIALS_FILE: key, DIRECTORY_GOOGLE_ADMIN: 'Admin@Example.com', RECIPIENTS_GROUPS: 'Ops=Ops@Example.com', RECIPIENTS_USER_GROUP: 'Staff@Example.com' });
+  const goo = cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_ENABLE: 'true', DIRECTORY_GOOGLE_CREDENTIALS_FILE: key, DIRECTORY_GOOGLE_ADMIN: 'Admin@Example.com', RECIPIENTS_GROUPS: 'Ops=Ops@Example.com', RECIPIENTS_USER_GROUPS: 'Staff@Example.com' });
   assert.deepEqual(goo.groups.list, [{ name: 'Ops', id: 'ops@example.com' }]);
-  assert.equal(goo.userGroup, 'staff@example.com');
+  assert.deepEqual(goo.userGroups, ['staff@example.com']);
   assert.equal(goo.directory?.google?.admin, 'admin@example.com');
   writeFileSync(join(dir, 'bad.json'), '{"type":"authorized_user"}');
   assert.throws(() => cfg('google', 'https://accounts.google.com', { ...gOk, DIRECTORY_ENABLE: 'true', DIRECTORY_GOOGLE_CREDENTIALS_FILE: join(dir, 'bad.json'), DIRECTORY_GOOGLE_ADMIN: 'a@example.com' }), /service account/);
@@ -575,7 +583,7 @@ test('AUTH_PROVIDER=local: a valid setup, the first admin, password rules', () =
 });
 
 test('AUTH_PROVIDER=local: every setting of the OpenID Connect providers stops the start, naming both', () => {
-  const oidcOnly = [...SETTINGS.filter((k) => /^(ENTRA|OIDC|DIRECTORY)_/.test(k)), 'AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUP', 'RECIPIENTS_DIRECTORY_ONLY'];
+  const oidcOnly = [...SETTINGS.filter((k) => /^(ENTRA|OIDC|DIRECTORY)_/.test(k)), 'AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DIRECTORY_ONLY'];
   assert.ok(oidcOnly.length > 25);
   for (const k of oidcOnly) assert.throws(() => loadConfig({ ...LOCAL, [k]: 'x' }), new RegExp(`^Error: ${k} does not apply to AUTH_PROVIDER=local`), k);
 });

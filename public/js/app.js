@@ -635,7 +635,7 @@ if (idleForm && !leaving) {
   }, 10_000);
 }
 
-/** The people search (RECIPIENTS_USER_GROUP). */
+/** The people search (RECIPIENTS_USER_GROUPS). */
 const PEOPLE = {
   kind: /** @type {'user'} */ ('user'),
   /** @param {string} q */
@@ -663,7 +663,7 @@ const GROUPS = {
  */
 /**
  * A search field with suggestions (ARIA combobox with a listbox): people
- * for the address field (RECIPIENTS_USER_GROUP), groups (RECIPIENTS_GROUPS).
+ * for the address field (RECIPIENTS_USER_GROUPS), groups (RECIPIENTS_GROUPS).
  * @param {HTMLInputElement} input
  * @param {(kind: 'user' | 'group', id: string, name: string) => boolean} add
  * @param {() => void} clearError

@@ -194,7 +194,7 @@ switched off, still answered for this server's own pages (the browser's
 | `POST /api/v1/receipts/{id}/burn` | `API_RECEIPT_ENABLE`, `BURN_ENABLE` | as above; `BURN_ENABLE=false` removes it for all |
 | `GET /api/v1/me` | `API_ME_ENABLE` (only with sign-in) | 404 |
 | `GET /api/v1/groups` | `RECIPIENTS_GROUPS` (only then) | 404 |
-| `GET /api/v1/people` | `RECIPIENTS_USER_GROUP` (only then) | 404 |
+| `GET /api/v1/people` | `RECIPIENTS_USER_GROUPS` (only then) | 404 |
 | `GET /api/v1/downloads` | `DOWNLOADS_ENABLE` | 404 |
 | `POST /mcp` (MCP server) | `MCP_ENABLE`, `API_ENABLE` | 404 |
 
@@ -254,7 +254,7 @@ with `<NAME> does not apply to AUTH_PROVIDER=local`: every `ENTRA_*`,
 `OIDC_*` and `DIRECTORY_*`, `AUTH_ALLOWED_DOMAINS`, `AUTH_LOGOUT` (the
 sign-out is always local), `AUTH_AUTO_LOGIN_ENABLE` (no provider session),
 `AUTH_API_AUDIENCE` (no provider tokens; use `API_TOKEN_ENABLE`),
-`RECIPIENTS_USER_GROUP` and `RECIPIENTS_DIRECTORY_ONLY` (no directory);
+`RECIPIENTS_USER_GROUPS` and `RECIPIENTS_DIRECTORY_ONLY` (no directory);
 `RECIPIENTS_GROUPS=*` stops it too (no group search; list the groups). Required as
 with every provider: `BASE_URL`, `AUTH_SECRET`, and Redis with
 persistence (the accounts have no expiry; `/admin` warns without it).
@@ -265,9 +265,9 @@ the start.
 | `RECIPIENTS_MAX` | `10` | Most recipients (addresses and groups) per secret, 1 to 50 |
 | `RECIPIENTS_GROUPS` | (none) | Groups a sender may search for and pick in the form: `Name=<id>,...` (Entra: the group's object id; otherwise the value in the groups claim), or `*` for a search over all groups in the directory (Entra with `ENTRA_GRAPH_ENABLE=true`; `keycloak`, `okta`, `google`, `cognito` with `DIRECTORY_ENABLE=true`) |
 | `RECIPIENTS_GROUPS_FILTER` | (all) | With `RECIPIENTS_GROUPS=*`: a regular expression on the group name as the search shows it (Entra: display name; Keycloak: the path; Google: `Name (address)`; Okta, Cognito: the name). Only matching groups are offered; case-insensitive, not anchored, e.g. `^(team\|dept)-`. A group sent with a secret (also by API) must match too, else `400 recipient_group_not_allowed`; not with Entra and Google, whose search shows another name than the group value (there it only filters the search). Checked at startup |
-| `RECIPIENTS_USER_GROUP` | (none) | People search in the form: the group whose members the form suggests while typing a name (Entra: object id; Keycloak: path or id; Okta, PingOne, JumpCloud: group id; Auth0: role id; Google: group address; Cognito: group name). Needs `ENTRA_GRAPH_ENABLE=true` or `DIRECTORY_ENABLE=true` ([details](#people-search)) |
+| `RECIPIENTS_USER_GROUPS` | (none) | People search in the form: the groups whose members the form suggests while typing a name, comma-separated, at most 20 (Entra: object id; Keycloak: path or id; Okta, PingOne, JumpCloud: group id; Auth0: role id; Google: group address; Cognito: group name; e.g. `/staff,/interns`). Needs `ENTRA_GRAPH_ENABLE=true` or `DIRECTORY_ENABLE=true` ([details](#people-search)). Up to 5.3 called `RECIPIENTS_USER_GROUP` (one group) |
 | `RECIPIENTS_DOMAINS` | (any) | Allowed e-mail domains of recipients, e.g. `example.com,example.de` |
-| `RECIPIENTS_DIRECTORY_ONLY` | `false` | `true`: every recipient and responsible person must be a user in the directory. Entra with `ENTRA_GRAPH_ENABLE=true` (`User.Read.All`): looked up by UPN or mail when the secret is created; the UPN and the mail both count afterwards. Unknown addresses: `400 unknown_recipient`; Graph not reachable: `502 directory_unavailable`. With the people search (`RECIPIENTS_USER_GROUP`) the form has no "Add" button: people are picked like groups, a full address still works with Enter ([entra.md](providers/entra.md#who-is-who)) |
+| `RECIPIENTS_DIRECTORY_ONLY` | `false` | `true`: every recipient and responsible person must be a user in the directory. Entra with `ENTRA_GRAPH_ENABLE=true` (`User.Read.All`): looked up by UPN or mail when the secret is created; the UPN and the mail both count afterwards. Unknown addresses: `400 unknown_recipient`; Graph not reachable: `502 directory_unavailable`. With the people search (`RECIPIENTS_USER_GROUPS`) the form has no "Add" button: people are picked like groups, a full address still works with Enter ([entra.md](providers/entra.md#who-is-who)) |
 | `AUTH_API_AUDIENCE` | (none) | Accept bearer tokens on the API with this audience, e.g. `api://<client id>` ([details](#api-with-sign-in)). Not with `API_TOKEN_REQUIRED=true` (the start stops) |
 | `RECEIPT_SHOW_VIEWER` | `true` (with receipts) | What the creator and the responsible people see on the status page of each signed-in person who opened the secret: `name`, `email`, both (`name,email` or `true`) or `false` (nothing). Kept with the view time, only with `RECEIPT_ACCESS=signed-in`; never shown to who only has the link or opened it. IP address and browser are only in the admins' Secrets tab (from the audit log). Set, it needs `RECEIPT_ENABLE=true` (the start stops otherwise) |
 | `RESPONSIBLE_MODE` | `off` | People or groups who look after a secret: `off`, `optional` or `required` (every secret must name one). In the form a folded "Responsible" section with the same picker as the recipients; on the API `responsible` and `responsibleGroups`. Checked like recipients, stored as keyed hashes |
@@ -751,7 +751,7 @@ With any `AUTH_PROVIDER`:
   letters, pick a suggestion): over the listed groups, or with `*` over
   the groups of the directory. Every signed-in sender can see the group
   names.
-- With `RECIPIENTS_USER_GROUP` the address field also searches people, see
+- With `RECIPIENTS_USER_GROUPS` the address field also searches people, see
   [People search](#people-search).
 - Redis stores the recipients only as keyed hashes (HMAC with
   `AUTH_SECRET`), the sessions under a hash of the cookie, with the name,
@@ -779,10 +779,11 @@ With any `AUTH_PROVIDER`:
 
 ### People search
 
-With `RECIPIENTS_USER_GROUP` and a directory (Entra with `ENTRA_GRAPH_ENABLE=true`,
+With `RECIPIENTS_USER_GROUPS` and a directory (Entra with `ENTRA_GRAPH_ENABLE=true`,
 a preset with `DIRECTORY_ENABLE=true`) the field "Name or e-mail address"
 suggests people while the sender types (from 2 letters on): the members of
-that group whose name, e-mail or user name starts with the text. Arrow
+these groups whose name, e-mail or user name starts with the text (several
+groups comma-separated; a person in more than one shows once). Arrow
 keys and Enter or a click add a person; several people can be added, and a
 full e-mail address still works. A group with the whole company makes the
 whole company searchable.
@@ -1119,7 +1120,7 @@ sed -i.bak -E \
   -e 's/^(export +)?DIRECTORY_API=/\1DIRECTORY_ENABLE=/' \
   -e 's/^(export +)?ENTRA_GRAPH=/\1ENTRA_GRAPH_ENABLE=/' \
   -e 's/^(export +)?RECIPIENT_GROUPS=/\1RECIPIENTS_GROUPS=/' \
-  -e 's/^(export +)?RECIPIENT_USER_GROUP=/\1RECIPIENTS_USER_GROUP=/' \
+  -e 's/^(export +)?RECIPIENT_USER_GROUP=/\1RECIPIENTS_USER_GROUPS=/' \
   -e 's/^(export +)?RECIPIENT_DOMAINS=/\1RECIPIENTS_DOMAINS=/' \
   -e 's/^(export +)?AUDIT_LOG=/\1AUDIT_LOG_ENABLE=/' \
   -e 's/^(export +)?AUDIT_LOG_STDOUT=/\1AUDIT_LOG_STDOUT_ENABLE=/' \
@@ -1191,7 +1192,7 @@ sed -i.bak -E \
 | `DIRECTORY_API` | `DIRECTORY_ENABLE` |
 | `ENTRA_GRAPH` | `ENTRA_GRAPH_ENABLE` |
 | `RECIPIENT_GROUPS` | `RECIPIENTS_GROUPS` |
-| `RECIPIENT_USER_GROUP` | `RECIPIENTS_USER_GROUP` |
+| `RECIPIENT_USER_GROUP` | `RECIPIENTS_USER_GROUPS` |
 | `RECIPIENT_DOMAINS` | `RECIPIENTS_DOMAINS` |
 | `AUDIT_LOG` | `AUDIT_LOG_ENABLE` |
 | `AUDIT_LOG_STDOUT` | `AUDIT_LOG_STDOUT_ENABLE` |
@@ -1211,3 +1212,8 @@ sed -i.bak -E \
 
 `ENABLE_SHARE_API`, `ENABLE_OPEN_API` and `API_DOCS`, renamed earlier, now
 name `API_SERVER_CREATE_ENABLE`, `API_SERVER_OPEN_ENABLE` and `API_DOCS_ENABLE`.
+
+**5.4:** `RECIPIENTS_USER_GROUP` is now called `RECIPIENTS_USER_GROUPS`, as it
+takes several groups, comma-separated; a single group is written as before.
+The old name stops the start like the ones above:
+`sed -i.bak -E 's/^(export +)?RECIPIENTS_USER_GROUP=/\1RECIPIENTS_USER_GROUPS=/' .env`.

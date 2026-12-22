@@ -88,7 +88,7 @@ it before it hands out anything: a wrong passphrase uses no view, and after
 
 With **sign-in** on (`AUTH_PROVIDER`), you may have to sign in first, and
 you can add people (e-mail addresses) and groups under "Only for these
-people". With the people search (`RECIPIENTS_USER_GROUP`) type part of a
+people". With the people search (`RECIPIENTS_USER_GROUPS`) type part of a
 name, pick the person from the suggestions (arrow keys and Enter, or a
 click) and repeat for more people. Then the recipient has to sign in, and only the listed people
 can open the secret; for anybody else it stays closed and no view is used.

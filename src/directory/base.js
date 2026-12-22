@@ -1,4 +1,4 @@
-// Vanishly - the directory behind the people search (RECIPIENTS_USER_GROUP),
+// Vanishly - the directory behind the people search (RECIPIENTS_USER_GROUPS),
 // the group search (RECIPIENTS_GROUPS=*) and groups that are not in the token.
 // One backend per provider (src/directory/<provider>.js); this is what they share.
 //
@@ -13,7 +13,7 @@ import * as client from 'openid-client';
 /** @typedef {{ id: string, name: string }} Group id: the value in the groups claim */
 /** @typedef {{ fetch: typeof fetch, oidc: () => Promise<client.Configuration> }} Context */
 
-// Members of RECIPIENTS_USER_GROUP are listed once and searched here, kept
+// Members of the RECIPIENTS_USER_GROUPS groups are listed once and searched here, kept
 // this long and up to this many (backends without a search in one group).
 export const MEMBERS_TTL = 300000;
 export const MEMBERS_MAX = 5000;
@@ -111,19 +111,25 @@ export class Directory {
   }
 
   /**
-   * All members of RECIPIENTS_USER_GROUP (backends without a search in a group).
+   * All members of one group of RECIPIENTS_USER_GROUPS (backends without a search in a group).
+   * @param {string} _group
    * @returns {Promise<Person[]>}
    */
-  async members() {
+  async members(_group) {
     return [];
   }
 
-  /** The member list, loaded once per MEMBERS_TTL; parallel searches share one load. */
+  /**
+   * The members of all groups of RECIPIENTS_USER_GROUPS, each person once,
+   * loaded once per MEMBERS_TTL; parallel searches share one load.
+   */
   async cachedMembers() {
     if (this.memberList && this.memberList.until > Date.now()) return this.memberList.people;
     if (!this.loading) {
-      this.loading = this.members()
-        .then((people) => {
+      this.loading = Promise.all(this.c.userGroups.map((g) => this.members(g)))
+        .then((lists) => {
+          const seen = new Set();
+          const people = lists.flat().filter((p) => !seen.has(p.user) && seen.add(p.user));
           this.memberList = { people: people.slice(0, MEMBERS_MAX), until: Date.now() + MEMBERS_TTL };
           return this.memberList.people;
         })
@@ -135,7 +141,7 @@ export class Directory {
   }
 
   /**
-   * Members of RECIPIENTS_USER_GROUP that match term (2 to 64 characters, lower case).
+   * Members of the groups of RECIPIENTS_USER_GROUPS that match term (2 to 64 characters, lower case).
    * @param {string} term
    * @returns {Promise<Person[]>}
    */

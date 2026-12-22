@@ -25,7 +25,7 @@ JumpCloud.
 An API key (**Settings → API key**, or a service account with read-only
 access) as `DIRECTORY_API_TOKEN` (better `DIRECTORY_API_TOKEN_FILE`).
 
-`RECIPIENTS_USER_GROUP` is the id of the user group whose members the form
+`RECIPIENTS_USER_GROUPS` is the id of the user group (several: comma-separated) whose members the form
 suggests (24 hex characters, in the URL of the group); members of nested
 groups count. Organizations in the EU region:
 `DIRECTORY_URL=https://console.eu.jumpcloud.com`.
@@ -49,7 +49,7 @@ AUTH_SECRET_FILE=/run/secrets/auth_secret
 RECIPIENTS_GROUPS=Finance=Finance,IT=IT
 DIRECTORY_ENABLE=true
 DIRECTORY_API_TOKEN_FILE=/run/secrets/jumpcloud_api_key
-RECIPIENTS_USER_GROUP=0123456789abcdef01234567
+RECIPIENTS_USER_GROUPS=0123456789abcdef01234567
 ```
 
 ## Troubleshooting

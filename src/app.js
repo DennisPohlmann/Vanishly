@@ -381,7 +381,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     [myDetailsOn && f.burn, 'POST', '/v1/me/secrets/{ref}/burn'],
     [adminDetailsOn, 'GET', '/v1/admin/secrets/{ref}'],
     [Boolean(auth?.c.groups.any || auth?.c.groups.list.length), 'GET', '/v1/groups'],
-    [Boolean(auth?.c.userGroup), 'GET', '/v1/people'],
+    [Boolean(auth?.c.userGroups.length), 'GET', '/v1/people'],
     [Boolean(tokens), 'GET', '/v1/tokens'],
     [Boolean(tokens), 'POST', '/v1/tokens'],
     [Boolean(tokens), 'POST', '/v1/tokens/{id}/revoke'],
@@ -704,7 +704,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       groupNames.push(auth.c.groups.list.find((x) => x.id === g)?.name || g);
     }
     const list = [...new Set(names)];
-    // Their full names to show next to the address (RECIPIENTS_USER_GROUP).
+    // Their full names to show next to the address (RECIPIENTS_USER_GROUPS).
     return { ids: [...ids], users: list, groups: [...new Set(groupNames)], names: await Promise.all(list.map((u) => auth.nameOf(u))) };
   };
   /** "recipients" (addresses) and "recipientGroups": who may open it. @param {any} b @param {import('express').Response} res */
@@ -929,7 +929,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
             groups: auth.c.groups.any ? 'search' : auth.c.groups.list.length ? 'list' : 'off',
             // The group list only for signed-in users.
             groupList: userOf(res) ? auth.c.groups.list : [],
-            peopleSearch: Boolean(auth.c.userGroup),
+            peopleSearch: Boolean(auth.c.userGroups.length),
           }
         : null,
     });
@@ -956,9 +956,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
   });
 
-  // RECIPIENTS_USER_GROUP: people search for the form (Microsoft Graph).
+  // RECIPIENTS_USER_GROUPS: people search for the form (Microsoft Graph).
   api.get('/v1/people', limit('read'), async (req, res) => {
-    if (!auth?.c.userGroup) throw disabled();
+    if (!auth?.c.userGroups.length) throw disabled();
     if (!userOf(res) || userOf(res)?.app) throw new ApiError(401, 'login_required', 'Sign in first');
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     try {
@@ -1378,7 +1378,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       // Groups to pick from (RECIPIENTS_GROUPS list); otherwise typed, or searched (RECIPIENTS_GROUPS=*).
       groups: auth?.c.groups.list || [],
       groupSearch: Boolean(auth?.c.groups.any),
-      peopleSearch: Boolean(auth?.c.userGroup),
+      peopleSearch: Boolean(auth?.c.userGroups.length),
       policies: (await tokens.policies()).map(({ key, ...p }) => ({ ...p, at: p.at ? new Date(p.at).toISOString() : null })),
     });
   });
@@ -2569,7 +2569,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     // API_SERVICE_ACCOUNT_OWNER_TYPES: owners may be users, groups or both.
     const types = owners ? /** @type {Tokens} */ (tokens).c.owners.types : ['users', 'groups'];
     const g = auth.c.groups;
-    const people = Boolean(auth.c.userGroup);
+    const people = Boolean(auth.c.userGroups.length);
     // RECIPIENTS_GROUPS: a group search (ARIA combobox like the people search), in the directory with "*", otherwise in the listed groups.
     // Owner groups without that search: typed as the sign-in knows them.
     const groups = !types.includes('groups')
@@ -2600,7 +2600,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       (!types.includes('users')
         ? ''
         : people
-        ? // RECIPIENTS_USER_GROUP: the same field searches people (ARIA combobox); an address typed in full still works.
+        ? // RECIPIENTS_USER_GROUPS: the same field searches people (ARIA combobox); an address typed in full still works.
           `<label for="${ids.email}">${escapeHtml(t['home.recipientPerson'])}</label>` +
           `<div class="copy-row combo"><input type="text" id="${ids.email}" maxlength="254" autocomplete="off" spellcheck="false" ` +
           `role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${ids.results}" aria-describedby="${ids.peopleHint} ${ids.hint}">` +

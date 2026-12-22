@@ -46,7 +46,7 @@ Optional:
 |---|---|
 | `DIRECTORY_URL` | EU region: `https://console.eu.jumpcloud.com` |
 | `RECIPIENTS_GROUPS` | `Finance=Finance,IT=IT` (group names; no group search with JumpCloud) |
-| `RECIPIENTS_USER_GROUP` | the id of the user group (24 hex characters) whose members the form suggests |
+| `RECIPIENTS_USER_GROUPS` | the id of the user group (24 hex characters) whose members the form suggests |
 | `ADMIN_GROUPS` | the group name of the admins; or `ADMIN_USERS` with e-mail addresses |
 
 ```bash

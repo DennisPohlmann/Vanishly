@@ -16,9 +16,10 @@ export class Okta extends Directory {
     return this.request(url, { headers: { Authorization: `SSWS ${this.d.token}`, Accept: 'application/json' } });
   }
 
-  async members() {
+  /** @param {string} group */
+  async members(group) {
     const people = [];
-    let url = `${this.base()}/api/v1/groups/${encodeURIComponent(this.c.userGroup)}/users?limit=200`;
+    let url = `${this.base()}/api/v1/groups/${encodeURIComponent(group)}/users?limit=200`;
     for (let n = 0; url && n < 25; n++) {
       const { data, res } = await this.get(url);
       for (const u of Array.isArray(data) ? data : []) {
