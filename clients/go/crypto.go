@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"regexp"
 )
 
@@ -135,6 +136,9 @@ func encrypt(plaintext, passphrase string, iterations int, k, salt, iv []byte) (
 
 // DecryptSecret decrypts what the reveal API returned; pk from UnlockKey, nil without passphrase.
 func DecryptSecret(p Payload, key string, pk []byte) (string, error) {
+	if p.V != 0 && p.V != 1 {
+		return "", fmt.Errorf("%w: unknown format version %d, update the client", ErrDecrypt, p.V)
+	}
 	k, err := FromB64url(key)
 	if err != nil || len(k) != 32 {
 		return "", ErrDecrypt

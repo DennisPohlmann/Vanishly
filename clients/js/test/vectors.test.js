@@ -49,3 +49,11 @@ test('baseUrl drops trailing slashes in linear time', () => {
 test('unlockKey refuses iteration counts outside the server range', async () => {
   for (const iterations of [1, 99999, 2000001, 600000.5]) await assert.rejects(unlockKey('pw', { salt: 'AAAA', iterations }), RangeError);
 });
+
+test('decryptSecret: an unknown format version and wrong key or iv sizes are refused before decrypting', async () => {
+  const p = { v: 1, ciphertext: 'AAAAAAAAAAAAAAAAAAAAAA', iv: 'AAAAAAAAAAAAAAAA', salt: 'AAAAAAAAAAAAAAAAAAAAAA' };
+  const key = 'A'.repeat(43);
+  await assert.rejects(decryptSecret({ ...p, v: 2 }, key), /version/);
+  await assert.rejects(decryptSecret(p, 'A'.repeat(42)), /32 bytes/);
+  await assert.rejects(decryptSecret({ ...p, iv: 'AAAA' }, key), /iv 12/);
+});

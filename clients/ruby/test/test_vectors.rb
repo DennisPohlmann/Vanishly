@@ -22,6 +22,7 @@ class TestVectors < Minitest::Test
   def test_wrong_passphrase_and_tampering
     v = VECTORS.find { |x| !x["passphrase"].empty? }
     assert_raises(C::DecryptError) { C.decrypt_secret(v, v["key"]) }
+    assert_match(/version/, assert_raises(C::DecryptError) { C.decrypt_secret(v.merge("v" => 2), v["key"]) }.message)
     ct = C.from_b64url(v["ciphertext"]).bytes
     ct[0] ^= 1
     pk = C.unlock_key(v["passphrase"], v["salt"], v["iterations"])

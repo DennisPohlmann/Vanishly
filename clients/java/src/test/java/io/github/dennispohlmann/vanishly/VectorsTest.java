@@ -36,6 +36,9 @@ class VectorsTest {
   void wrongPassphraseAndTampering() throws Exception {
     Map<String, Object> v = vectors().stream().filter(x -> !"".equals(x.get("passphrase"))).findFirst().orElseThrow();
     assertThrows(Crypto.DecryptException.class, () -> Crypto.decryptSecret(v, (String) v.get("key"), null));
+    Map<String, Object> v2 = new java.util.HashMap<>(v);
+    v2.put("v", 2);
+    org.junit.jupiter.api.Assertions.assertTrue(assertThrows(Crypto.DecryptException.class, () -> Crypto.decryptSecret(v2, (String) v.get("key"), null)).getMessage().contains("version"));
     byte[] ct = Crypto.fromB64url((String) v.get("ciphertext"));
     ct[0] ^= 1;
     Map<String, Object> bad = new java.util.HashMap<>(v);

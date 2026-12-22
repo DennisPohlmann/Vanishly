@@ -42,6 +42,10 @@ public final class Crypto {
     DecryptException(Throwable cause) {
       super("cannot decrypt: wrong key or passphrase, or damaged data", cause);
     }
+
+    DecryptException(String message) {
+      super(message);
+    }
   }
 
   public static String toB64url(byte[] b) {
@@ -127,6 +131,8 @@ public final class Crypto {
 
   /** Decrypts what the reveal API returned; pk from unlockKey, or null without passphrase. */
   public static String decryptSecret(Map<String, ?> payload, String key, byte[] pk) throws DecryptException {
+    Object v = payload.get("v");
+    if (v != null && !(v instanceof Number n && n.doubleValue() == 1)) throw new DecryptException("unknown format version " + v + ": update the client");
     try {
       byte[] k = fromB64url(key);
       if (k.length != 32) throw new IllegalArgumentException("the key must be 32 bytes");

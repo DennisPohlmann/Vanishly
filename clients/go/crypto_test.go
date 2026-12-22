@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -102,6 +103,9 @@ func TestRoundTripAndLink(t *testing.T) {
 	}
 	if _, err := FromB64url("a+b/"); err == nil {
 		t.Fatal("bad base64url accepted")
+	}
+	if _, err := DecryptSecret(Payload{V: 2, Ciphertext: p.Ciphertext, IV: p.IV, Salt: p.Salt}, key, pk); !errors.Is(err, ErrDecrypt) || !strings.Contains(err.Error(), "version") {
+		t.Fatal("format v2 accepted:", err)
 	}
 	for _, it := range []int{1, 99999, 2000001} {
 		if _, err := UnlockKey("pw", p.Salt, it); err == nil {

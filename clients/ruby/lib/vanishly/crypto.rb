@@ -69,6 +69,8 @@ module Vanishly
 
     # Decrypts what the reveal API returned; pk from unlock_key for a passphrase.
     def decrypt_secret(payload, key, pk = "".b)
+      raise DecryptError, "unknown format version #{payload['v'].inspect}: update the client" unless payload.fetch("v", 1) == 1
+
       k = from_b64url(key)
       raise ArgumentError, "the key must be 32 bytes" unless k.bytesize == 32
 

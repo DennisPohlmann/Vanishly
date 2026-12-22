@@ -172,14 +172,18 @@ export async function verifierFor(pk, meta) {
 
 /**
  * Decrypts a payload returned by the reveal API.
- * @param {{ ciphertext: string, iv: string, salt: string }} payload
+ * @param {{ v?: number, ciphertext: string, iv: string, salt: string }} payload
  * @param {string} key base64url key from the URL fragment
  * @param {Uint8Array} [pk] from unlockKey, for a passphrase-protected secret
  */
 export async function decryptSecret(payload, key, pk = new Uint8Array(0)) {
-  const { encKey } = await derive(fromB64url(key), fromB64url(payload.salt), pk);
+  if (payload.v !== undefined && payload.v !== VERSION) throw new Error(`unknown format version ${payload.v}: update the client`);
+  const k = fromB64url(key);
+  const iv = fromB64url(payload.iv);
+  if (k.length !== 32 || iv.length !== 12) throw new Error('the key must be 32 bytes and the iv 12');
+  const { encKey } = await derive(k, fromB64url(payload.salt), pk);
   const pt = await subtle().decrypt(
-    { name: 'AES-GCM', iv: fromB64url(payload.iv), additionalData: enc.encode('vanishly v1') },
+    { name: 'AES-GCM', iv, additionalData: enc.encode('vanishly v1') },
     encKey,
     fromB64url(payload.ciphertext),
   );

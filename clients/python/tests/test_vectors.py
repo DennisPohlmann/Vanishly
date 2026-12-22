@@ -45,6 +45,8 @@ class Vectors(unittest.TestCase):
         self.assertEqual(payload["iterations"], 600000)
         pk = unlock_key("pw", payload["salt"], payload["iterations"])
         self.assertEqual(decrypt_secret(payload, key, pk), "hällo 🔐")
+        with self.assertRaisesRegex(DecryptError, "version"):
+            decrypt_secret({**payload, "v": 2}, key, pk)
         for bad in (1, 99999, 2000001, 600000.0, True):
             with self.assertRaises(ValueError):
                 unlock_key("pw", payload["salt"], bad)

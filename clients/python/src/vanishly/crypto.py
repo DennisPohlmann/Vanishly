@@ -85,6 +85,8 @@ def encrypt_secret(plaintext: str, passphrase: str = "", *, iterations: int = PB
 
 def decrypt_secret(payload: dict, key: str, pk: bytes = b"") -> str:
     """Decrypts what the reveal API returned; pk from unlock_key for a passphrase."""
+    if payload.get("v", 1) != 1:
+        raise DecryptError(f"unknown format version {payload.get('v')!r}: update the client")
     try:
         raw_key = from_b64url(key)
         if len(raw_key) != 32:
