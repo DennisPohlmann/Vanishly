@@ -709,7 +709,9 @@ export class Tokens {
     const a = this.c.adminTokens;
     const wantsAdmin = Array.isArray(b.scopes) && b.scopes.some((s) => PRIVILEGED.includes(s));
     const allowed = [...SCOPES, ...(a.enabled ? privileged.filter((s) => PRIVILEGED.includes(s)) : [])];
-    const ips = b.ips === undefined ? svc.ips : b.ips;
+    // An admin token (API_ADMIN_TOKEN_REQUIRE_IP) names its networks itself: the
+    // service account's own, which its owners may edit, are not taken over.
+    const ips = b.ips === undefined && !(wantsAdmin && a.requireIp) ? svc.ips : b.ips;
     return this.issue({ owner: `svc:${svc.name}`, ownerName: svc.name, ids: [], svc: svc.name }, { ...b, ips }, {
       allowed,
       defaults: ['create'],

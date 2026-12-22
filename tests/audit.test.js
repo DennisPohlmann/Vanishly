@@ -1308,6 +1308,10 @@ test('admin API with an admin token: IP binding, comment, max expiry, no admin f
   await admin('', { name: 'ops', description: 'automation' });
   await admin('', { name: 'pusher' });
   assert.equal((await admin('/ops/tokens', { name: 'adm', scopes: ['admin'] })).data.error, 'ips_required', 'admin tokens need networks');
+  // Not those of the service account (its owners may edit them): named in the request.
+  await admin('/ops', { ips: ['0.0.0.0/0'] });
+  assert.equal((await admin('/ops/tokens', { name: 'adm', scopes: ['admin'], expires: '30d' })).data.error, 'ips_required');
+  await admin('/ops', { ips: [] });
   const tooLong = (await admin('/ops/tokens', { name: 'adm', scopes: ['admin'], ips: ['127.0.0.1'], expires: 'never' })).data;
   assert.deepEqual([tooLong.error, tooLong.maxExpiry], ['invalid_expiry', '90d'], 'API_ADMIN_TOKEN_MAX_EXPIRY (90d), named for the form');
   // The form offers only the lifetimes within it, and knows that networks are required.
