@@ -940,6 +940,10 @@ test('RECEIPT_ACCESS=signed-in: creator, responsible and openers see the status;
   assert.equal((await call(`/api/v1/receipts/${rid}/burn`, { cookie: carol, body: {} })).status, 200);
   // The status page itself is open: the page script asks the API (and shows "Sign in").
   assert.equal((await call(`/r/${rid}`)).status, 200);
+  // The creator as responsible (the default entry): shown with the sign-in name, also without a directory.
+  const self = await create(call, alice, { responsible: ['Alice@example.com', 'carol@example.com'], responsibleGroups: [HR] });
+  const rs = (await call(`/api/v1/receipts/${self.data.receiptId}`, { cookie: alice })).data;
+  assert.deepEqual(rs.responsible, { users: ['alice@example.com', 'carol@example.com'], groups: ['Finance'], names: ['Alice Example', ''] });
 });
 
 test('RECEIPT_ACCESS: link keeps the old behaviour; anonymous secrets keep link access under signed-in', opts, async () => {

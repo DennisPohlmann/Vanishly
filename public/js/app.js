@@ -1195,6 +1195,20 @@ const svcName = (c) => (c?.type === 'service_account' ? c.name || String(c.user 
 const svcBadge = () => Object.assign(document.createElement('span'), { className: 'badge', textContent: t('svc.badge') });
 /** "Name · address" of each address (names in the same order, "" unknown), groups after them as they are. @param {string[]} list @param {string[]} [names] */
 const persons = (list, names = []) => list.map((u, i) => person(names[i], u));
+/** A list of chips: one per person ("Name · address") and one per group (dashed). @param {{ users?: string[], names?: string[], groups?: string[] } | undefined} p */
+function peopleList(p) {
+  const list = document.createElement('ul');
+  list.className = 'plain r-list';
+  for (const [kind, names] of [['user', persons(p?.users || [], p?.names)], ['group', p?.groups || []]]) {
+    for (const name of names) {
+      const li = document.createElement('li');
+      li.className = `r-entry r-${kind}`;
+      li.textContent = name;
+      list.append(li);
+    }
+  }
+  return list;
+}
 
 async function initReceipt() {
   const card = $('receipt-card');
@@ -1225,14 +1239,15 @@ async function initReceipt() {
     }
     showError(err, '');
     // Who created it and who is responsible (RECEIPT_ACCESS=signed-in).
-    const resp = [...persons(data.responsible?.users || [], data.responsible?.names), ...(data.responsible?.groups || [])];
+    const resp = peopleList(data.responsible);
     $('r-creator-row').hidden = !data.creator && !data.service;
     if (data.creator) $('r-creator').textContent = person(data.creator.name, data.creator.user);
     // Owner right "secrets": the service account that created it, by its name and a badge.
     if (data.service) $('r-creator').replaceChildren(data.service, ' ', svcBadge());
-    $('r-responsible-row').hidden = !resp.length;
-    $('r-responsible').textContent = resp.join(', ');
-    $('r-people').hidden = !data.creator && !data.service && !resp.length;
+    // One entry per person ("Name · address") and per group, as the recipients.
+    $('r-responsible-row').hidden = !resp.children.length;
+    $('r-responsible').replaceChildren(resp);
+    $('r-people').hidden = !data.creator && !data.service && !resp.children.length;
     $('receipt-facts').hidden = false;
     const state = $('r-state');
     state.textContent = t(`receipt.state.${data.state}`);
@@ -1250,16 +1265,7 @@ async function initReceipt() {
       const count = document.createElement('span');
       count.className = 'r-count';
       count.textContent = String(data.recipients || 0);
-      const list = document.createElement('ul');
-      list.className = 'plain r-list';
-      for (const [kind, names] of [['user', persons(data.recipientNames?.users || [], data.recipientNames?.names)], ['group', data.recipientNames?.groups || []]]) {
-        for (const name of names) {
-          const li = document.createElement('li');
-          li.className = `r-entry r-${kind}`;
-          li.textContent = name;
-          list.append(li);
-        }
-      }
+      const list = peopleList(data.recipientNames);
       rec.replaceChildren(count, ...(list.children.length ? [list] : []));
     }
     for (const el of document.querySelectorAll('.r-comment-row')) /** @type {HTMLElement} */ (el).hidden = !data.comment;

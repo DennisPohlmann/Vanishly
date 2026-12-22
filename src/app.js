@@ -745,8 +745,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       groupNames.push(auth.c.groups.list.find((x) => x.id === g)?.name || g);
     }
     const list = [...new Set(names)];
-    // Their full names to show next to the address (RECIPIENTS_USER_GROUPS).
-    return { ids: [...ids], users: list, groups: [...new Set(groupNames)], names: await Promise.all(list.map((u) => auth.nameOf(u))) };
+    // Their full names to show next to the address (RECIPIENTS_USER_GROUPS); the
+    // signed-in user's own address (the default responsible) takes their sign-in name.
+    const me = userOf(res);
+    const own = (/** @type {string} */ u) => (me?.name && !me.app && [me.user, me.mail, me.email].some((a) => a && String(a).trim().toLowerCase() === u) && me.name.trim().toLowerCase() !== u ? me.name : '');
+    return { ids: [...ids], users: list, groups: [...new Set(groupNames)], names: await Promise.all(list.map((u) => own(u) || auth.nameOf(u))) };
   };
   /** "recipients" (addresses) and "recipientGroups": who may open it. @param {any} b @param {import('express').Response} res */
   const recipientsOf = (b, res) =>

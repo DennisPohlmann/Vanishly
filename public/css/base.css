@@ -281,6 +281,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 .r-person { display: flex; flex-wrap: wrap; gap: .25rem .75rem; padding: .6rem .8rem; border: 1px solid var(--border); border-radius: calc(var(--radius) / 1.5); background: var(--surface-2); }
 .r-label { color: var(--muted); font-size: .85rem; min-width: 8rem; }
 .r-who { font-weight: 600; overflow-wrap: anywhere; }
+.r-who .r-list { margin-top: 0; font-weight: 400; }
 .r-timeline-box h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .timeline { list-style: none; margin: 0 0 1rem; padding: 0 0 0 1rem; border-left: 2px solid var(--border); }
 .timeline li { position: relative; display: flex; flex-wrap: wrap; gap: .15rem .75rem; padding: .35rem 0 .35rem .5rem; }

@@ -825,7 +825,9 @@ page asks for a sign-in and shows the status only to:
 | not signed in | no (`401 login_required`, the page shows "Sign in") | no |
 
 The page then also shows who created it, who is responsible and the
-recipients (addresses and groups) by name. Only the
+recipients: each person as "Name · address" (the name from the directory
+search, or the sign-in name for your own address; else the address alone)
+and each group by name. Only the
 creator and the responsible people also see who opened it, with the fields
 of `RECEIPT_SHOW_VIEWER` (default: name and address), as a history; those
 who opened it see only the times. From where (IP address) and with what
