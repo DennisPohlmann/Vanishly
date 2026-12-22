@@ -53,6 +53,13 @@ test('an own template overrides views, texts, links; unsafe links are dropped', 
   assert.doesNotMatch(html, /javascript:|evil\.example/);
   assert.match(html, /\/theme\/assets\/logo\.png/);
   assert.match(theme.page('error', 'de', { heading: 'x' }), /Impressum/);
+  // theme.css carries a hash of its content, not the version: a template change loads at once.
+  const v = /\/theme\/theme\.css\?v=([0-9a-f]{12})"/.exec(html)?.[1];
+  assert.ok(v);
+  writeFileSync(join(t, 'theme.css'), ':root{--accent:blue}');
+  const after = loadTheme({ template: 'acme', templatesDir: dir, defaultLang: 'en' }, '1').page('error', 'en', { heading: 'x' });
+  assert.doesNotMatch(after, new RegExp(`theme\\.css\\?v=${v}"`));
+  assert.match(after, /\/theme\/theme\.css\?v=[0-9a-f]{12}"/);
 });
 
 test('a symlinked theme.css or view is refused', () => {

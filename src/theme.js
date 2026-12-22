@@ -238,12 +238,15 @@ export function loadTheme(config, version) {
     );
   };
 
+  const css = readSmall(join(dir, 'theme.css'));
+  // ?v= of theme.css: a hash of its content, like the own CSS (assets), so a template change loads at once.
+  const cssHash = createHash('sha256').update(css).digest('hex').slice(0, 12);
   return {
     dir,
     name: config.template,
     views,
     /** theme.css, read once like the views (served at /theme/theme.css). */
-    css: readSmall(join(dir, 'theme.css')),
+    css,
     strings,
     /** The languages served, the default first-choice fallback, and whether visitors may switch. */
     languages,
@@ -274,7 +277,7 @@ export function loadTheme(config, version) {
         defaultMode: mode,
         logoHtml: logo ? `<img class="brand-logo" src="${escapeHtml(logo)}" alt="">` : '',
         favicon: asset(meta.favicon) || `/static/favicon.svg?v=${encodeURIComponent(version)}`,
-        themeCss: `/theme/theme.css?v=${encodeURIComponent(version)}`,
+        themeCss: `/theme/theme.css?v=${cssHash}`,
         footerLinks: footerLinks(lang),
         otherLang: next,
         otherLangName: strings[next]['lang.name'] || next,

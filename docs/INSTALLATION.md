@@ -316,7 +316,8 @@ container exit with code 78 (Compose restarts it again and again); the reason
 is in the log. With SELinux (Fedora, RHEL)
 mount the folder with `:ro,Z` instead of `:ro` in `docker-compose.yml`.
 Without Compose the folder is `/var/lib/vanishly/templates`
-(`TEMPLATE_DIR`). How to build one:
+(`TEMPLATE_DIR`). After a restart browsers load a changed `theme.css` at
+once (its URL carries a hash of its content). How to build one:
 [templates/README.md](../templates/README.md).
 
 Own translations work the same way: put `fr.json` (adds French) or
