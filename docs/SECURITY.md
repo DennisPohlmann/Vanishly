@@ -67,7 +67,8 @@ second lock next to the link, enforced by the server:
   `/r/<id>`.
 - The sign-in loses the part after `#` on its way through the provider, so
   the secret page keeps the key in the browser tab's `sessionStorage` for
-  the round trip and removes it when the page comes back. It never goes to
+  the round trip and removes it when the page comes back (any page of the
+  tab removes it after 10 minutes, the sign-in's own limit). It never goes to
   the server. This is the only place Vanishly stores the key, and only in
   the recipient's own tab. The automatic sign-in (`AUTH_AUTO_LOGIN_ENABLE`) uses
   the same round trip, at most once per tab (a `sessionStorage` flag), and

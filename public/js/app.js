@@ -531,9 +531,27 @@ function generatePassword(length, sets) {
 // Before a sign-in from a secret page, the key (after #) is kept in this
 // tab's sessionStorage: the redirect to the sign-in provider and back loses
 // the fragment. It never goes to the server and is removed when the page
-// comes back. Only this tab and this origin can read it.
+// comes back, and on any page of the tab after 10 minutes (the sign-in's own
+// limit) if the person never came back. Only this tab and this origin can read it.
 /** @param {string} id */
 const keySlot = (id) => `vanishly-key:${id}`;
+const KEY_KEPT_MS = 600000;
+try {
+  for (let i = sessionStorage.length - 1; i >= 0; i--) {
+    const k = sessionStorage.key(i) || '';
+    if (k.startsWith('vanishly-key:') && !(Number((sessionStorage.getItem(k) || '').split('.')[0]) > Date.now() - KEY_KEPT_MS)) sessionStorage.removeItem(k);
+  }
+} catch {}
+/** The key kept for this secret before the sign-in, once. @param {string} id */
+function takeKey(id) {
+  try {
+    const kept = sessionStorage.getItem(keySlot(id));
+    if (!kept) return;
+    sessionStorage.removeItem(keySlot(id));
+    const key = kept.split('.')[1] || '';
+    if (!location.hash && /^[A-Za-z0-9_-]{43}$/.test(key)) history.replaceState(null, '', `${location.pathname}#${key}`);
+  } catch {}
+}
 document.addEventListener('click', (e) => remember(/** @type {HTMLElement} */ (e.target).closest('a[data-login]')));
 document.addEventListener('submit', (e) => remember(/** @type {HTMLElement} */ (e.target).closest('form[data-login]')));
 /** @param {Element | null} el */
@@ -542,7 +560,7 @@ function remember(el) {
   const key = location.hash.slice(1);
   if (!el || !id || !/^[A-Za-z0-9_-]{43}$/.test(key)) return;
   try {
-    sessionStorage.setItem(keySlot(id), key);
+    sessionStorage.setItem(keySlot(id), `${Date.now()}.${key}`);
   } catch {}
 }
 
@@ -1082,13 +1100,7 @@ function initSecret() {
   const id = card.dataset.id;
   const needsPass = card.dataset.passphrase === '1';
   // Back from the sign-in: the key was kept in sessionStorage (see remember()).
-  try {
-    const kept = sessionStorage.getItem(keySlot(id));
-    if (kept) {
-      sessionStorage.removeItem(keySlot(id));
-      if (!location.hash) history.replaceState(null, '', `${location.pathname}#${kept}`);
-    }
-  } catch {}
+  takeKey(id);
   const key = location.hash.slice(1);
   const err = $('reveal-error');
   const submit = $('reveal-submit');
@@ -1188,13 +1200,7 @@ async function initReceipt() {
   const card = $('receipt-card');
   const id = card.dataset.id;
   // Back from the sign-in: the key of the share link was kept (see remember()).
-  try {
-    const kept = sessionStorage.getItem(keySlot(id));
-    if (kept) {
-      sessionStorage.removeItem(keySlot(id));
-      if (!location.hash) history.replaceState(null, '', `${location.pathname}#${kept}`);
-    }
-  } catch {}
+  takeKey(id);
   const key = location.hash.slice(1);
   const err = $('receipt-error');
   // MY_SECRETS_DETAILS_ENABLE: the same page from "My secrets" (/secrets/<ref>) and the admins' Secrets tab (/admin/secrets/<ref>), without link and key.
