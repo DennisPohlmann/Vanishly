@@ -340,7 +340,7 @@ export class Tokens {
 
   /**
    * Checks a bearer token from ip. A reason on refusal: malformed, unknown,
-   * revoked, expired, ip_denied (the record then says whose token it was).
+   * revoked, expired, ip_denied, not_activated (the record then says whose token it was).
    * @param {string} token @param {string} ip
    * @returns {Promise<{ ok: true, record: TokenRecord, scopes: string[], policy: Policy } | { ok: false, reason: string, record?: TokenRecord }>}
    *   scopes: what the token may do now (its scopes within the owner's current policy)
@@ -371,6 +371,9 @@ export class Tokens {
       const scopes = record.scopes.filter((s) => !PRIVILEGED.includes(s) || (a.enabled && (!a.requireIp || record.ips.length > 0)));
       return { ok: true, record, scopes, policy: { scopes: record.scopes, max: 0, source: 'default' } };
     }
+    // Only while the owner may still make tokens (API_TOKEN_USERS / API_TOKEN_GROUPS,
+    // groups as of the last sign-in): taking a user off the list stops their tokens.
+    if (!this.mayCreate({ name: record.ownerName, user: record.owner, ids: record.ids })) return { ok: false, reason: 'not_activated', record };
     // The policy of today counts, not the one at creation: a tightened
     // policy takes scopes away from existing tokens at once.
     const policy = await this.policy(record.owner, record.ids);

@@ -317,7 +317,7 @@ Need sign-in. See [API tokens](#api-tokens) below.
 |---|---|---|
 | `API_TOKEN_ENABLE` | `false` | `true`: signed-in users make personal API tokens on the page "API tokens" (user menu). A token acts as its owner, is shown once and stored only as an HMAC |
 | `API_TOKEN_REQUIRED` | `false` | `true`: outside this server's own pages the API takes only these tokens: no anonymous calls, no session cookies from scripts, no other bearer tokens (`AUTH_API_AUDIENCE`) |
-| `API_TOKEN_USERS`, `API_TOKEN_GROUPS` | (everyone signed in) | Only these addresses / groups (as in the groups claim; Entra: object ids) may make tokens: the "activation" by the admins |
+| `API_TOKEN_USERS`, `API_TOKEN_GROUPS` | (everyone signed in) | Only these addresses / groups (as in the groups claim; Entra: object ids) may make tokens: the "activation" by the admins. Taken off the list, a user's tokens stop working too (groups as of the last sign-in) |
 | `API_TOKEN_IP_BINDING` | `optional` | `required`: every token must name the IP addresses or networks (IPv4/IPv6 CIDR) it works from; any other address is refused (403) and logged, which stops passing tokens on |
 | `API_TOKEN_EXPIRY_OPTIONS` | `30d,60d,90d,never` | Lifetimes a user may pick: `d` days, `w` weeks, `mo` calendar months, `y` calendar years, `never` ([durations](#durations); `m` is minutes, too short for a token) |
 | `API_TOKEN_DEFAULT_EXPIRY` | `90d` (or the longest choice) | Preselected lifetime; added to the choices if missing |
@@ -976,7 +976,9 @@ curl -s -X POST https://ots.example.com/api/v1/share \
   `API_TOKEN_IP_BINDING=required`, `API_TOKEN_MAX_EXPIRY=1y`,
   `API_TOKEN_COMMENT=required`. Behind a reverse proxy set `TRUST_PROXY`
   right, or the proxy's address is checked instead of the caller's.
-- A token picks up the owner's groups at each sign-in of the owner.
+- A token picks up the owner's groups at each sign-in of the owner. Until then it
+  keeps the old ones: for a leaver revoke the tokens in "Admin", or set
+  `API_TOKEN_MAX_EXPIRY`.
 
 ## Admin interface
 

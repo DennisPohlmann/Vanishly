@@ -630,6 +630,18 @@ test('provider tokens (AUTH_API_AUDIENCE) are no session: no admin API, no API t
   assert.equal((await call('/api/v1/admin/status', { cookie })).status, 200);
 });
 
+test('API_TOKEN_GROUPS: a user taken out of the group loses their tokens at the next sign-in', opts, async () => {
+  const { call, login } = await startApp({ API_TOKEN_ENABLE: 'true', API_TOKEN_GROUPS: HR });
+  const cookie = (await login({ ...BOB, groups: [HR] })).cookie;
+  const t = (await call('/api/v1/tokens', { cookie, body: { name: 'cli', scopes: ['create'] } })).data.token;
+  assert.equal((await call('/api/v1/me', { bearer: t })).data.signedIn, true);
+  // Signed in again without the group: the token is refused, not only new ones.
+  await login({ ...BOB, groups: [] });
+  const r = await call('/api/v1/me', { bearer: t });
+  assert.equal(r.status, 401);
+  assert.equal(r.data.error, 'invalid_token');
+});
+
 test('sign-in tokens from another tenant are refused; Entra e-mail only when verified', opts, async () => {
   const { login, call } = await startApp();
   const r = await login({ ...ALICE, tid: OTHER_TENANT });
