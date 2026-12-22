@@ -930,14 +930,19 @@ export class Audit {
         writeSync(this.fd, out);
         if (this.c.fsync) fsyncSync(this.fd);
       }
-      // The chain moves on once the event is in the file.
-      this.seq = seq;
-      this.prev = hash;
+      // The chain moves on once the event is in the file (without a file: in Redis),
+      // so a failed write leaves no gap in it.
+      const advance = () => {
+        this.seq = seq;
+        this.prev = hash;
+      };
+      if (this.fd !== null) advance();
       if (this.redis) {
         const tx = this.redis.multi();
         tx.xAdd(`${this.p}audit`, '*', { e: line }, this.c.redisMaxLen ? { TRIM: { strategy: 'MAXLEN', strategyModifier: '~', threshold: this.c.redisMaxLen } } : undefined);
         tx.set(`${this.p}audit:head:${this.service.instance}`, JSON.stringify({ seq, hash }));
         await tx.exec();
+        if (this.fd === null) advance();
         // The secrets overview read before this event is out of date. Not for a
         // refused reveal (anyone can cause one): its count shows after OVERVIEW_MS.
         if (/^(secret|receipt)\./.test(ev.type) && ev.type !== 'secret.reveal_denied') this.secretsGen++;

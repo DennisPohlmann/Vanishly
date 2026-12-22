@@ -770,6 +770,24 @@ test('query pages: offset and limit, newest first, total of all matches, from th
   }
 });
 
+test('Redis only: a failed write does not move the chain on, so no gap', async () => {
+  const stream = memoryStream([]);
+  const a = new Audit(/** @type {any} */ ({ format: 'plain', redis: true, stdout: false, failClosed: false, instance: 'unit', checkpoint: 0 }), { redis: stream, p: 'x:' });
+  await a.log({ type: 'auth.login', actor: { type: 'user', user: 'alice@example.com' } });
+  const exec = stream.multi;
+  stream.multi = () => {
+    const tx = /** @type {any} */ ({ xAdd: () => tx, set: () => tx, exec: async () => Promise.reject(new Error('down')) });
+    return tx;
+  };
+  await a.log({ type: 'auth.login', actor: { type: 'user', user: 'bob@example.com' } });
+  stream.multi = exec;
+  await a.log({ type: 'auth.login', actor: { type: 'user', user: 'carol@example.com' } });
+  const [second, first] = (await stream.xRevRange('', '+', '-', { COUNT: 10 })).map((m) => chainOf(JSON.parse(m.message.e)));
+  assert.equal(Number(second.get('seq')), Number(first.get('seq')) + 1, 'the failed event left no gap');
+  assert.equal(second.get('prev_hash'), first.get('hash'));
+  await a.close();
+});
+
 test('secrets overview: the newest events of a stream longer than the window, not the oldest', async () => {
   const lines = await secretLines(2500, [{ type: 'secret.revealed', actor: { type: 'user', user: 'bob@example.com' }, secret: { ref: 's2495' } }]);
   const a = new Audit(/** @type {any} */ ({ format: 'plain', redis: true, stdout: false, failClosed: true, instance: 'unit', checkpoint: 0 }), { redis: memoryStream(lines), p: 'x:' });
