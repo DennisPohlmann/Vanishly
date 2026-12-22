@@ -22,6 +22,11 @@ on:
         type: string
         required: false
         default: ''
+      sha:
+        description: The release commit (build.yml) to check out instead of the tag name
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -39,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.release != '' && format('v{0}', inputs.release) || '' }}
+          ref: ${{ inputs.sha || (inputs.release != '' && format('v{0}', inputs.release)) || '' }}
       - uses: azure/setup-helm@v5
         with:
           version: ${{ env.HELM_VERSION }}
@@ -123,7 +128,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: v${{ inputs.release }}
+          ref: ${{ inputs.sha || format('v{0}', inputs.release) }}
       - uses: azure/setup-helm@v5
         with:
           version: ${{ env.HELM_VERSION }}
