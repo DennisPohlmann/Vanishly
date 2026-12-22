@@ -110,7 +110,8 @@ export function servedSpec(spec, on, version, index = true) {
  */
 export function csvCell(v) {
   const s = Array.isArray(v) ? v.join('; ') : String(v ?? '');
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  // Also after leading blanks and as full-width ＝＋－＠, which some spreadsheets read as formulas.
+  const safe = /^[\s\u3000]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|^[\t\r]/.test(s) ? `'${s}` : s;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 

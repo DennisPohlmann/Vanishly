@@ -54,6 +54,8 @@ test('canonical JSON sorts keys; clean drops empty values but keeps false and 0'
   assert.equal(parseTraceparent('garbage'), null);
   assert.equal(csvCell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
   assert.equal(csvCell(['a', 'b']), '"a; b"');
+  for (const v of [' =1+1', '\u3000@SUM(A1)', '\uFF1D1+1', '\t-2']) assert.equal(csvCell(v), `"'${v}"`, JSON.stringify(v));
+  assert.equal(csvCell('a=b'), '"a=b"');
 });
 
 test('timestamps never go backwards, even when the clock is set back (CIS MCP 7.1.3)', async () => {
