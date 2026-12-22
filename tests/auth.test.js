@@ -124,7 +124,7 @@ async function startApp(env = {}) {
     const cookie = String(done.headers.get('set-cookie') || '').split(';')[0];
     return { status: done.status, location: done.headers.get('location'), cookie, callback, state };
   };
-  return { base, call, login, config, app };
+  return { base, call, login, config, app, store };
 }
 
 /** @param {any} call @param {string} cookie @param {any} extra */
@@ -659,6 +659,21 @@ test('API_TOKEN_GROUPS: a user taken out of the group loses their tokens at the 
   const r = await call('/api/v1/me', { bearer: t });
   assert.equal(r.status, 401);
   assert.equal(r.data.error, 'invalid_token');
+});
+
+test('API_TOKEN_MAX_EXPIRY of today: a lowered limit also ends older tokens, "never" included', opts, async () => {
+  const { call, login, store, config } = await startApp({ API_TOKEN_ENABLE: 'true' });
+  const cookie = (await login(BOB)).cookie;
+  const made = (await call('/api/v1/tokens', { cookie, body: { name: 'old', scopes: ['create'], expires: 'never' } })).data;
+  assert.equal((await call('/api/v1/me', { bearer: made.token })).data.signedIn, true);
+  // Made two years ago, then the admins set API_TOKEN_MAX_EXPIRY=1y.
+  await store.redis.hSet(`${config.redisPrefix}tok:${made.id}`, 'created', String(Date.now() - 2 * 365 * 86400000));
+  const capped = await startApp({ API_TOKEN_ENABLE: 'true', API_TOKEN_MAX_EXPIRY: '1y', REDIS_PREFIX: config.redisPrefix });
+  const r = await capped.call('/api/v1/me', { bearer: made.token });
+  assert.equal(r.status, 401);
+  assert.equal(r.data.error, 'token_expired');
+  // Without the limit it works again: nothing was changed in Redis.
+  assert.equal((await call('/api/v1/me', { bearer: made.token })).data.signedIn, true);
 });
 
 test('sign-in tokens from another tenant are refused; Entra e-mail only when verified', opts, async () => {

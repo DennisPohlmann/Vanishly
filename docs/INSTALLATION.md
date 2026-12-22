@@ -361,6 +361,9 @@ owners send `ownerRights` from now on.
   `ACCESS_LOG_ENABLE=false` turns it off.
 - Local accounts: a new password (changed by the user or reset by an
   admin) also revokes the user's API tokens.
+- `API_TOKEN_MAX_EXPIRY` and `API_ADMIN_TOKEN_MAX_EXPIRY` count for existing
+  tokens too: a token older than the limit (also one made with `never`
+  before the limit was set) no longer works.
 
 Open secrets survive an app update; a restart of Redis without persistence
 drops them (see [CONFIG.md](CONFIG.md#redis)).

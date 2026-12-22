@@ -321,7 +321,7 @@ Need sign-in. See [API tokens](#api-tokens) below.
 | `API_TOKEN_IP_BINDING` | `optional` | `required`: every token must name the IP addresses or networks (IPv4/IPv6 CIDR) it works from; any other address is refused (403) and logged, which stops passing tokens on |
 | `API_TOKEN_EXPIRY_OPTIONS` | `30d,60d,90d,never` | Lifetimes a user may pick: `d` days, `w` weeks, `mo` calendar months, `y` calendar years, `never` ([durations](#durations); `m` is minutes, too short for a token) |
 | `API_TOKEN_DEFAULT_EXPIRY` | `90d` (or the longest choice) | Preselected lifetime; added to the choices if missing |
-| `API_TOKEN_MAX_EXPIRY` | `never` (no cap) | Longest lifetime allowed, e.g. `1y`: longer choices and `never` disappear, the server refuses them |
+| `API_TOKEN_MAX_EXPIRY` | `never` (no cap) | Longest lifetime allowed, e.g. `1y`: longer choices and `never` disappear, the server refuses them. Counts for existing tokens too, from their creation: a lowered limit ends older tokens |
 | `MCP_OAUTH_TOKEN_EXPIRY` | `1d` | Lifetime of the token an MCP client gets by signing in (`MCP_OAUTH_ENABLE`): `d`, `w`, `mo` (months), `y` or `never` ([durations](#durations)), at most `API_TOKEN_MAX_EXPIRY`; not limited to `API_TOKEN_EXPIRY_OPTIONS`. No refresh tokens: the client signs in again when it expires |
 | `API_TOKEN_MAX_PER_USER` | `10` | Active tokens per user, 0 to 1000 (`0`: no limit). Only active tokens count; revoked and expired ones do not. At the limit the API tokens page shows "10 of 10 active tokens" and a notice instead of the form, and the API refuses with `400 too_many_tokens` (logged as `api.token_create_denied`, reason `limit_reached`) |
 | `API_TOKEN_RATE_LIMIT` | `0` (off) | Calls per token per `RATE_LIMIT_WINDOW` |
@@ -346,7 +346,7 @@ Need sign-in. See [API tokens](#api-tokens) below.
 | `API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER` | (any) | The same for owner groups, on the group as entered (name, Keycloak: the path; the form's group search, `RECIPIENTS_GROUPS`, shows only matching names), e.g. `^(team\|dept)-`. Not available with Entra ID (owner groups are object ids there; the start stops) |
 | `API_ADMIN_TOKEN_ENABLE` | `true` (with admins) | The scope `admin` for service accounts' tokens: every admin function over the API; and `services`: only service accounts (for pipelines, never `admin`). Only a signed-in admin can give them. Needs `API_SERVICE_ACCOUNT_ENABLE`, admins and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
 | `API_ADMIN_TOKEN_REQUIRE_IP` | `true` | Admin tokens (`admin`, `services`) must name the IP networks they work from |
-| `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`admin`, `services`) (`d`, `w`, `mo`, `y`; [durations](#durations)) |
+| `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`admin`, `services`) (`d`, `w`, `mo`, `y`; [durations](#durations)); like `API_TOKEN_MAX_EXPIRY` also for existing tokens |
 | `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens and, with `AUTH_PROVIDER=local`, create or promote admin accounts and set their passwords (`false`: only a signed-in admin) |
 | `API_ADMIN_COMMENT` | `required` | Every admin API call with a token needs `X-Audit-Comment` (`optional`: not) |
 

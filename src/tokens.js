@@ -373,6 +373,10 @@ export class Tokens {
     const record = Tokens.record(h, m[1]);
     if (record.revoked) return { ok: false, reason: 'revoked', record };
     if (record.expires && record.expires <= Date.now()) return { ok: false, reason: 'expired', record };
+    // API_TOKEN_MAX_EXPIRY (API_ADMIN_TOKEN_MAX_EXPIRY for admin tokens) of today: a
+    // lowered limit also ends older tokens, "never" included, counted from their creation.
+    const cap = record.svc && record.scopes.some((s) => PRIVILEGED.includes(s)) ? shorter(this.c.maxExpiry, this.c.adminTokens.maxExpiry) : this.c.maxExpiry;
+    if (cap !== 'never' && expiryAt(cap, record.created) <= Date.now()) return { ok: false, reason: 'expired', record };
     // A token bound to networks works only from there (stops passing it on);
     // API_TOKEN_IP_BINDING=required makes every token bound.
     if ((record.ips.length || this.c.ipBinding === 'required') && !ipAllowed(ip, record.ips)) return { ok: false, reason: 'ip_denied', record };
