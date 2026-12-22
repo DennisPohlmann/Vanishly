@@ -611,6 +611,9 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('#svc-token-open');
         await page.waitForSelector('#svc-token-dialog[open]');
         problems.push(...(await scan(page, at('my-services-issue'))));
+        // "Expires after" reads as on the own tokens page: "90 days", not "90d".
+        const expiries = await page.$$eval('#svc-token-expires option', (o) => o.map((x) => x.textContent || ''));
+        assert.ok(expiries.includes('90 days') && !expiries.some((x) => /^\d+[a-z]+$/.test(x)), expiries.join(', '));
         await page.click('#svc-token-submit');
         await page.waitForSelector('#svc-token-dialog:not([open])', { state: 'attached' });
         await page.waitForSelector('#svc-token-new:not([hidden])');

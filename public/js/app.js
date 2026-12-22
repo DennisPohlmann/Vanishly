@@ -1992,16 +1992,22 @@ function initServices(owner = false) {
   // The lifetimes to offer; a token with "admin" or "services" only up to API_ADMIN_TOKEN_MAX_EXPIRY, and with networks (API_ADMIN_TOKEN_REQUIRE_IP).
   const expiry = { all: /** @type {string[]} */ ([]), def: '', admin: { max: '', options: /** @type {string[]} */ ([]) }, ips: false };
   const privileged = () => ['admin', 'services'].some((s) => /** @type {HTMLInputElement | null} */ ($(`svc-scope-${s}`))?.checked);
+  // "90d" as "90 days", as on the own tokens page (src/app.js expirySelect).
+  /** @param {string} o */
+  const expiryLabel = (o) => {
+    const [, n, u] = /^(\d+)(\D+)$/.exec(o) || [];
+    return o === 'never' ? t('tokens.never') : u ? t(`tokens.unit.${u === 'mo' ? 'm' : u}.${n === '1' ? 1 : 'n'}`, { n }) : o;
+  };
   const fitToken = () => {
     const p = privileged();
     const opts = p ? expiry.admin.options : expiry.all;
     const sel = /** @type {HTMLSelectElement} */ ($('svc-token-expires'));
     const keep = opts.includes(sel.value) ? sel.value : p ? opts[opts.length - 1] : expiry.def;
-    sel.replaceChildren(...opts.map((o) => Object.assign(document.createElement('option'), { value: o, textContent: o === 'never' ? t('tokens.never') : o, selected: o === keep })));
+    sel.replaceChildren(...opts.map((o) => Object.assign(document.createElement('option'), { value: o, textContent: expiryLabel(o), selected: o === keep })));
     const hint = $('svc-token-expires-hint');
     if (hint) {
       hint.hidden = !p;
-      hint.textContent = p ? t('svc.adminExpiryHint', { max: expiry.admin.max === 'never' ? t('tokens.never') : expiry.admin.max }) : '';
+      hint.textContent = p ? t('svc.adminExpiryHint', { max: expiryLabel(expiry.admin.max) }) : '';
     }
     const label = $('svc-token-ips-label');
     if (label) label.textContent = t(p && expiry.ips ? 'tokens.ipsRequired' : 'tokens.ips');
