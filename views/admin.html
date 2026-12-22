@@ -166,6 +166,7 @@
   <p class="lead">{{ t:svc.intro }}</p>
   <p class="notice notice-error" id="svc-error" role="alert" hidden></p>
   <p class="notice notice-ok" id="svc-ok" role="status" hidden></p>
+  <div id="svc-list">
   <div class="filter-actions"><button type="button" class="btn btn-primary svc-add">{{ t:svc.new }}</button></div>
   <form id="svc-filter" class="filter-grid" autocomplete="off">
     <div class="field"><label for="sf-q">{{ t:admin.f.q }}</label><input type="search" id="sf-q" name="q" maxlength="200" aria-describedby="sf-q-hint"><div class="hint" id="sf-q-hint">{{ t:svc.f.qHint }}</div></div>
@@ -182,6 +183,7 @@
     </table>
   </div>
   <p class="hint" id="svc-none" hidden>{{ t:svc.none }}</p>
+  </div>
   <dialog id="svc-dialog" class="pwgen-dialog svc-dialog" aria-labelledby="svc-form-title">
   <form id="svc-form" autocomplete="off" novalidate>
     <h3 id="svc-form-title">{{ t:svc.new }}</h3>
@@ -214,14 +216,20 @@
   </form>
   </dialog>
   <div id="svc-detail" hidden>
-    <h3 id="svc-detail-title"></h3>
+    <p class="svc-back"><a href="?" id="svc-back">{{ t:svc.back }}</a></p>
+    <h3 id="svc-detail-title" tabindex="-1"></h3>
+    <div class="filter-actions"><button type="button" class="btn btn-primary" id="svc-token-open">{{ t:svc.issue }}</button></div>
+    <div id="svc-token-new" hidden>
+      <p class="notice notice-ok" role="status">{{ t:tokens.created }}</p>
+      <label for="svc-token-value">{{ t:tokens.yourToken }}</label>
+      <div class="copy-row"><input type="text" id="svc-token-value" readonly spellcheck="false" autocomplete="off"><button type="button" class="btn btn-primary" data-copy="svc-token-value">{{ t:created.copy }}</button></div>
+    </div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th scope="col">{{ t:tokens.col.name }}</th><th scope="col">{{ t:tokens.col.token }}</th><th scope="col">{{ t:tokens.col.expires }}</th><th scope="col">{{ t:tokens.col.lastUsed }}</th><th scope="col">{{ t:tokens.col.networks }}</th><th scope="col">{{ t:tokens.col.scopes }}</th><th scope="col">{{ t:tokens.col.state }}</th><th scope="col"><span class="sr-only">{{ t:policy.col.actions }}</span></th></tr></thead>
         <tbody id="svc-token-rows"></tbody>
       </table>
     </div>
-    <div class="filter-actions"><button type="button" class="btn btn-primary" id="svc-token-open">{{ t:svc.issue }}</button></div>
     <dialog id="svc-token-dialog" class="pwgen-dialog svc-dialog" aria-labelledby="svc-token-title">
     <form id="svc-token-form" autocomplete="off" novalidate>
       <h3 id="svc-token-title">{{ t:svc.issue }}</h3>
@@ -245,11 +253,6 @@
       <div class="filter-actions"><button type="submit" class="btn btn-primary" id="svc-token-submit">{{ t:svc.issueButton }}</button><button type="button" class="btn btn-ghost" id="svc-token-cancel">{{ t:svc.cancel }}</button></div>
     </form>
     </dialog>
-    <div id="svc-token-new" hidden>
-      <p class="notice notice-ok" role="status">{{ t:tokens.created }}</p>
-      <label for="svc-token-value">{{ t:tokens.yourToken }}</label>
-      <div class="copy-row"><input type="text" id="svc-token-value" readonly spellcheck="false" autocomplete="off"><button type="button" class="btn btn-primary" data-copy="svc-token-value">{{ t:created.copy }}</button></div>
-    </div>
   </div>
 </section>
 

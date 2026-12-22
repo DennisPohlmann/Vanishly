@@ -598,7 +598,13 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
         await page.click('#policy-filter button[type="submit"]');
         await page.waitForSelector('#policy-none:not([hidden])');
         await page.goto(`${base}/settings/service-accounts`);
-        await page.click('#svc-rows button');
+        // "Tokens" opens a page of its own with "Back"; back shows the list again.
+        await page.click('#svc-rows [data-svc-tokens]');
+        await page.waitForFunction(() => !document.getElementById('svc-detail')?.hidden && document.getElementById('svc-list')?.hidden);
+        assert.match(page.url(), /\?account=api_aap$/);
+        await page.click('#svc-back');
+        await page.waitForFunction(() => document.getElementById('svc-detail')?.hidden && !document.getElementById('svc-list')?.hidden);
+        await page.goForward();
         await page.waitForFunction(() => !document.getElementById('svc-detail')?.hidden);
         problems.push(...(await scan(page, at('my-services'))));
         // "Issue a token" opens in a window too; Issue closes it and shows the new token.

@@ -1893,8 +1893,9 @@ function initServices(owner = false) {
   };
   /** @param {string} name */
   const detail = async (name) => {
+    // Another account's tokens start on their first page; a reload after revoke or rotate keeps it.
+    const fresh = current !== name;
     current = name;
-    $('svc-detail').hidden = false;
     $('svc-detail-title').textContent = t('svc.tokensOf', { name });
     $('svc-token-new').hidden = true;
     const { status, data } = await api(`${base}/${encodeURIComponent(name)}/tokens`);
@@ -1931,10 +1932,40 @@ function initServices(owner = false) {
         }
         return tr;
       }),
-    ]);
+    ], fresh);
     $('svc-token-ips').value = svc ? svc.ips.join('\n') : '';
     $('svc-token-open').hidden = !svc?.enabled || !may('issue');
   };
+  /**
+   * One account's tokens instead of the list (?account=<name>), with "Back";
+   * '' shows the list again, its page and filter as they were.
+   * @param {string} name
+   */
+  const show = async (name) => {
+    const was = current;
+    $('svc-list').hidden = Boolean(name);
+    $('svc-detail').hidden = !name;
+    $('svc-token-new').hidden = true;
+    $('svc-token-value').value = '';
+    if (name) {
+      window.scrollTo(0, 0);
+      $('svc-detail-title').focus();
+      return detail(name);
+    }
+    current = '';
+    await load();
+    /** @type {HTMLElement | null} */ (document.querySelector(`[data-svc-tokens="${CSS.escape(was)}"]`))?.focus();
+  };
+  $('svc-back').addEventListener('click', (/** @type {MouseEvent} */ e) => {
+    e.preventDefault();
+    // Came here by a click in the list: the browser's own back; opened by its address: to the list.
+    if (history.state?.svc) history.back();
+    else {
+      history.pushState(null, '', location.pathname);
+      show('');
+    }
+  });
+  addEventListener('popstate', () => show(new URLSearchParams(location.search).get('account') || ''));
   /** @param {string} token */
   const showNew = (token) => {
     $('svc-token-new').hidden = false;
@@ -2015,7 +2046,20 @@ function initServices(owner = false) {
           x.addEventListener('click', fn);
           act.append(x, ' ');
         };
-        btn(t('svc.tokens'), '', () => detail(s.name));
+        // The tokens on a page of their own (?account=<name>): a link, also for a new tab.
+        const tok = document.createElement('a');
+        tok.className = 'btn btn-small';
+        tok.href = `?account=${encodeURIComponent(s.name)}`;
+        tok.textContent = t('svc.tokens');
+        tok.setAttribute('aria-label', `${t('svc.tokens')}: ${s.name}`);
+        tok.dataset.svcTokens = s.name;
+        tok.addEventListener('click', (/** @type {MouseEvent} */ e) => {
+          if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          history.pushState({ svc: s.name }, '', tok.href);
+          show(s.name);
+        });
+        act.append(tok, ' ');
         if (!owner || s.rights.includes('edit')) btn(t('policy.edit'), '', () => edit(s));
         if (!owner) btn(t(s.enabled ? 'svc.disable' : 'svc.enable'), '', async () => {
           if (s.enabled && !(await confirmed(t('svc.disableConfirm', { name: s.name }), { ok: t('svc.disable'), danger: true }))) return;
@@ -2101,7 +2145,8 @@ function initServices(owner = false) {
       showNew(r.data.token);
     }
   });
-  load();
+  const opened = new URLSearchParams(location.search).get('account') || '';
+  load().then(() => opened && show(opened));
 }
 
 /** Admins: the local accounts (AUTH_PROVIDER=local). */

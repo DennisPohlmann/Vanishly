@@ -420,6 +420,7 @@
   "svc.disableConfirm": "¿Desactivar {name}? Todos sus tokens se revocan de inmediato.",
   "svc.deleteConfirm": "¿Eliminar {name}? Todos sus tokens se revocan de inmediato.",
   "svc.tokensOf": "Tokens de {name}",
+  "svc.back": "Volver a las cuentas de servicio",
   "svc.issue": "Emitir un token",
   "svc.issueButton": "Emitir token",
   "svc.scopeAdmin": "API de administración (todas las funciones de administración)",

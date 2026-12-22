@@ -420,6 +420,7 @@
   "svc.disableConfirm": "Wyłączyć {name}? Wszystkie jego tokeny zostaną natychmiast unieważnione.",
   "svc.deleteConfirm": "Usunąć {name}? Wszystkie jego tokeny zostaną natychmiast unieważnione.",
   "svc.tokensOf": "Tokeny: {name}",
+  "svc.back": "Powrót do kont serwisowych",
   "svc.issue": "Wydaj token",
   "svc.issueButton": "Wydaj token",
   "svc.scopeAdmin": "API administracyjne (wszystkie funkcje administracyjne)",

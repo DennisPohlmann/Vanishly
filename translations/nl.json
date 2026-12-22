@@ -420,6 +420,7 @@
   "svc.disableConfirm": "{name} uitschakelen? Al zijn tokens worden meteen ingetrokken.",
   "svc.deleteConfirm": "{name} verwijderen? Al zijn tokens worden meteen ingetrokken.",
   "svc.tokensOf": "Tokens van {name}",
+  "svc.back": "Terug naar de serviceaccounts",
   "svc.issue": "Een token uitgeven",
   "svc.issueButton": "Token uitgeven",
   "svc.scopeAdmin": "beheer-API (alle beheerfuncties)",

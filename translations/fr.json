@@ -420,6 +420,7 @@
   "svc.disableConfirm": "Désactiver {name} ? Tous ses jetons sont révoqués immédiatement.",
   "svc.deleteConfirm": "Supprimer {name} ? Tous ses jetons sont révoqués immédiatement.",
   "svc.tokensOf": "Jetons de {name}",
+  "svc.back": "Retour aux comptes de service",
   "svc.issue": "Délivrer un jeton",
   "svc.issueButton": "Délivrer le jeton",
   "svc.scopeAdmin": "API d'administration (toutes les fonctions d'administration)",
