@@ -47,6 +47,8 @@ podDisruptionBudget:
   enabled: true
 networkPolicy:
   enabled: true
+  egress:
+    enabled: true
   # TRUST_PROXY is set: only the ingress controller (and helm test) may reach Vanishly.
   ingress:
     from:

@@ -229,10 +229,12 @@ TLS 1.2 and 1.3 with strong suites only and post-quantum key exchange first.
 
 ### Network policies
 
-`networkPolicy.enabled` lets only the Vanishly pods reach Redis and
-restricts Vanishly's egress to DNS and Redis (`networkPolicy.egress.extraRules`
-for more). `networkPolicy.ingress.from` limits who reaches Vanishly, e.g.
-the ingress controller:
+`networkPolicy.enabled` (on by default) lets only the Vanishly pods reach
+Redis; with a CNI that enforces no NetworkPolicy (e.g. plain flannel) it has
+no effect. `networkPolicy.egress.enabled=true` also restricts Vanishly's
+egress to DNS and Redis (`networkPolicy.egress.extraRules` for more).
+`networkPolicy.ingress.from` limits who reaches Vanishly, e.g. the ingress
+controller:
 
 ```yaml
 networkPolicy:
@@ -265,7 +267,8 @@ ingress controller's pod network.
 With sign-in (`config.AUTH_PROVIDER`), Vanishly also talks to the identity
 provider (and its directory with `ENTRA_GRAPH_ENABLE` or `DIRECTORY_ENABLE`, e.g.
 Microsoft Graph, the Okta or Google Admin API, Cognito and, on EKS, STS):
-allow that with `networkPolicy.egress.extraRules`, port 443. Directory
+with `networkPolicy.egress.enabled=true` allow that with
+`networkPolicy.egress.extraRules`, port 443. Directory
 credentials go into `secretConfig` or `existingSecret`
 (`DIRECTORY_CLIENT_SECRET`, `DIRECTORY_API_TOKEN`, `AWS_SECRET_ACCESS_KEY`);
 the Google service account key as a file through `extraVolumes`. Setup per

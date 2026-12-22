@@ -84,11 +84,30 @@ tests:
       - notExists:
           path: spec.minAvailable
 
+  - it: renders a NetworkPolicy by default, without egress rules
+    template: templates/networkpolicy.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notContains:
+          path: spec.policyTypes
+          content: Egress
+
+  - it: renders none with networkPolicy.enabled false
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
   - it: limits egress to DNS and the bundled Redis
     template: templates/networkpolicy.yaml
     set:
       networkPolicy:
-        enabled: true
+        egress:
+          enabled: true
     asserts:
       - lengthEqual:
           path: spec.egress

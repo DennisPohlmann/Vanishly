@@ -229,10 +229,12 @@ TLS 1.2 and 1.3 with strong suites only and post-quantum key exchange first.
 
 ### Network policies
 
-`networkPolicy.enabled` lets only the Vanishly pods reach Redis and
-restricts Vanishly's egress to DNS and Redis (`networkPolicy.egress.extraRules`
-for more). `networkPolicy.ingress.from` limits who reaches Vanishly, e.g.
-the ingress controller:
+`networkPolicy.enabled` (on by default) lets only the Vanishly pods reach
+Redis; with a CNI that enforces no NetworkPolicy (e.g. plain flannel) it has
+no effect. `networkPolicy.egress.enabled=true` also restricts Vanishly's
+egress to DNS and Redis (`networkPolicy.egress.extraRules` for more).
+`networkPolicy.ingress.from` limits who reaches Vanishly, e.g. the ingress
+controller:
 
 ```yaml
 networkPolicy:
@@ -265,7 +267,8 @@ ingress controller's pod network.
 With sign-in (`config.AUTH_PROVIDER`), Vanishly also talks to the identity
 provider (and its directory with `ENTRA_GRAPH_ENABLE` or `DIRECTORY_ENABLE`, e.g.
 Microsoft Graph, the Okta or Google Admin API, Cognito and, on EKS, STS):
-allow that with `networkPolicy.egress.extraRules`, port 443. Directory
+with `networkPolicy.egress.enabled=true` allow that with
+`networkPolicy.egress.extraRules`, port 443. Directory
 credentials go into `secretConfig` or `existingSecret`
 (`DIRECTORY_CLIENT_SECRET`, `DIRECTORY_API_TOKEN`, `AWS_SECRET_ACCESS_KEY`);
 the Google service account key as a file through `extraVolumes`. Setup per
@@ -333,10 +336,10 @@ provider: [docs/providers](https://github.com/DennisPohlmann/Vanishly/blob/main/
 | nameOverride | string | `""` | Partial override of the resource names (keeps the release name). |
 | namespaceOverride | string | `""` | Namespace for all resources (default: the release namespace). |
 | networkPolicy.egress.dnsPort | int | `53` | DNS port. |
-| networkPolicy.egress.enabled | bool | `true` | Restrict egress of the Vanishly pods to DNS and Redis (plus extraRules). |
+| networkPolicy.egress.enabled | bool | `false` | Restrict egress of the Vanishly pods to DNS and Redis (plus extraRules; add the identity provider, port 443). |
 | networkPolicy.egress.externalRedisTo | list | `[]` | Peers allowed for an external Redis (empty: any address on redis.external.port). |
 | networkPolicy.egress.extraRules | list | `[]` | More egress rules (e.g. to an OIDC provider). |
-| networkPolicy.enabled | bool | `false` | Create NetworkPolicies for Vanishly and the bundled Redis. |
+| networkPolicy.enabled | bool | `true` | Create NetworkPolicies for Vanishly and the bundled Redis (on since 6.0: only Vanishly reaches Redis). |
 | networkPolicy.ingress.extraRules | list | `[]` | More ingress rules of the Vanishly pods. |
 | networkPolicy.ingress.from | list | `[]` | Who may reach Vanishly (NetworkPolicyPeer list); empty: everybody. E.g. the ingress controller's namespace. |
 | nodeSelector | object | `{}` | Node selector. |

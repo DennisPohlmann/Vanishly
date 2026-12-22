@@ -758,8 +758,8 @@ podDisruptionBudget:
   unhealthyPodEvictionPolicy: ""
 
 networkPolicy:
-  # -- Create NetworkPolicies for Vanishly and the bundled Redis.
-  enabled: false
+  # -- Create NetworkPolicies for Vanishly and the bundled Redis (on since 6.0: only Vanishly reaches Redis).
+  enabled: true
   ingress:
     # With config.TRUST_PROXY limit this to the ingress controller, e.g.
     #   - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ingress-nginx}}
@@ -769,8 +769,8 @@ networkPolicy:
     # -- More ingress rules of the Vanishly pods.
     extraRules: []
   egress:
-    # -- Restrict egress of the Vanishly pods to DNS and Redis (plus extraRules).
-    enabled: true
+    # -- Restrict egress of the Vanishly pods to DNS and Redis (plus extraRules; add the identity provider, port 443).
+    enabled: false
     # -- Peers allowed for an external Redis (empty: any address on redis.external.port).
     externalRedisTo: []
     # -- More egress rules (e.g. to an OIDC provider).

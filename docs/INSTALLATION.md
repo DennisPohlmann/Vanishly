@@ -400,6 +400,13 @@ receipts on).
   (CSRF; every browser since 2020 sends one of them). A script that calls
   the API with a copied session cookie gets `401`: give it an API token
   (`Authorization: Bearer …`), or send `Origin` with this server's address.
+- Helm: `networkPolicy.enabled` is `true` by default, so only the Vanishly
+  pods reach the bundled Redis, and `networkPolicy.egress.enabled` is
+  `false` by default. If you had set `networkPolicy.enabled=true` and want
+  to keep Vanishly's egress limited to DNS and Redis, set
+  `networkPolicy.egress.enabled=true` (and allow the identity provider with
+  `networkPolicy.egress.extraRules`). To keep no NetworkPolicy at all, set
+  `networkPolicy.enabled=false`.
 
 ## 8. Troubleshooting
 
