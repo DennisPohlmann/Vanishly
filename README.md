@@ -19,7 +19,9 @@ Vanishly runs as a small Node.js container next to Redis.
 - **Optional passphrase:** checked by the server before the secret is handed
   out; a wrong one does not use a view, too many destroy the secret.
 - **Status page for the sender:** state, a history of who opened it and
-  when (no IPs), copy the share link again, burn the secret early. With
+  when (no IPs), burn the secret early; the status link cannot open the
+  secret (with `RECEIPT_SHARE_LINK_ENABLE=true` a second one with the key
+  also offers the share link again). With
   sign-in it can be limited to the creator, the responsible people and those
   who opened it (`RECEIPT_ACCESS`); only creator and responsible may burn.
 - **Only for chosen people (optional):** with sign-in via Microsoft Entra

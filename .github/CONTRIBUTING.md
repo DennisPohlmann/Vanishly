@@ -36,8 +36,9 @@ The invariants every change keeps ([docs/SECURITY.md](../docs/SECURITY.md) has t
   stores `location.hash`.
 - A view is only taken by the Lua script in `src/store.js`; a `GET` of
   `/s/:id` takes no view.
-- Logs never contain secret ids, IPs, user agents, keys or secrets (the
-  optional audit log is the one exception for IPs and user agents).
+- Logs never contain secret ids, IPs, user agents, keys or secrets. The
+  exceptions for IPs and user agents: the access log in its `combined`
+  format (the default; ids still masked as `:id`) and the optional audit log.
 - No inline scripts or styles (Content Security Policy); template output
   stays escaped.
 - The crypto format is versioned; a change needs a new version and keeps

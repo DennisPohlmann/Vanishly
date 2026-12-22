@@ -214,7 +214,7 @@ server {
     # ssl_certificate ... ; ssl_certificate_key ... ;
 
     client_max_body_size 1m;
-    access_log off;   # Vanishly logs requests itself, without ids and IPs
+    access_log off;   # Vanishly logs requests itself, ids masked as :id
 
     location / {
         proxy_pass http://127.0.0.1:3000;
@@ -343,6 +343,22 @@ owners (`owners`, `ownerGroups`) instead. A service account created by API
 without `ownerRights` now gives its owners no rights (before: all); existing
 service accounts keep theirs. Pipelines that create service accounts with
 owners send `ownerRights` from now on.
+
+**Update to 5.4:** check these before you update:
+- `RECIPIENTS_USER_GROUP` is now `RECIPIENTS_USER_GROUPS` (several groups,
+  comma-separated); the old name stops the start. Rename it in `.env` (or
+  the Helm values), see [CONFIG.md](CONFIG.md#upgrading-to-50-renamed-settings).
+- The status link no longer carries the key, so it cannot open the secret
+  (also `receiptUrl` of `POST /api/v1/share` and the clients);
+  `RECEIPT_SHARE_LINK_ENABLE=true` brings back the link with the key.
+- A new service account created without `ownerRights` gives its owners
+  `API_SERVICE_ACCOUNT_OWNER_DEFAULT_RIGHTS` (default
+  `issue,rotate,revoke,secrets`; in 5.2 and 5.3: none). Set it to `none` to
+  keep the 5.3 behaviour; existing service accounts keep their rights.
+- The access log is in the combined format of nginx and httpd, with the
+  client IP and user agent: personal data, so give the logs a retention
+  period. `ACCESS_LOG_FORMAT=short` brings back the old short line,
+  `ACCESS_LOG_ENABLE=false` turns it off.
 
 Open secrets survive an app update; a restart of Redis without persistence
 drops them (see [CONFIG.md](CONFIG.md#redis)).

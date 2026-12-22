@@ -133,7 +133,11 @@ addresses shown on the status page (`RECEIPT_SHOW_VIEWER`,
 ## Operation
 
 - Health check: `GET /healthz` (Docker `HEALTHCHECK` uses it).
-- Logs: one line per request, e.g. `POST /api/v1/secrets 201 4.1ms`; ids
-  appear as `:id`, IPs and user agents are never logged.
+- Logs: one line per request, by default in the combined format of nginx
+  and httpd (client IP, time, request, status, bytes, referer, user agent);
+  `ACCESS_LOG_FORMAT=short` gives `POST /api/v1/secrets 201 4.1ms` without IP
+  and user agent, `ACCESS_LOG_ENABLE=false` none. Ids appear as `:id`, query
+  strings are left out. With IPs the log holds personal data: set a
+  retention period ([SECURITY.md](SECURITY.md#the-web-pages)).
 - Nothing to back up: secrets are meant to disappear. Back up your `.env`
   and your own templates.

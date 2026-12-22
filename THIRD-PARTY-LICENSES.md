@@ -16,8 +16,8 @@ texts ship with each package in `node_modules/<package>/LICENSE`.
 | [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) | 8.7.6 | MIT | rate-limit middleware; counts in Redis through `src/ratelimit.js` |
 | [mock-oauth2-server](https://github.com/navikt/mock-oauth2-server) (docker-compose/standalone/docker-compose.auth-test.yml, separate container) | 8.1.0 | MIT | test login server, only for trying the sign-in locally; not part of the image |
 | [Keycloak](https://www.keycloak.org) (docker-compose/keycloak/, separate container) | 26.8 | Apache-2.0 | example login server with demo users, only for trying sign-in, recipients and groups locally; not part of the image |
-| [Node.js](https://nodejs.org) (container base image) | 26 LTS | MIT and others | runtime |
-| [Alpine Linux](https://alpinelinux.org) (container base image) | | various (GPL-2.0, MIT, ...) | container OS |
+| [Node.js](https://nodejs.org) (the `node` binary, copied from the `node:26-alpine` image) | 26 LTS | MIT and others | runtime |
+| [Alpine Linux](https://alpinelinux.org) (container base image, with libstdc++ and libatomic for node) | | various (GPL-2.0, MIT, ...) | container OS |
 | [Redis](https://redis.io) (docker compose and Helm chart, separate container) | 8 | RSALv2 / SSPLv1 / AGPLv3 (tri-license) | storage; runs as its own service, not linked into Vanishly |
 
 `vendor/scalar.js` is built from the development package by `npm run vendor`, without the web fonts that Scalar loads from its own servers. It bundles the packages Scalar needs in the browser (Vue and others, under MIT, BSD, ISC and Apache-2.0 licenses); their notices are in the bundle and in the [Scalar repository](https://github.com/scalar/scalar).

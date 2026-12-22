@@ -226,7 +226,7 @@ read-only file systems, all capabilities dropped and `no-new-privileges`.
 `.github/workflows/image-scan.yml` scans `latest` and `edge` every night,
 uploads SARIF to code scanning and opens/updates/closes one issue labelled
 `security`. Dependabot (`.github/dependabot.yml`) updates npm packages,
-actions, the Node base image and the Redis image.
+actions, the base images in the `Dockerfile` (Node, Go, Alpine) and the Redis image.
 
 The repository needs: Actions with "Read and write permissions" for
 `GITHUB_TOKEN` (release commit, tags, packages), and the packages
