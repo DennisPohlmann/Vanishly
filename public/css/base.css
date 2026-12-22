@@ -428,6 +428,7 @@ table.data td { display: block; min-width: 0; padding: 0; border: 0; text-align:
 table.data td:empty { display: none; }
 table.data td[data-label]::before { content: attr(data-label); display: block; margin: 0 0 .15rem; color: var(--muted); font-family: var(--font, inherit); font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 table.data td > div + div { margin-top: .2rem; }
+table.data .cell-none { color: var(--muted); font-style: italic; }
 table.data .cell-note { display: block; color: var(--muted); font-family: var(--font-mono); font-size: .75rem; }
 table.data td.wide { grid-column: 1 / -1; }
 table.data td.mono, table.data code { font-family: var(--font-mono); font-size: .8rem; }

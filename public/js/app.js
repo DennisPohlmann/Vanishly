@@ -1336,12 +1336,20 @@ function chipCell(list, kind) {
 
 /**
  * Names every cell after its column (data-label), so narrow screens can show
- * each row as a card with labels (base.css).
+ * each row as a card with labels (base.css). An empty value cell says "Not
+ * set": every entry shows every field, so each field keeps its place in the
+ * card (an empty cell would vanish and move the ones after it). The buttons
+ * column (its heading only for screen readers) stays as it is.
  * @param {HTMLElement} tbody
  */
 function labelCells(tbody) {
-  const heads = [...(tbody.closest('table')?.querySelectorAll('thead th') || [])].map((th) => th.textContent?.trim() || '');
-  for (const tr of tbody.querySelectorAll('tr')) [...tr.children].forEach((td, i) => heads[i] && /** @type {HTMLElement} */ (td).setAttribute('data-label', heads[i]));
+  const heads = [...(tbody.closest('table')?.querySelectorAll('thead th') || [])].map((th) => ({ label: th.textContent?.trim() || '', buttons: Boolean(th.querySelector('.sr-only')) }));
+  for (const tr of tbody.querySelectorAll('tr'))
+    [...tr.children].forEach((td, i) => {
+      if (!heads[i]?.label) return;
+      td.setAttribute('data-label', heads[i].label);
+      if (!heads[i].buttons && !td.hasChildNodes()) td.append(Object.assign(document.createElement('span'), { className: 'cell-none', textContent: t('pager.notSet') }));
+    });
 }
 
 /** The choices of rows per page; the first is the default. */

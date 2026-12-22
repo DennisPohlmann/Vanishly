@@ -539,6 +539,7 @@
   "dialog.ok": "Aceptar",
   "dialog.cancel": "Cancelar",
   "dialog.close": "Cerrar",
+  "pager.notSet": "Sin definir",
   "pager.label": "Páginas",
   "pager.first": "Primera página",
   "pager.prev": "Página anterior",
