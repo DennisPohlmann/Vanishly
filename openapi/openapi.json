@@ -1817,7 +1817,7 @@
         ],
         "operationId": "searchGroups",
         "summary": "Search groups for recipients",
-        "description": "Only with RECIPIENTS_GROUPS, for signed-in callers: groups whose name contains q (at least 2 letters), at most 10. With a list (Name=<value>,...) the listed groups; with * the directory (Entra with ENTRA_GRAPH_ENABLE=true; keycloak, okta, google or cognito with DIRECTORY_ENABLE=true). id is the value to put into recipientGroups.",
+        "description": "Only with RECIPIENTS_GROUPS, for signed-in callers: groups whose name contains q (at least 2 letters), at most 10. With a list (Name=<value>,...) the listed groups; with * the directory (Entra with ENTRA_GRAPH_ENABLE=true; keycloak, okta, google or cognito with DIRECTORY_ENABLE=true). id is the value to put into recipientGroups. With an API token: needs the scope `create` (a service account's token: `admin` or `services` too).",
         "parameters": [
           {
             "name": "q",
@@ -1973,7 +1973,7 @@
         ],
         "operationId": "searchPeople",
         "summary": "Search people for recipients",
-        "description": "Only with RECIPIENTS_USER_GROUPS and a directory (Entra with ENTRA_GRAPH_ENABLE=true, a preset with DIRECTORY_ENABLE=true), for signed-in users (not app tokens): members of those groups (with Entra, Google and JumpCloud also through nested groups) whose name, e-mail or user name starts with q, at most 10. Put \"user\" into \"recipients\" of a new secret; it is the address the person signs in with (Entra with ENTRA_SHOW_ADDRESS=mail: their mail address, which matches too).",
+        "description": "Only with RECIPIENTS_USER_GROUPS and a directory (Entra with ENTRA_GRAPH_ENABLE=true, a preset with DIRECTORY_ENABLE=true), for signed-in users (not app tokens): members of those groups (with Entra, Google and JumpCloud also through nested groups) whose name, e-mail or user name starts with q, at most 10. Put \"user\" into \"recipients\" of a new secret; it is the address the person signs in with (Entra with ENTRA_SHOW_ADDRESS=mail: their mail address, which matches too). With an API token: needs the scope `create` (a service account's token: `admin` or `services` too).",
         "parameters": [
           {
             "name": "q",

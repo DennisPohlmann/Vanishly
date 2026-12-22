@@ -368,8 +368,13 @@ test('recipient rules: required, maximum, domains, address format', opts, async 
 });
 
 test('groups from a fixed list (groups claim)', opts, async () => {
-  const { call, login } = await startApp({ RECIPIENTS_GROUPS: `IT Admins=${IT},HR=${HR}` });
+  const { call, login } = await startApp({ RECIPIENTS_GROUPS: `IT Admins=${IT},HR=${HR}`, API_TOKEN_ENABLE: 'true' });
   const alice = (await login(ALICE)).cookie;
+  // With a token the search needs the scope "create" (picking recipients).
+  const statusOnly = (await call('/api/v1/tokens', { cookie: alice, body: { name: 's', scopes: ['status'] } })).data.token;
+  const creator = (await call('/api/v1/tokens', { cookie: alice, body: { name: 'c', scopes: ['create'] } })).data.token;
+  assert.equal((await call('/api/v1/groups?q=adm', { bearer: statusOnly })).data.error, 'insufficient_scope');
+  assert.equal((await call('/api/v1/groups?q=adm', { bearer: creator })).data.groups.length, 1);
   const carol = (await login({ ...CAROL, groups: [IT.toUpperCase(), 'f0000000-0000-0000-0000-000000000000'] })).cookie;
   const bob = (await login({ ...BOB, groups: [HR] })).cookie;
   const home = (await call('/', { cookie: alice })).data;

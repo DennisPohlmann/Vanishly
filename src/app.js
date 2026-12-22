@@ -609,6 +609,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     throw new ApiError(403, 'insufficient_scope', reason === 'policy' ? `The scope "${scope}" of this token is no longer allowed for its owner` : `This token lacks the scope "${scope}"`, { scope });
   };
 
+  /**
+   * The people and group search is for picking recipients (and owners): a token
+   * needs "create", or a service account's "admin" or "services".
+   * @param {import('express').Request} req @param {import('express').Response} res
+   */
+  const searchScope = async (req, res) => {
+    const t = userOf(res)?.token;
+    if (t && !t.scopes.includes('admin') && !t.scopes.includes('services')) await needScope(req, res, 'create');
+  };
+
   /** @type {import('./ratelimit.js').OnLimit} */
   const apiLimited = (_req, res, next, retryAfter) => {
     res.set('Retry-After', String(retryAfter));
@@ -976,6 +986,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   api.get('/v1/groups', limit('read'), async (req, res) => {
     if (!auth?.c.groups.any && !auth?.c.groups.list.length) throw disabled();
     if (!userOf(res)) throw new ApiError(401, 'login_required', 'Sign in first');
+    await searchScope(req, res);
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     try {
       // for=responsible: RESPONSIBLE_GROUPS_FILTER; for=owners: API_SERVICE_ACCOUNT_OWNER_GROUPS_FILTER (both fall back to RECIPIENTS_GROUPS_FILTER).
@@ -991,6 +1002,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   api.get('/v1/people', limit('read'), async (req, res) => {
     if (!auth?.c.userGroups.length) throw disabled();
     if (!userOf(res) || userOf(res)?.app) throw new ApiError(401, 'login_required', 'Sign in first');
+    await searchScope(req, res);
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     try {
       // for=owners: only addresses API_SERVICE_ACCOUNT_OWNER_USERS_FILTER allows.
