@@ -606,7 +606,7 @@ test('scopes per token: only create, only retrieve, both, status, burn; refusals
   assert.deepEqual(d.scopes, ['create', 'status', 'burn']);
   // The form: "only create", "only retrieve", "both" and the status and burn boxes.
   const html = await (await fetch(`${a.base}/settings/tokens`, { headers: { Cookie: alice } })).text();
-  for (const id of ['access-create', 'access-read', 'access-both', 'scope-status', 'scope-burn']) assert.match(html, new RegExp(`id="${id}"`));
+  for (const id of ['access-create', 'access-read', 'access-both', 'access-none', 'scope-status', 'scope-burn']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /id="access-create"[^>]*checked/, 'default create,status,burn: "only create", status and burn');
 });
 
@@ -622,7 +622,7 @@ test('API_TOKEN_ALLOWED_SCOPES: only these can be given; the form offers only th
   assert.deepEqual(list.data.options.allowedScopes, ['create']);
   const html = await (await fetch(`${a.base}/settings/tokens`, { headers: { Cookie: alice } })).text();
   assert.match(html, /id="access-create"/);
-  assert.doesNotMatch(html, /id="access-read"|id="access-both"|id="scope-status"|id="scope-burn"/);
+  assert.doesNotMatch(html, /id="access-read"|id="access-both"|id="access-none"|id="scope-status"|id="scope-burn"/);
 });
 
 test('API_TOKEN_ADMIN_POLICY_ENABLE: per user beats per group beats env; tighter policies apply at once; every change logged', opts, async () => {
@@ -1071,7 +1071,9 @@ test('owners of service accounts: own menu, manage only their own, no admin scop
   // The menu entry only for owners.
   const menu = async (/** @type {string} */ cookie) => (await (await fetch(`${a.base}/`, { headers: { Cookie: cookie } })).text()).includes('href="/settings/service-accounts"');
   assert.deepEqual([await menu(bob), await menu(dave)], [true, false]);
-  assert.equal((await fetch(`${a.base}/settings/service-accounts`, { headers: { Cookie: bob } })).status, 200);
+  const page = await fetch(`${a.base}/settings/service-accounts`, { headers: { Cookie: bob } });
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /id="svc-access-none"/, '"No secrets": a token with only status and/or burn');
   /** @param {string} cookie @param {string} path @param {any} [body] */
   const own = (cookie, path, body) => a.call(`/api/v1/service-accounts${path}`, { cookie, body });
   assert.deepEqual((await own(bob, '')).data.services.map((/** @type {any} */ s) => s.name), ['api_aap'], 'only their own');
@@ -1081,7 +1083,13 @@ test('owners of service accounts: own menu, manage only their own, no admin scop
   const issued = await own(bob, '/api_aap/tokens', { name: 'prod', scopes: ['create'], expires: '30d' });
   assert.deepEqual([issued.status, issued.data.service, issued.data.ips], [201, 'api_aap', ['127.0.0.1/32']]);
   assert.equal((await a.call('/api/v1/share', { bearer: issued.data.token, body: { secret: PLAIN, ttl: 600 } })).status, 201);
-  assert.equal((await own(bob, '/api_aap/tokens')).data.tokens.length, 1);
+  // Only status and burn, no secret scope: fine; it may not create.
+  const sb = await own(bob, '/api_aap/tokens', { name: 'watch', scopes: ['status', 'burn'] });
+  assert.deepEqual([sb.status, sb.data.scopes], [201, ['status', 'burn']]);
+  assert.equal((await a.call('/api/v1/share', { bearer: sb.data.token, body: { secret: 'x', ttl: 600 } })).status, 403);
+  assert.equal((await own(bob, '/api_aap/tokens', { name: 'empty', scopes: [] })).data.error, 'invalid_scopes', 'at least one scope');
+  await own(bob, `/api_aap/tokens/${sb.data.id}/revoke`, {});
+  assert.equal((await own(bob, '/api_aap/tokens')).data.tokens.filter((/** @type {any} */ t) => t.state === 'active').length, 1);
   const rot = await own(bob, `/api_aap/tokens/${issued.data.id}/rotate`, {});
   assert.equal(rot.status, 201);
   assert.equal((await a.call('/api/v1/share', { bearer: issued.data.token, body: { secret: 'x', ttl: 600 } })).status, 401);

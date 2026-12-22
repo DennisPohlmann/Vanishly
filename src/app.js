@@ -2836,8 +2836,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ['create', may('create')],
       ['read', may('read')],
       ['both', may('create') && may('read')],
+      // No secrets at all: only the boxes below (status and/or burn).
+      ['none', may('status') || may('burn')],
     ]).filter(([, on]) => on).map(([v]) => v);
-    const preset = def.includes('create') && def.includes('read') ? 'both' : def.includes('read') ? 'read' : access[0];
+    const preset = def.includes('create') && def.includes('read') ? 'both' : def.includes('read') ? 'read' : def.includes('create') ? 'create' : access.includes('none') ? 'none' : access[0];
     const scopeBoxes =
       access.map((v) => `<div class="check"><input type="radio" id="access-${v}" name="access" value="${v}"${v === preset ? ' checked' : ''}><label for="access-${v}">${escapeHtml(t[`tokens.access.${v}`])}</label></div>`).join('') +
       ['status', 'burn']

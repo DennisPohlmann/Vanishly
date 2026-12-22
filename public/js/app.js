@@ -1593,7 +1593,7 @@ function initTokens() {
     if (card.dataset.ipsRequired === '1' && !ips.length) return showError(err, t('tokens.errorIps'), $('token-ips'));
     // "Only create", "only read (pull)", "both", plus the status box.
     const access = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="access"]:checked'))?.value || '';
-    const scopes = [...(access === 'both' ? ['create', 'read'] : access ? [access] : []), ...[...form.querySelectorAll('input[name="scopes"]:checked')].map((el) => /** @type {HTMLInputElement} */ (el).value)];
+    const scopes = [...(access === 'both' ? ['create', 'read'] : access && access !== 'none' ? [access] : []), ...[...form.querySelectorAll('input[name="scopes"]:checked')].map((el) => /** @type {HTMLInputElement} */ (el).value)];
     if (!scopes.length) return showError(err, t('tokens.errorScopes'), form.querySelector('input[name="access"], input[name="scopes"]'));
     $('token-submit').disabled = true;
     try {
@@ -1979,7 +1979,6 @@ function initServices(owner = false) {
     if (!owner) {
       $('svc-scope-admin-wrap').hidden = !data.adminScope;
       $('svc-scope-services-wrap').hidden = !data.adminScope;
-      $('svc-access-none-wrap').hidden = !data.adminScope;
       expiry.admin = data.adminExpiry;
       expiry.ips = data.adminRequireIp;
       ownersOn = data.owners.enabled;
