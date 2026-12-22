@@ -312,9 +312,11 @@ Optional (`AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, see [CONFIG.md](CONFIG.md#audi
   `TRUST_PROXY`; set it exactly to your proxies, else `X-Forwarded-For` can
   be forged. With `API_TOKEN_REQUIRED=true` scripts cannot use the API
   without a token; the pages of the server still call it with their
-  session (the browser marks them `Sec-Fetch-Site: same-origin`; a script
-  could fake that header, but only with a signed-in session of its own, and
-  every call is then logged under that user).
+  session (the browser marks them `Sec-Fetch-Site: same-origin`). A script
+  can fake that header: without a session it then gets only what an
+  anonymous visitor of the pages gets, with a session of its own it acts as
+  that user, logged under them. `API_TOKEN_REQUIRED` keeps scripts to tokens;
+  what anonymous visitors may do decide the sign-in settings.
 - **Sign-in of MCP clients (`MCP_OAUTH_ENABLE`):** an MCP client gets an API
   token only after the person signed in on this server and pressed
   "Allow" on a page that names the client and the local address the
