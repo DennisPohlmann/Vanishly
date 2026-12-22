@@ -7,10 +7,11 @@
 # Or everything with Redis: docker compose up -d (docker-compose/standalone/).
 # All settings are environment variables, see .env.example.
 
-# Base image (Node.js LTS on Alpine) written out in both FROM lines, pinned by
-# digest, so Dependabot can update it (a new digest behind the same tag is an
-# Alpine or Node patch). Pure JavaScript, no native modules.
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
+# Node.js on Alpine for the build, plain Alpine for the image (only the node
+# binary is copied over: no npm, no C headers). Both pinned by digest, so
+# Dependabot can update them; both tags must name the same Alpine release.
+# Pure JavaScript, no native modules.
+FROM node:26-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -20,6 +21,7 @@ COPY scripts ./scripts
 RUN npm ci --ignore-scripts \
  && npm run vendor \
  && npm prune --omit=dev --ignore-scripts \
+ && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete \
  && find node_modules -type d -empty -delete
 
 # The command line clients for /downloads (clients/go/build.sh), built
@@ -39,19 +41,20 @@ RUN cd clients/go && go mod download && ./build.sh /out "$VERSION"
 FROM scratch AS clients-out
 COPY --from=clients /out /
 
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="vanishly" \
       org.opencontainers.image.description="Vanishly - one-time secrets, end-to-end encrypted, stored in Redis" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}"
 WORKDIR /app
-# Alpine security updates newer than the base image. npm, npx, corepack and
-# yarn are not needed at run time and only add packages for the image scan.
+# Alpine security updates newer than the base image, the C++ libraries node
+# needs (as in the Node image) and its user node (1000:1000).
+COPY --from=build /usr/local/bin/node /usr/local/bin/node
 RUN apk upgrade --no-cache \
- && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-      /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm \
+ && apk add --no-cache libstdc++ libatomic \
+ && addgroup -g 1000 node && adduser -u 1000 -G node -s /bin/sh -D node \
+ && node --version \
  && mkdir -p /var/lib/vanishly/templates /var/lib/vanishly/translations
 ENV NODE_ENV=production \
     VANISHLY_VERSION=${VERSION} \
