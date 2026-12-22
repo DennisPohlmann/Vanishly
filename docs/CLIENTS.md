@@ -29,7 +29,7 @@ Every library has the same parts:
 
 - `create(secret, passphrase, options)`: encrypts here and stores the
   ciphertext (`POST /api/v1/secrets`); returns the server's answer plus
-  `shareUrl` (for the recipient) and `receiptUrl` (status page, with key).
+  `shareUrl` (for the recipient) and `receiptUrl` (status page, without key).
   Options: `ttl`, `views`, `confirmed`, `recipients`, `recipientGroups`,
   `responsible`, `responsibleGroups`, `comment`.
 - `open(link, passphrase)`: takes one view and decrypts here; returns the
@@ -83,7 +83,7 @@ and end up in the [audit log](INTERFACE.md#audit-log). Every request also sends
 
 `create` returns the answer of `POST /api/v1/secrets` (among others
 `id`, `receiptId`, `secretPath`, `receiptPath`, `expires`) plus `shareUrl`, the link
-for the recipient, and `receiptUrl`, the status link with the key (`null`
+for the recipient, and `receiptUrl`, the status link without the key (`null`
 when receipts are switched off). Options:
 
 | Option | Meaning |
@@ -230,8 +230,8 @@ vanishly share --ttl 3600 --views 1   # asks for the secret, prints the link
 vanishly share --secret-file secret.txt --passphrase-file pw.txt --recipient alice@example.com
 vanishly open 'https://ots.example.com/s/<id>#<key>' --passphrase-file pw.txt
 vanishly open 'https://ots.example.com/s/<id>#<key>'
-vanishly status 'https://ots.example.com/r/<receipt id>#<key>'
-vanishly burn   'https://ots.example.com/r/<receipt id>#<key>'
+vanishly status 'https://ots.example.com/r/<receipt id>'
+vanishly burn   'https://ots.example.com/r/<receipt id>'
 vanishly meta <id>            # state without using a view
 vanishly config               # limits and options of the server
 vanishly me                   # who is signed in

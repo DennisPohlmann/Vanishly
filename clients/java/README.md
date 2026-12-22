@@ -44,7 +44,7 @@ throw `IOException`, `InterruptedException` and `ApiException`.
 - `create(secret, passphrase, options)`: encrypts here and stores the
   secret (`POST /api/v1/secrets`). Returns the server's answer (`id`,
   `receiptId`, `secretPath`, `receiptPath`, `expires`, `views`, ...) plus
-  `shareUrl` (for the recipient) and `receiptUrl` (status link with the
+  `shareUrl` (for the recipient) and `receiptUrl` (status link without the
   key, `null` when receipts are off). Options (a `Map`, or `null`): `ttl`
   (seconds), `views`, `confirmed`, `recipients`, `recipientGroups`,
   `responsible`, `responsibleGroups`, `comment`. Also throws

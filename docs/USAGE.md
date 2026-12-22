@@ -6,7 +6,7 @@
 |---|---|
 | `/` | Create a secret: text, optional passphrase, expiry, number of views, password generator |
 | `/s/<id>#<key>` | The recipient's link: shows a button; the secret is fetched and decrypted only after the click |
-| `/r/<id>#<key>` | The status page (receipt): state, created, expires, views left, the history (created, opened, burned), share link, burn button. With `RECEIPT_ACCESS=signed-in` only after a sign-in, see below |
+| `/r/<id>` | The status page (receipt): state, created, expires, views left, the history (created, opened, burned), burn button; opened as `/r/<id>#<key>` (`RECEIPT_SHARE_LINK_ENABLE=true`) also the share link. With `RECEIPT_ACCESS=signed-in` only after a sign-in, see below |
 | `/downloads` | The command line clients for every platform, with their checksums and how to check the signature (`DOWNLOADS_ENABLE`, [CLIENTS.md](CLIENTS.md)); linked in the footer when the server has binaries; links to `/docs/clients` at the bottom |
 | `/docs` | The user documentation, linked as "Docs" in the footer: creating, sharing and opening a secret, passphrase, status page and its states, and, only where the server has them, sign-in and recipients, "My secrets" and API tokens. Served by the app in every language, without external links (works air-gapped); `DOCS_ENABLE=false` switches it off, `DOCS_URL` points the link to your own documentation |
 | `/docs/clients` | How to use the command line client (with this server's address filled in) and the client libraries; the link to `/downloads` only when the server offers binaries |
@@ -54,8 +54,11 @@ generator with its pwgen options (`desktop-light-11-pwgen.png`).
 2. The server stores it in Redis with the expiry and the number of views
    and returns two ids.
 3. The browser shows two links: the **share link** `/s/<id>#<key>` for the
-   recipient and the **receipt link** `/r/<receipt id>#<key>` for you. The
-   key after `#` never reaches the server.
+   recipient and the **receipt link** `/r/<receipt id>` for you (status and
+   burn only, it cannot open the secret). With
+   `RECEIPT_SHARE_LINK_ENABLE=true` it also shows the receipt link with the
+   key, `/r/<receipt id>#<key>`, whose status page offers the share link
+   again. The key after `#` never reaches the server.
 4. The recipient opens the link and clicks "Show the secret". The server
    hands out the ciphertext once and counts the view; at the last view it
    deletes it. The browser decrypts and removes the key from the address
@@ -101,8 +104,9 @@ signed-in creator (when the server would accept your address); remove
 yourself or add others.
 
 **Who sees the status page.** With `RECEIPT_ACCESS=link` (without sign-in
-the only choice) whoever has the receipt link: **keep it private**, it
-contains the key too, so it can show the share link again. With
+the only choice) whoever has the receipt link: it can burn the secret, so
+**keep it private**; the one with the key (`RECEIPT_SHARE_LINK_ENABLE=true`)
+can also open the secret. With
 `RECEIPT_ACCESS=signed-in` (the default with sign-in) the page asks for a
 sign-in and shows the status only to you (the creator), the responsible
 people and those who opened the secret; only you and the responsible

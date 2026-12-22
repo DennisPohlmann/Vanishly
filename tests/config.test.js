@@ -58,6 +58,12 @@ const envFile = (path) => Object.fromEntries(
     .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
 );
 
+test('RECEIPT_SHARE_LINK_ENABLE: off by default, on when set, off without receipts', () => {
+  assert.equal(loadConfig({}).features.receiptShareLink, false);
+  assert.equal(loadConfig({ RECEIPT_SHARE_LINK_ENABLE: 'true' }).features.receiptShareLink, true);
+  assert.equal(loadConfig({ RECEIPT_SHARE_LINK_ENABLE: 'true', RECEIPT_ENABLE: 'false' }).features.receiptShareLink, false);
+});
+
 test('the env files of the Compose examples: the defaults, and only settings of the app', () => {
   const standalone = envFile('docker-compose/standalone/.env.example');
   // The tar.gz ships .env.example as /etc/vanishly/vanishly.env: it must start as it is.

@@ -330,6 +330,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 .no-passphrase #passphrase-wrap,
 .no-views #views-wrap,
 .no-receipts #receipt-wrap,
+.no-receipt-key #receipt-key-wrap,
 .no-view-log .r-log-row,
 .no-generator #generate,
 .no-lang-switch .lang-switch,

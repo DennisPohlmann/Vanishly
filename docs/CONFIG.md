@@ -162,7 +162,7 @@ switches to `true`; when AI clients create or open secrets over `/mcp`, the
 | `RECEIPT_ENABLE` | No status page for the sender: no receipt is stored, `/r/...` and the receipt endpoints answer 404, `receiptId` is `null`. Also switches off the next three |
 | `BURN_ENABLE` | No "Burn now" button; the burn endpoint answers 404 |
 | `RECEIPT_VIEW_LOG_ENABLE` | The status page shows no view times, and none are stored |
-| `RECEIPT_SHARE_LINK_ENABLE` | The status page does not offer the share link again, and the receipt link no longer carries the key |
+| `RECEIPT_SHARE_LINK_ENABLE` | **Off by default:** the status link has no key; whoever has it sees the status and may burn the secret, but cannot open it, and the status page does not offer the share link again. `true`: after creating a secret the page also shows a second status link with the key (keep it as private as the share link); the status page opened with it offers the share link again, and `POST /api/v1/share` returns `receiptUrl` with the key |
 | `GENERATOR_ENABLE` | No "Generate" button. "Generate specific password" has its own switch, `GENERATOR_EXTENDED_ENABLE` |
 | `GENERATOR_EXTENDED_ENABLE` | No "Generate specific password" (the dialog with length, how many and which characters). On its own, apart from `GENERATOR_ENABLE`; its starting values are the `GENERATOR_EXTENDED_*` settings |
 | `LANG_SWITCH_ENABLE` | No language link in the header; `?lang=` and the `lang` cookie no longer count, the browser language and `LANG_DEFAULT` still decide. To serve one language only, use `LANG_AVAILABLE` |

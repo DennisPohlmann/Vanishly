@@ -114,7 +114,7 @@ class Client:
         key, payload = encrypt_secret(secret, passphrase)
         res = self.create_secret({**payload, **_options(options)})
         res["shareUrl"] = f"{self.base_url}{res['secretPath']}#{key}"
-        res["receiptUrl"] = f"{self.base_url}{res['receiptPath']}#{key}" if res.get("receiptPath") else None
+        res["receiptUrl"] = f"{self.base_url}{res['receiptPath']}" if res.get("receiptPath") else None
         return res
 
     def open(self, link: str, passphrase: str = "") -> dict:

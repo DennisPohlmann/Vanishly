@@ -140,7 +140,7 @@ large view of the secret, which the page script adds to `#secret` and
 
 The `*_ENABLE` switches (docs/CONFIG.md) add classes to `<body>`, e.g.
 `no-passphrase no-receipts`, and `public/css/base.css` hides the matching
-parts by their ids: `#passphrase-wrap`, `#views-wrap`, `#receipt-wrap`,
+parts by their ids: `#passphrase-wrap`, `#views-wrap`, `#receipt-wrap`, `#receipt-key-wrap`,
 `.r-log-row`, `#generate`, `.lang-switch`, `#mode-toggle`, `.api-link`,
 `.downloads-link` (`no-downloads-link`: no clients to offer), `.docs-link`
 (`no-docs`: `DOCS_ENABLE=false`). The docs

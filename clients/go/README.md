@@ -52,7 +52,7 @@ Every method takes a `context.Context` first.
 - `Create(ctx, secret, passphrase string, o Options) (Map, error)`:
   encrypts here and stores the secret (`POST /api/v1/secrets`). The answer
   (`id`, `receiptId`, `secretPath`, `receiptPath`, `expires`, `views`, ...)
-  gets `shareUrl` (for the recipient) and `receiptUrl` (status link with
+  gets `shareUrl` (for the recipient) and `receiptUrl` (status link without
   the key, `nil` when receipts are off).
 - `Open(ctx, link, passphrase string) (secret string, viewsLeft int, err error)`:
   takes one view and decrypts here. The link must belong to this client's

@@ -82,7 +82,7 @@ export class Client {
     const { key, payload } = await encryptSecret(secret, passphrase);
     const res = await this.createSecret({ ...JSON.parse(JSON.stringify(payload)), ...options(opts) });
     res.shareUrl = `${this.baseUrl}${res.secretPath}#${key}`;
-    res.receiptUrl = res.receiptPath ? `${this.baseUrl}${res.receiptPath}#${key}` : null;
+    res.receiptUrl = res.receiptPath ? `${this.baseUrl}${res.receiptPath}` : null;
     return res;
   }
 

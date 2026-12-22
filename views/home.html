@@ -47,6 +47,13 @@
       <input type="text" id="receipt-link" readonly>
       <button type="button" class="btn" data-copy="receipt-link">{{ t:created.copy }}</button>
     </div>
+    <div id="receipt-key-wrap">
+      <label for="receipt-key-link">{{ t:created.receiptKey }}</label>
+      <div class="copy-row">
+        <input type="text" id="receipt-key-link" readonly>
+        <button type="button" class="btn" data-copy="receipt-key-link">{{ t:created.copy }}</button>
+      </div>
+    </div>
   </div>
   <p class="hint" id="created-info" role="status"></p>
   <p class="notice notice-ok" id="created-restricted" hidden>{{ t:created.restricted }}</p>

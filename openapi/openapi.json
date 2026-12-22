@@ -404,7 +404,7 @@
                         "receiptUrl": {
                           "type": "string",
                           "format": "uri",
-                          "description": "Status link for the sender, with the key after # (keep it private)"
+                          "description": "Status link for the sender: status and burn only, without the key. With RECEIPT_SHARE_LINK_ENABLE=true (off by default) it carries the key after # (keep it as private as shareUrl)"
                         },
                         "demo": {
                           "type": "boolean",
@@ -6598,7 +6598,7 @@
               "string",
               "null"
             ],
-            "description": "While the secret can still be viewed null when RECEIPT_SHARE_LINK_ENABLE=false."
+            "description": "While the secret can still be viewed, and only with RECEIPT_SHARE_LINK_ENABLE=true (off by default); else null."
           },
           "created": {
             "type": "string",

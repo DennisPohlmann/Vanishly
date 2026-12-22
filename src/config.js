@@ -1463,7 +1463,7 @@ export function loadConfig(env = process.env) {
       receipts: sw('RECEIPT_ENABLE', true),
       burn: sw('BURN_ENABLE', true),
       viewLog: sw('RECEIPT_VIEW_LOG_ENABLE', true),
-      receiptShareLink: sw('RECEIPT_SHARE_LINK_ENABLE', true),
+      receiptShareLink: sw('RECEIPT_SHARE_LINK_ENABLE', false),
       generator: sw('GENERATOR_ENABLE', true),
       // GENERATOR_EXTENDED_ENABLE: "Generate specific password", on its own (GENERATOR_* are only its starting values).
       generatorExtended: sw('GENERATOR_EXTENDED_ENABLE', true),

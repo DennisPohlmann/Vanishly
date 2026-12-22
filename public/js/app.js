@@ -1040,9 +1040,13 @@ function initHome() {
       }
       const origin = location.origin;
       $('share-link').value = `${origin}${data.secretPath}#${key}`;
-      // The receipt link carries the key too, so the sender can copy the
-      // share link again later. Only the sender should have it.
-      if (data.receiptPath) $('receipt-link').value = `${origin}${data.receiptPath}${off('receipt-key') ? '' : `#${key}`}`;
+      // The receipt link has no key: status and burn only. With RECEIPT_SHARE_LINK_ENABLE
+      // a second one carries the key, so the sender can copy the share link again later.
+      if (data.receiptPath) {
+        $('receipt-link').value = `${origin}${data.receiptPath}`;
+        const withKey = $('receipt-key-link');
+        if (withKey && !off('receipt-key')) withKey.value = `${origin}${data.receiptPath}#${key}`;
+      }
       // Templates with an own home.html may lack the wrapper.
       const receiptWrap = $('receipt-wrap') || $('receipt-link')?.closest('.copy-row');
       if (receiptWrap) receiptWrap.hidden = !data.receiptPath;

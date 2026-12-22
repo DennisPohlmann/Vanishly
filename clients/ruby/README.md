@@ -39,7 +39,7 @@ Vanishly::Client.new(base_url, token: nil, run_id: nil, comment: nil,
 - `c.create(secret, passphrase = "", **options)`: encrypts here and stores
   the secret (`POST /api/v1/secrets`). Returns the server's answer (`id`,
   `receiptId`, `secretPath`, `receiptPath`, `expires`, `views`, ...) plus
-  `"shareUrl"` (for the recipient) and `"receiptUrl"` (status link with the
+  `"shareUrl"` (for the recipient) and `"receiptUrl"` (status link without the
   key, `nil` when receipts are off). Options: `ttl:` (seconds), `views:`,
   `confirmed:`, `recipients:`, `recipientGroups:`, `responsible:`,
   `responsibleGroups:`, `comment:`; an unknown option raises

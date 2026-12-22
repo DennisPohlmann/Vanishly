@@ -166,7 +166,7 @@ func (c *Client) post(ctx context.Context, path string, body any) (Map, error) {
 }
 
 // Create encrypts here and stores the secret (POST /v1/secrets). The answer
-// gets shareUrl and receiptUrl with the key; the server never sees it.
+// gets shareUrl with the key (the server never sees it) and receiptUrl without it.
 func (c *Client) Create(ctx context.Context, secret, passphrase string, o Options) (Map, error) {
 	key, p, err := EncryptSecret(secret, passphrase)
 	if err != nil {
@@ -178,7 +178,7 @@ func (c *Client) Create(ctx context.Context, secret, passphrase string, o Option
 	}
 	res["shareUrl"] = fmt.Sprintf("%s%v#%s", c.BaseURL, res["secretPath"], key)
 	if rp, ok := res["receiptPath"].(string); ok && rp != "" {
-		res["receiptUrl"] = c.BaseURL + rp + "#" + key
+		res["receiptUrl"] = c.BaseURL + rp
 	} else {
 		res["receiptUrl"] = nil
 	}

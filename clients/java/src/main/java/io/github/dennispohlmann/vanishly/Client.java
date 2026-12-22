@@ -123,7 +123,7 @@ public class Client {
     Map<String, Object> res = createSecret(body);
     res.put("shareUrl", baseUrl + res.get("secretPath") + "#" + e.key());
     Object rp = res.get("receiptPath");
-    res.put("receiptUrl", rp instanceof String s ? baseUrl + s + "#" + e.key() : null);
+    res.put("receiptUrl", rp instanceof String s ? baseUrl + s : null);
     return res;
   }
 

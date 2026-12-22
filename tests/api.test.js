@@ -417,6 +417,21 @@ async function withApp(env, fn) {
 }
 
 /**
+test('RECEIPT_SHARE_LINK_ENABLE: the status link has no key by default; on, a second one with the key', opts, async () => {
+  for (const on of [false, true]) {
+    await withApp({ API_SERVER_CREATE_ENABLE: 'true', ...(on ? { RECEIPT_SHARE_LINK_ENABLE: 'true' } : {}) }, async (b) => {
+      const c = await (await fetch(`${b}/api/v1/share`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: 'hi' }) })).json();
+      const key = c.shareUrl.split('#')[1];
+      assert.equal(c.receiptUrl, `${b}/r/${c.receiptId}${on ? `#${key}` : ''}`);
+      const r = await (await fetch(`${b}/api/v1/receipts/${c.receiptId}`)).json();
+      assert.equal(r.secretPath, on ? `/s/${c.id}` : null);
+      const home = await (await fetch(`${b}/`)).text();
+      assert.equal(/no-receipt-key/.test(home), !on);
+      assert.match(home, /id="receipt-key-link"/);
+    });
+  }
+});
+
  * The page language and the Set-Cookie header of a request.
  * @param {string} url
  * @param {Record<string, string>} [headers]

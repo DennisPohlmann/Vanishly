@@ -82,7 +82,7 @@ module Vanishly
       key, payload = Crypto.encrypt_secret(secret, passphrase)
       res = create_secret(payload.merge(opts(options)))
       res["shareUrl"] = "#{@base_url}#{res['secretPath']}##{key}"
-      res["receiptUrl"] = res["receiptPath"] ? "#{@base_url}#{res['receiptPath']}##{key}" : nil
+      res["receiptUrl"] = res["receiptPath"] ? "#{@base_url}#{res['receiptPath']}" : nil
       res
     end
 

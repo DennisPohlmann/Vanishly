@@ -473,8 +473,9 @@ to a SIEM, TLS with `HSTS_ENABLE=true`, and an OIDC provider with MFA.
 - **A compromised server** could deliver changed JavaScript that leaks the
   next secrets typed in. This is true of every web-based tool; run Vanishly
   on a server you trust, behind HTTPS (`HSTS_ENABLE=true`).
-- **The receipt link** contains the key as well (unless
-  `RECEIPT_SHARE_LINK_ENABLE=false`). Keep it as private as the share link.
+- **The receipt link** has no key by default and cannot open the secret.
+  With `RECEIPT_SHARE_LINK_ENABLE=true` a second receipt link with the key
+  is shown as well; keep that one as private as the share link.
   With `RECEIPT_ACCESS=signed-in` the status page needs a sign-in and shows
   only to the creator, the responsible people and those who opened the
   secret; with `RECEIPT_ACCESS=link` whoever has the link sees it and may

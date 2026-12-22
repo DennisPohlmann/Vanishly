@@ -82,7 +82,8 @@ the server has to encrypt: `/v1/share` and `/v1/open` need
 `API_SERVER_CREATE_ENABLE=true` and `API_SERVER_OPEN_ENABLE=true`.
 
 ```bash
-# Server-side encryption: returns shareUrl and receiptUrl with the key.
+# Server-side encryption: returns shareUrl with the key and receiptUrl
+# (with the key only when RECEIPT_SHARE_LINK_ENABLE=true).
 curl -s -X POST https://ots.example.com/api/v1/share \
   -H 'Content-Type: application/json' \
   -d '{"secret":"s3cret","passphrase":"optional","ttl":86400,"views":1}'
