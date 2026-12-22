@@ -101,7 +101,7 @@ export function schemaError(v, s, at = 'arguments') {
 
 // The texts of the questions by elicitation when the app gives none (tests).
 /** @type {Record<string, string>} */
-const EN = { 'mcp.confirm': 'I confirm', 'secrets.burnConfirm': 'Burn the secret {ref} now? Nobody can open it afterwards.' };
+const EN = { 'mcp.confirm': 'I confirm', 'mcp.openConfirm': 'Open the secret {id} now? It uses up one view, and its text passes through this AI client.', 'secrets.burnConfirm': 'Burn the secret {ref} now? Nobody can open it afterwards.' };
 
 // A secret's ref from list_my_secrets (audit ref): a path segment, nothing else.
 const REF = { type: 'string', maxLength: 64, pattern: '^[A-Za-z0-9_-]+$', description: 'The ref of the secret, from list_my_secrets' };
@@ -222,7 +222,7 @@ export function mcpRouter({ api, spec, features, version, origin, pinned = true,
     tools.push({
       name: 'open_secret',
       description:
-        'Open a secret by its link (…/s/<id>#<key>) and return its text. Uses up one view: a one-time secret is gone afterwards. The secret is decrypted on the server and passes through this AI client.',
+        'Open a secret by its link (…/s/<id>#<key>) and return its text. Uses up one view: a one-time secret is gone afterwards. The secret is decrypted on the server and passes through this AI client, so the person confirms it in the client first (elicitation).',
       inputSchema: { ...schema, additionalProperties: false },
       scope: 'read',
       run: (a) => ['POST', '/v1/open', a],
@@ -448,16 +448,22 @@ export function mcpRouter({ api, spec, features, version, origin, pinned = true,
         if (bad) return void (await toolError(bad.startsWith('arguments.receipt:') ? 'invalid_receipt' : 'invalid_arguments', bad));
         let confirmed = false;
         // The person confirms through the client (elicitation, form mode): every secret with
-        // CONFIRM_CHECKBOX_ENABLE, and every burn (it cannot be undone, and a comment of someone else in
-        // list_my_secrets may ask the model for it). Only 2026-07-28 can ask without a stream.
+        // CONFIRM_CHECKBOX_ENABLE, every burn (it cannot be undone, and a comment of someone else in
+        // list_my_secrets may ask the model for it) and, since 6.0, every open (it uses up a view and
+        // hands the text to the model). Only 2026-07-28 can ask without a stream.
         // No way to ask: refused (fail closed).
         const burn = tool.scope === 'burn';
-        if (burn || (confirm && tool.name === 'create_secret')) {
-          const nothing = burn ? 'Nothing was burned.' : 'No secret was stored.';
+        const open = tool.name === 'open_secret';
+        if (burn || open || (confirm && tool.name === 'create_secret')) {
+          const nothing = burn ? 'Nothing was burned.' : open ? 'Nothing was opened.' : 'No secret was stored.';
           const el = meta?.[`${META}clientCapabilities`]?.elicitation;
           const form = el && typeof el === 'object' && (!('url' in el) || 'form' in el);
           if (!modern || !form) {
-            const why = burn ? 'Burning a secret cannot be undone, so this server needs the confirmation of a person.' : 'This server needs the confirmation of a person for every secret (CONFIRM_CHECKBOX_ENABLE).';
+            const why = burn
+              ? 'Burning a secret cannot be undone, so this server needs the confirmation of a person.'
+              : open
+                ? 'Opening a secret uses up a view and passes its text through this client, so this server needs the confirmation of a person.'
+                : 'This server needs the confirmation of a person for every secret (CONFIRM_CHECKBOX_ENABLE).';
             return void (await toolError('confirmation_unavailable', `${why} Use an MCP client with protocol 2026-07-28 and elicitation in form mode. ${nothing}`));
           }
           const answer = p.inputResponses && typeof p.inputResponses === 'object' ? p.inputResponses.confirm : undefined;
@@ -466,11 +472,17 @@ export function mcpRouter({ api, spec, features, version, origin, pinned = true,
           }
           if (answer?.action !== 'accept' || answer.content?.confirm !== true) {
             const t = texts(res);
-            const rule = burn ? t('secrets.burnConfirm').replace('{ref}', args.ref || receiptId(args.receipt)) : /** @type {NonNullable<typeof confirm>} */ (confirm)(res).rule;
-            const hints = burn ? [] : secretHints(args.secret);
+            // The id only: the key after # never goes into the question.
+            const openId = open ? String(/\/s\/([A-Za-z0-9_-]{22})/.exec(String(args.link))?.[1] || '') : '';
+            const rule = burn
+              ? t('secrets.burnConfirm').replace('{ref}', args.ref || receiptId(args.receipt))
+              : open
+                ? t('mcp.openConfirm').replace('{id}', openId)
+                : /** @type {NonNullable<typeof confirm>} */ (confirm)(res).rule;
+            const hints = burn || open ? [] : secretHints(args.secret);
             const warn = hints.length ? `${t('mcp.warn').replace('{found}', hints.map((h) => t(`mcp.found.${h}`)).join(', '))}\n\n` : '';
             // The audit log keeps no trace of the content: only whether a warning was shown.
-            await audit({ details: { tool: tool.name, scope: tool.scope, confirmation: 'requested', ...(burn ? {} : { warned: hints.length > 0 }) } });
+            await audit({ details: { tool: tool.name, scope: tool.scope, confirmation: 'requested', ...(burn || open ? {} : { warned: hints.length > 0 }) } });
             return void res.json(ok(id, result({
               resultType: 'input_required',
               inputRequests: {
@@ -488,7 +500,7 @@ export function mcpRouter({ api, spec, features, version, origin, pinned = true,
           confirmed = true;
         }
         try {
-          const [method, url, body] = tool.run(confirmed ? { ...args, confirmed: true } : args);
+          const [method, url, body] = tool.run(confirmed && !open ? { ...args, confirmed: true } : args);
           const r = await call(req, res, method, url, body);
           if (r.status >= 400) {
             const code = String(r.body?.error || 'error');

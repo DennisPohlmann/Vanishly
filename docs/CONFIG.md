@@ -148,7 +148,7 @@ switches to `true`; when AI clients create or open secrets over `/mcp`, the
 | `API_SERVER_CREATE_ENABLE` | **Off by default.** `true`: `POST /api/v1/share` (the server encrypts, for scripts that cannot, e.g. curl); off it answers 404. The [clients](CLIENTS.md) encrypt themselves and do not need it |
 | `API_SERVER_OPEN_ENABLE` | **Off by default.** `true`: `POST /api/v1/open` (the server opens a link with its key and passphrase); off it answers 404. The clients decrypt themselves |
 | `MCP_SERVER_CREATE_ENABLE` | **Off by default.** `true`: the MCP tool `create_secret` (the server encrypts; the secret passes the AI client); off the tool is gone. Apart from `API_SERVER_CREATE_ENABLE` |
-| `MCP_SERVER_OPEN_ENABLE` | **Off by default.** `true`: the MCP tool `open_secret` (the server decrypts; the secret passes the AI client); off the tool is gone. Apart from `API_SERVER_OPEN_ENABLE` |
+| `MCP_SERVER_OPEN_ENABLE` | **Off by default.** `true`: the MCP tool `open_secret` (the server decrypts; the secret passes the AI client; the person confirms every open by elicitation, see [Confirmation over MCP](#confirmation-over-mcp-confirm_checkbox_enable)); off the tool is gone. Apart from `API_SERVER_OPEN_ENABLE` |
 | `DOWNLOADS_LINK_ENABLE` | No "Downloads" link in the footer (next to "API"); `/downloads` stays. The link is shown only when the server has binaries |
 | `CLIENT_MIN_VERSION_BUILTIN_ENABLE` | Clients below the minimum versions built into this release (raised when a client version has a known vulnerability, CVE) are no longer refused; only `CLIENT_MIN_VERSION` counts ([details](#client-versions)) |
 | `DOWNLOADS_ENABLE` | No download page `/downloads` and no `GET /api/v1/downloads`; also no footer link. Without binaries in the app's `downloads/` folder (only the image has them) the page says so and the link is hidden ([details](#clients)) |
@@ -633,6 +633,12 @@ person's yes burns it. Declined or cancelled: `confirmation_declined`;
 an older protocol or a client without elicitation (form mode):
 `confirmation_unavailable`, nothing burned (fail closed). Such clients
 can still burn on the status page or over the API.
+
+`open_secret` (`MCP_SERVER_OPEN_ENABLE`) asks the same way before every
+open (since 6.0): it uses up a view and hands the text to the model, and a
+link in a document or mail could ask the model to open it. The question
+names the secret's id, never its key; without the person's yes nothing is
+opened (`confirmation_declined`, `confirmation_unavailable`).
 
 ```json
 { "mcpServers": { "vanishly": { "type": "http", "url": "https://ots.example.com/mcp",

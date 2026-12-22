@@ -161,6 +161,7 @@
   "api.confirmHint": "Bestätigen Sie mit \"confirmed\": true.",
   "mcp.warn": "Achtung: Das Geheimnis scheint {found} zu enthalten. Teilen Sie nur ein Passwort pro Link.",
   "mcp.confirm": "Ich bestätige",
+  "mcp.openConfirm": "Das Geheimnis {id} jetzt öffnen? Das verbraucht einen Abruf, und sein Text läuft durch diesen KI-Client.",
   "mcp.found.url": "einen Link",
   "mcp.found.email": "eine E-Mail-Adresse",
   "mcp.found.user": "einen Benutzernamen",

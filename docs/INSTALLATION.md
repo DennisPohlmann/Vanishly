@@ -416,6 +416,10 @@ receipts on).
   `sed -i "s|redis://redis:6379|redis://:$(openssl rand -hex 32)@redis:6379|" .env`.
   Letters, digits and `. _ ~ -` only. Open secrets are lost with the Redis
   restart.
+- MCP (`MCP_SERVER_OPEN_ENABLE=true` only): `open_secret` asks the person
+  before every open, by elicitation. Clients without elicitation (form mode)
+  or with a protocol older than `2026-07-28` get `confirmation_unavailable`
+  and open nothing; they can still open the link in the browser.
 
 ## 8. Troubleshooting
 

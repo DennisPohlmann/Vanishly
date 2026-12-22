@@ -161,6 +161,7 @@
   "api.confirmHint": "Send \"confirmed\": true to confirm.",
   "mcp.warn": "Warning: the secret seems to contain {found}. Share only one password per link.",
   "mcp.confirm": "I confirm",
+  "mcp.openConfirm": "Open the secret {id} now? It uses up one view, and its text passes through this AI client.",
   "mcp.found.url": "a link",
   "mcp.found.email": "an email address",
   "mcp.found.user": "a user name",

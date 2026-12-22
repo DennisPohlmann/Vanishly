@@ -266,6 +266,11 @@ test('end to end by default: /v1/share, /v1/open and the MCP tools on them are o
     };
     const made = await call('create_secret', { secret: 'hi' });
     assert.equal(made.isError, undefined, JSON.stringify(made));
-    assert.equal((await call('open_secret', { link: made.structuredContent.shareUrl })).structuredContent.secret, 'hi');
+    // Opening asks the person (elicitation, 6.0): a 2025-06-18 client cannot; a 2026-07-28 one with the yes can.
+    assert.match((await call('open_secret', { link: made.structuredContent.shareUrl })).content[0].text, /^confirmation_unavailable: /);
+    const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': { name: 't', version: '1' }, 'io.modelcontextprotocol/clientCapabilities': { elicitation: {} } };
+    const params = { name: 'open_secret', arguments: { link: made.structuredContent.shareUrl }, inputResponses: { confirm: { action: 'accept', content: { confirm: true } } }, _meta: meta };
+    const yes = await fetch(`${b}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'MCP-Protocol-Version': '2026-07-28', 'Mcp-Method': 'tools/call', 'Mcp-Name': 'open_secret' }, body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params }) });
+    assert.equal((await yes.json()).result.structuredContent.secret, 'hi');
   });
 });

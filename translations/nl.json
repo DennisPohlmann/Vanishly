@@ -161,6 +161,7 @@
   "api.confirmHint": "Stuur \"confirmed\": true om te bevestigen.",
   "mcp.warn": "Let op: het geheim lijkt {found} te bevatten. Deel maar één wachtwoord per link.",
   "mcp.confirm": "Ik bevestig",
+  "mcp.openConfirm": "Het geheim {id} nu openen? Dat kost één weergave en de tekst gaat door deze AI-client.",
   "mcp.found.url": "een link",
   "mcp.found.email": "een e-mailadres",
   "mcp.found.user": "een gebruikersnaam",

@@ -161,6 +161,7 @@
   "api.confirmHint": "Wyślij \"confirmed\": true, aby potwierdzić.",
   "mcp.warn": "Uwaga: sekret wydaje się zawierać {found}. Udostępniaj tylko jedno hasło na link.",
   "mcp.confirm": "Potwierdzam",
+  "mcp.openConfirm": "Otworzyć teraz sekret {id}? Zużywa to jedno wyświetlenie, a jego tekst przechodzi przez tego klienta AI.",
   "mcp.found.url": "link",
   "mcp.found.email": "adres e-mail",
   "mcp.found.user": "nazwę użytkownika",

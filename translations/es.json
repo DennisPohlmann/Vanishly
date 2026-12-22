@@ -161,6 +161,7 @@
   "api.confirmHint": "Envía \"confirmed\": true para confirmar.",
   "mcp.warn": "Atención: el secreto parece contener {found}. Comparta solo una contraseña por enlace.",
   "mcp.confirm": "Lo confirmo",
+  "mcp.openConfirm": "¿Abrir ahora el secreto {id}? Gasta una visualización y su texto pasa por este cliente de IA.",
   "mcp.found.url": "un enlace",
   "mcp.found.email": "una dirección de correo electrónico",
   "mcp.found.user": "un nombre de usuario",
