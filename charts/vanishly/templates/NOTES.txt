@@ -28,6 +28,11 @@ empty{{ else }}networkPolicy is off{{ end }}: every pod in the trusted range can
 client address in X-Forwarded-For (rate limits, IP-bound tokens, admin IP lists).
 Set networkPolicy.enabled=true with ingress.from limited to the ingress
 controller, and keep TRUST_PROXY as narrow as you can.
+{{- else if and .Values.config.TRUST_PROXY (ne (toString .Values.config.TRUST_PROXY) "false") .Values.networkPolicy.enabled .Values.networkPolicy.ingress.extraRules }}
+
+Warning: config.TRUST_PROXY is set and networkPolicy.ingress.extraRules adds rules:
+every pod they let in can forge its client address in X-Forwarded-For. Keep
+them to the ingress controller as well.
 {{- end }}
 
 Check it: helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

@@ -1,0 +1,35 @@
+suite: install notes
+templates:
+  - templates/NOTES.txt
+tests:
+  - it: warns when extraRules let more pods reach a TRUST_PROXY instance
+    set:
+      config:
+        TRUST_PROXY: "1"
+      networkPolicy:
+        enabled: true
+        ingress:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+          extraRules:
+            - from:
+                - podSelector: {}
+    asserts:
+      - matchRegexRaw:
+          pattern: networkPolicy.ingress.extraRules adds rules
+  - it: no such warning without extraRules
+    set:
+      config:
+        TRUST_PROXY: "1"
+      networkPolicy:
+        enabled: true
+        ingress:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - notMatchRegexRaw:
+          pattern: Warning
