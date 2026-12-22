@@ -2209,6 +2209,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         features: mcpFeatures,
         version,
         origin,
+        pinned: !!config.baseUrl,
         bodyLimit: Math.max(64 * 1024, config.maxSecretChars * 8),
         versions: config.mcpVersions,
         ev,

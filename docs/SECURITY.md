@@ -380,7 +380,7 @@ third-party servers (sections 4 and 8, except the server side of 4.1.3).
 | 2.2 TLS only | Operator | TLS ends at the reverse proxy, or in the container with `TLS_CERT_FILE`/`TLS_KEY_FILE`; `HSTS_ENABLE=true` behind HTTPS |
 | 2.3 Auth through proxies to SSE | n.a. | no SSE: one JSON answer per request |
 | 2.4 Metadata headers match the body | Pass | `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name` (also in Base64 form) checked against the body, `-32020` |
-| 2.5 Origin validated | Pass | a foreign `Origin` gets `403` and `mcp.request_denied` (`origin_not_allowed`) |
+| 2.5 Origin validated | Pass | a foreign `Origin` gets `403` and `mcp.request_denied` (`origin_not_allowed`); without `BASE_URL` (the own origin then comes from the `Host` header, which DNS rebinding controls) only a loopback `Origin` is taken |
 | 3.1.2 OAuth 2.1 or short-lived tokens | Pass | `MCP_OAUTH_ENABLE` (OAuth 2.1, PKCE S256); token lifetime `MCP_OAUTH_TOKEN_EXPIRY` (`1d`), no refresh tokens. Hand-made API tokens follow `API_TOKEN_MAX_EXPIRY` (set it, e.g. `90d`) |
 | 3.2.1 Per-tool authorization | Pass | each tool needs one scope (`create_secret`: `create`; `open_secret`: `read`; `get_secret_status`, `list_my_secrets`: `status`; `burn_secret`, `burn_my_secret`: `burn`), checked by the API with the owner's current policy; every call logged as `mcp.tool_called` |
 | 3.2.2 No token passthrough | Pass | the token is checked by Vanishly and never sent on; tools call the in-process API |

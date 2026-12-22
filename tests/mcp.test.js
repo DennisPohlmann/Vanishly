@@ -481,6 +481,16 @@ test('a foreign Origin is refused, the own one (without the BASE_URL path) taken
   } finally {
     f.close();
   }
+  // Without BASE_URL the own origin is the Host header (DNS rebinding): only loopback pages may call.
+  for (const [host, status] of /** @type {[string, number][]} */ ([['rebound.example', 403], ['localhost:3000', 200]])) {
+    const g = await fake(ON, { pinned: false, origin: () => `http://${host}` });
+    try {
+      assert.equal((await rpc(g.base, { jsonrpc: '2.0', id: 1, method: 'ping' }, { ...LEGACY, Origin: `http://${host}` })).status, status, host);
+      assert.equal((await rpc(g.base, { jsonrpc: '2.0', id: 1, method: 'ping' }, LEGACY)).status, 200, 'no Origin: not a browser');
+    } finally {
+      g.close();
+    }
+  }
 });
 
 // ------------------------------------------------------------ the whole app

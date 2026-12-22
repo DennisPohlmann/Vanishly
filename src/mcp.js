@@ -182,6 +182,7 @@ export function headerValue(h) {
  *   features: ToolFeatures,
  *   version: string,
  *   origin: (req: import('express').Request) => string,
+ *   pinned?: boolean,
  *   bodyLimit: number,
  *   versions?: string[],
  *   ev?: (req: import('express').Request, res: import('express').Response, type: string, e?: any) => Promise<void>,
@@ -189,13 +190,14 @@ export function headerValue(h) {
  *   confirm?: (res: import('express').Response) => { rule: string },
  *   texts?: (res: import('express').Response) => (key: string) => string,
  * }} o
- *   versions: MCP_PROTOCOL_VERSIONS (default all); ev: the audit log;
+ *   versions: MCP_PROTOCOL_VERSIONS (default all); ev: the audit log; pinned: BASE_URL is set
+ *   (without it a browser Origin must be a loopback address);
  *   challenge: with MCP_OAUTH_ENABLE the WWW-Authenticate value for a missing scope (step-up sign-in);
  *   confirm: with CONFIRM_CHECKBOX_ENABLE the rule, in the language of the request:
  *   create_secret then asks the person by elicitation every time;
  *   texts: the translations in the language of the request (the questions by elicitation)
  */
-export function mcpRouter({ api, spec, features, version, origin, bodyLimit, versions = PROTOCOL_VERSIONS, ev = async () => {}, challenge, confirm, texts = () => (k) => EN[k] || k }) {
+export function mcpRouter({ api, spec, features, version, origin, pinned = true, bodyLimit, versions = PROTOCOL_VERSIONS, ev = async () => {}, challenge, confirm, texts = () => (k) => EN[k] || k }) {
   const legacy = versions.filter((v) => LEGACY.includes(v));
   const serverInfo = { name: 'vanishly', title: 'Vanishly', version };
   const instructions =
@@ -350,7 +352,10 @@ export function mcpRouter({ api, spec, features, version, origin, bodyLimit, ver
   // Against DNS rebinding and other sites: a browser's Origin must be this server (CIS 2.5).
   router.post('/', async (req, res, next) => {
     const o = req.get('origin');
-    if (o && o !== new URL(origin(req)).origin) return void (await deny(req, res, 403, null, '', 'origin_not_allowed', fail(undefined, -32000, 'Origin not allowed')));
+    // Without BASE_URL the own origin comes from the Host header, which DNS rebinding controls:
+    // then a browser may only call from a loopback address.
+    const loopback = () => ['localhost', '127.0.0.1', '[::1]'].includes(new URL(o || 'x:').hostname);
+    if (o && (o !== new URL(origin(req)).origin || (!pinned && !loopback()))) return void (await deny(req, res, 403, null, '', 'origin_not_allowed', fail(undefined, -32000, 'Origin not allowed')));
     next();
   });
   router.post('/', express.json({ limit: bodyLimit }), async (req, res) => {
