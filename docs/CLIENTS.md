@@ -207,7 +207,10 @@ exception message is `<status> <error>: <message>`.
 | Verifier for the reveal API | `verifier_for(pk, salt)` | `VerifierFor` | `verifierFor(pk, meta)` | `verifier_for` | `verifierFor` |
 
 The key goes into the link's `#` part and the payload to `create_secret`.
-The format is in [INTERFACE.md](INTERFACE.md#crypto-format-v1).
+The format is in [INTERFACE.md](INTERFACE.md#crypto-format-v1). Stretching
+a passphrase takes only the server's own range of iterations, 100,000 to
+2,000,000 (others are an error): a server cannot make a client stretch it
+too little or hang it.
 
 ## Command line
 

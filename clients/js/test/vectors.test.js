@@ -45,3 +45,7 @@ test('baseUrl drops trailing slashes in linear time', () => {
   assert.equal(new Client('http://x' + '/'.repeat(200000)).baseUrl, 'http://x');
   assert.ok(Date.now() - t < 1000);
 });
+
+test('unlockKey refuses iteration counts outside the server range', async () => {
+  for (const iterations of [1, 99999, 2000001, 600000.5]) await assert.rejects(unlockKey('pw', { salt: 'AAAA', iterations }), RangeError);
+});

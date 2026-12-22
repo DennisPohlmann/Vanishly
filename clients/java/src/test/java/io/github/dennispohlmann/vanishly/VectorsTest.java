@@ -53,5 +53,9 @@ class VectorsTest {
     assertEquals("{\"a\":[1,2.5,\"x\\nä\",true,null],\"b\":{}}", Json.stringify(v));
     assertThrows(IllegalArgumentException.class, () -> Json.parse("{\"a\":1,}"));
     assertThrows(IllegalArgumentException.class, () -> Json.parse("[1] x"));
+    for (Object it : new Object[] {1, 99999, 2000001, 4294967297L + 100000, 600000.5}) {
+      assertThrows(IllegalArgumentException.class, () -> Crypto.iterations(it));
+    }
+    assertThrows(IllegalArgumentException.class, () -> Crypto.unlockKey("pw", "AAAA", 1));
   }
 }

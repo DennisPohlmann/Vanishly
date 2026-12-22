@@ -34,5 +34,6 @@ class TestVectors < Minitest::Test
     assert_equal ["https://x.example/ots", id, key], Vanishly.parse_link("https://x.example/ots/s/#{id}##{key}")
     assert_raises(ArgumentError) { Vanishly.parse_link("https://x.example/s/short#k") }
     assert_raises(ArgumentError) { C.from_b64url("a+b/") }
+    [1, 99_999, 2_000_001, 600_000.0].each { |it| assert_raises(ArgumentError) { C.unlock_key("pw", "AAAA", it) } }
   end
 end

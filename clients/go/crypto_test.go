@@ -103,4 +103,9 @@ func TestRoundTripAndLink(t *testing.T) {
 	if _, err := FromB64url("a+b/"); err == nil {
 		t.Fatal("bad base64url accepted")
 	}
+	for _, it := range []int{1, 99999, 2000001} {
+		if _, err := UnlockKey("pw", p.Salt, it); err == nil {
+			t.Fatal("iterations out of range accepted:", it)
+		}
+	}
 }

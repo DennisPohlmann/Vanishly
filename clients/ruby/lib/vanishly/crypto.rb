@@ -37,6 +37,9 @@ module Vanishly
 
     # Stretches a passphrase once (pk); salt is the base64url value of the secret.
     def unlock_key(passphrase, salt, iterations)
+      # The server's own range: a server serving 1 (cheap guessing) or 10**12 (a hang) is refused.
+      raise ArgumentError, "iterations must be from 100000 to 2000000" unless iterations.is_a?(Integer) && iterations.between?(100_000, 2_000_000)
+
       pbkdf2(passphrase, from_b64url(salt), iterations)
     end
 

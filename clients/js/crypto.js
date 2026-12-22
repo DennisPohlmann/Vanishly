@@ -156,6 +156,8 @@ export async function encryptSecret(plaintext, passphrase = '') {
  * @param {{ salt: string, iterations: number }} meta
  */
 export async function unlockKey(passphrase, meta) {
+  // The server's own range: a server serving 1 (cheap guessing) or 10^12 (a hang) is refused.
+  if (!Number.isInteger(meta.iterations) || meta.iterations < 100000 || meta.iterations > 2000000) throw new RangeError('iterations must be from 100000 to 2000000');
   return passKey(passphrase, fromB64url(meta.salt), meta.iterations);
 }
 

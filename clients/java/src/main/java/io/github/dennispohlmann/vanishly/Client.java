@@ -137,7 +137,7 @@ public class Client {
     if (passphrase != null && !passphrase.isEmpty()) {
       Map<String, Object> meta = secretMeta(l.id());
       if (Boolean.TRUE.equals(meta.get("passphrase"))) {
-        pk = Crypto.unlockKey(passphrase, (String) meta.get("salt"), ((Number) meta.get("iterations")).intValue());
+        pk = Crypto.unlockKey(passphrase, (String) meta.get("salt"), Crypto.iterations(meta.get("iterations")));
         verifier = Crypto.verifierFor(pk, (String) meta.get("salt"));
       }
     }

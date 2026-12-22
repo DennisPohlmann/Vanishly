@@ -83,7 +83,17 @@ public final class Crypto {
 
   /** Stretches a passphrase once (pk); salt is the base64url value of the secret. */
   public static byte[] unlockKey(String passphrase, String salt, int iterations) throws GeneralSecurityException {
+    // The server's own range: a server serving 1 (cheap guessing) or a huge count (a hang) is refused.
+    if (iterations < 100000 || iterations > 2000000) throw new IllegalArgumentException("iterations must be from 100000 to 2000000");
     return pbkdf2(passphrase, fromB64url(salt), iterations);
+  }
+
+  /** The iteration count from the server's JSON, without silent truncation (2^32+1 is not 1). */
+  static int iterations(Object n) {
+    if (!(n instanceof Number x) || x.doubleValue() != Math.rint(x.doubleValue()) || x.doubleValue() < 100000 || x.doubleValue() > 2000000) {
+      throw new IllegalArgumentException("iterations must be from 100000 to 2000000");
+    }
+    return x.intValue();
   }
 
   /** The verifier the reveal API checks for a passphrase-protected secret. */

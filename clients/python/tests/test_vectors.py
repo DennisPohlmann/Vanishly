@@ -45,6 +45,9 @@ class Vectors(unittest.TestCase):
         self.assertEqual(payload["iterations"], 600000)
         pk = unlock_key("pw", payload["salt"], payload["iterations"])
         self.assertEqual(decrypt_secret(payload, key, pk), "hällo 🔐")
+        for bad in (1, 99999, 2000001, 600000.0, True):
+            with self.assertRaises(ValueError):
+                unlock_key("pw", payload["salt"], bad)
 
     def test_parse_link(self):
         sid, key = "A" * 22, "b" * 43

@@ -47,6 +47,9 @@ def _hkdf(ikm: bytes, salt: bytes, info: bytes) -> bytes:
 
 def unlock_key(passphrase: str, salt: str, iterations: int) -> bytes:
     """Stretches a passphrase once (pk); salt is the base64url value of the secret."""
+    # The server's own range: a server serving 1 (cheap guessing) or 10**12 (a hang) is refused.
+    if type(iterations) is not int or not 100000 <= iterations <= 2000000:
+        raise ValueError("iterations must be from 100000 to 2000000")
     return hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), from_b64url(salt), iterations, 32)
 
 

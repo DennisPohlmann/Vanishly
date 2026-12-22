@@ -70,6 +70,10 @@ func gcm(key []byte) (cipher.AEAD, error) {
 
 // UnlockKey stretches a passphrase once (pk); salt is the base64url value of the secret.
 func UnlockKey(passphrase, salt string, iterations int) ([]byte, error) {
+	// The server's own range: a server serving 1 (cheap guessing) or 10^12 (a hang) is refused.
+	if iterations < 100000 || iterations > 2000000 {
+		return nil, errors.New("iterations must be from 100000 to 2000000")
+	}
 	s, err := FromB64url(salt)
 	if err != nil {
 		return nil, err
