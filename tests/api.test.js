@@ -833,6 +833,9 @@ test('access log: combined like nginx with the client IP (TRUST_PROXY), ids as :
   assert.equal(rest.length, 0);
   assert.match(line, /^198\.51\.100\.7 - - \[\d\d\/[A-Z][a-z]{2}\/\d{4}:\d\d:\d\d:\d\d [+-]\d{4}\] "GET \/s\/:id HTTP\/1\.1" 404 \d+ "https:\/\/example\.com\/r\/:id" "Test \\x22agent\\x22\\x5c1"$/);
   assert.ok(!line.includes(id) && !line.includes('lang=') && !line.includes('code='), line);
+  // A forwarded value that is no IP (TRUST_PROXY passes it on) is logged as -, so it cannot add fields.
+  const [forged] = await logged({}, '/', { 'X-Forwarded-For': '203.0.113.9 - - [01/Jan/2026:00:00:00 +0000] "GET / HTTP/1.1" 200 1 "-" "x"' });
+  assert.match(forged, /^- - - \[/);
   const [short] = await logged({ ACCESS_LOG_FORMAT: 'short' }, `/s/${id}`, headers);
   assert.match(short, /^GET \/s\/:id 404 \d+\.\dms$/);
   assert.deepEqual(await logged({ ACCESS_LOG_ENABLE: 'false' }, '/', headers), []);

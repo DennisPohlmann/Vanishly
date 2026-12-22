@@ -3,6 +3,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isIP } from 'node:net';
 import express from 'express';
 import { Audit, normalize, parseTraceparent, sanitizeText, sizeBucket, verifyText } from './audit.js';
 import { ADMIN_SCOPE, ipAllowed, isToken, PRIVILEGED, SERVICES_SCOPE, Tokens, SCOPES } from './tokens.js';
@@ -209,7 +210,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
         const bytes = res.getHeader('content-length');
         const referer = req.get('referer');
         console.log(
-          `${req.ip || '-'} - - [${clfTime(at)}] "${logEscape(`${req.method} ${path} HTTP/${req.httpVersion}`)}" ${res.statusCode} ${bytes === undefined ? '-' : Number(bytes)} ` +
+          `${req.ip && isIP(req.ip) ? req.ip : '-'} - - [${clfTime(at)}] "${logEscape(`${req.method} ${path} HTTP/${req.httpVersion}`)}" ${res.statusCode} ${bytes === undefined ? '-' : Number(bytes)} ` +
             `"${referer ? logEscape(maskIds(referer)) : '-'}" "${logEscape(req.get('user-agent') || '-')}"`,
         );
       });
