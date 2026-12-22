@@ -376,6 +376,10 @@ Every client sends `X-Vanishly-Client: <name>/<version>`, e.g.
 - refuse older ones (`CLIENT_MIN_VERSION`): `426 client_outdated` with
   `minVersion` and `downloadUrl`; the command line client prints the link.
 
+When a client version has a known vulnerability (CVE), a release raises that
+client's built-in minimum and the server refuses the older ones the same way,
+unless the operator sets `CLIENT_MIN_VERSION_BUILTIN_ENABLE=false`.
+
 Requests without the header (curl, own code) are not affected: this keeps
 the clients current, it is no access control. The version of every client
 is the version of the app.

@@ -76,20 +76,36 @@ export function compareVersions(a, b) {
 }
 
 /**
+ * The oldest allowed version per client name (the "<name>" of
+ * X-Vanishly-Client: cli, go, python, js, java, ruby). Empty: every version
+ * works. When a client version has a known vulnerability (CVE), a release
+ * raises its entry here, e.g. { cli: '5.4.1', go: '5.4.1' }; the server then
+ * refuses the older ones like CLIENT_MIN_VERSION (unless
+ * CLIENT_MIN_VERSION_BUILTIN_ENABLE=false).
+ * @type {Readonly<Record<string, string>>}
+ */
+export const CLIENT_MIN_VERSIONS = Object.freeze({});
+
+/**
  * The version rules for a request's X-Vanishly-Client ("<name>/<version>").
  * Without the header (curl, own code) or with a version that is no x.y.z
  * (a development build) nothing applies: this keeps clients compatible, it
- * is no access control.
+ * is no access control. The minimum is the higher of CLIENT_MIN_VERSION and
+ * the client's entry in `table` (when `rules.builtin`).
  * @param {string | undefined} header
- * @param {{ min: string, recommended: string }} rules
- * @returns {'ok' | 'outdated' | 'refused'}
+ * @param {{ min: string, recommended: string, builtin: boolean }} rules
+ * @param {Readonly<Record<string, string>>} [table]
+ * @returns {{ status: 'ok' | 'outdated' | 'refused', min: string }}
  */
-export function clientStatus(header, rules) {
-  const v = parseVersion(String(header || '').split('/')[1] || '');
-  if (!v) return 'ok';
-  const min = parseVersion(rules.min);
-  if (min && compareVersions(v, min) < 0) return 'refused';
+export function clientStatus(header, rules, table = CLIENT_MIN_VERSIONS) {
+  const [name = '', ver = ''] = String(header || '').split('/');
+  const v = parseVersion(ver);
+  if (!v) return { status: 'ok', min: '' };
+  const own = rules.builtin && Object.hasOwn(table, name) ? table[name] : '';
+  const min = [rules.min, own].filter((m) => parseVersion(m))
+    .sort((a, b) => compareVersions(/** @type {number[]} */ (parseVersion(b)), /** @type {number[]} */ (parseVersion(a))))[0] || '';
+  if (min && compareVersions(v, /** @type {number[]} */ (parseVersion(min))) < 0) return { status: 'refused', min };
   const rec = parseVersion(rules.recommended);
-  if (rec && compareVersions(v, rec) < 0) return 'outdated';
-  return 'ok';
+  if (rec && compareVersions(v, rec) < 0) return { status: 'outdated', min };
+  return { status: 'ok', min };
 }

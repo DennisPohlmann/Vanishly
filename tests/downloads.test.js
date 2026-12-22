@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { clientStatus, compareVersions, loadDownloads, parseVersion } from '../src/downloads.js';
+import { CLIENT_MIN_VERSIONS, clientStatus, compareVersions, loadDownloads, parseVersion } from '../src/downloads.js';
 import { Store } from '../src/store.js';
 import { loadTheme } from '../src/theme.js';
 
@@ -58,13 +58,26 @@ test('versions and the client rules', () => {
   assert.deepEqual(parseVersion('v1.2.3-rc.1'), [1, 2, 3]);
   for (const v of ['dev', '3.1', '', 'edge+abc', '1.2.3.4']) assert.equal(parseVersion(v), null, v);
   assert.ok(compareVersions([3, 10, 0], [3, 9, 9]) > 0);
-  const rules = { min: '3.1.0', recommended: '3.2.0' };
-  assert.equal(clientStatus(undefined, rules), 'ok'); // curl, own code
-  assert.equal(clientStatus('go/dev', rules), 'ok'); // a development build
-  assert.equal(clientStatus('go/3.0.9', rules), 'refused');
-  assert.equal(clientStatus('python/3.1.5', rules), 'outdated');
-  assert.equal(clientStatus('cli/3.2.0', rules), 'ok');
-  assert.equal(clientStatus('cli/1.0.0', { min: '', recommended: '' }), 'ok');
+  const rules = { min: '3.1.0', recommended: '3.2.0', builtin: true };
+  const st = (/** @type {string | undefined} */ h, r = rules, t = {}) => clientStatus(h, r, t).status;
+  assert.equal(st(undefined), 'ok'); // curl, own code
+  assert.equal(st('go/dev'), 'ok'); // a development build
+  assert.equal(st('go/3.0.9'), 'refused');
+  assert.equal(st('python/3.1.5'), 'outdated');
+  assert.equal(st('cli/3.2.0'), 'ok');
+  const none = { min: '', recommended: '', builtin: true };
+  assert.equal(st('cli/1.0.0', none), 'ok');
+  // The built-in minimums (CVE): per client name, the higher of both wins, off with builtin=false.
+  const table = { go: '3.5.0', constructor: '9.0.0' };
+  assert.deepEqual(clientStatus('go/3.4.9', rules, table), { status: 'refused', min: '3.5.0' });
+  assert.deepEqual(clientStatus('go/3.5.0', rules, table), { status: 'ok', min: '3.5.0' });
+  assert.deepEqual(clientStatus('python/3.0.0', rules, table), { status: 'refused', min: '3.1.0' });
+  assert.equal(st('go/3.4.9', { ...rules, builtin: false }, table), 'ok');
+  assert.equal(st('ruby/1.0.0', none, table), 'ok'); // a name without an entry
+  assert.equal(st('toString/1.0.0', none, table), 'ok');
+  assert.equal(st('go/dev', none, table), 'ok');
+  // Shipped empty: every version of every client works by default.
+  assert.deepEqual(CLIENT_MIN_VERSIONS, {});
 });
 
 test('the files of the folder, with every checksum', () => {

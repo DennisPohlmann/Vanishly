@@ -252,8 +252,9 @@ test('feature switches', () => {
     assert.throws(() => loadConfig({ [old]: '' }), new RegExp(`^Error: ${old} is now called ${now}$`));
   }
   // CLIENT_MIN_VERSION / CLIENT_RECOMMENDED_VERSION: x.y.z, empty = no rule, recommended not below min.
-  assert.deepEqual(loadConfig({}).clientVersions, { min: '', recommended: '' });
-  assert.deepEqual(loadConfig({ CLIENT_MIN_VERSION: '3.1.0', CLIENT_RECOMMENDED_VERSION: '3.10.0' }).clientVersions, { min: '3.1.0', recommended: '3.10.0' });
+  assert.deepEqual(loadConfig({}).clientVersions, { builtin: true, min: '', recommended: '' });
+  assert.equal(loadConfig({ CLIENT_MIN_VERSION_BUILTIN_ENABLE: 'false' }).clientVersions.builtin, false);
+  assert.deepEqual(loadConfig({ CLIENT_MIN_VERSION: '3.1.0', CLIENT_RECOMMENDED_VERSION: '3.10.0' }).clientVersions, { builtin: true, min: '3.1.0', recommended: '3.10.0' });
   assert.throws(() => loadConfig({ CLIENT_MIN_VERSION: '3.1' }), /CLIENT_MIN_VERSION: a version like/);
   assert.throws(() => loadConfig({ CLIENT_RECOMMENDED_VERSION: 'latest' }), /CLIENT_RECOMMENDED_VERSION/);
   assert.throws(() => loadConfig({ CLIENT_MIN_VERSION: '3.2.0', CLIENT_RECOMMENDED_VERSION: '3.1.9' }), /below CLIENT_MIN_VERSION/);

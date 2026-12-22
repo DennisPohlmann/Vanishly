@@ -150,6 +150,7 @@ switches to `true`; when AI clients create or open secrets over `/mcp`, the
 | `MCP_SERVER_CREATE_ENABLE` | **Off by default.** `true`: the MCP tool `create_secret` (the server encrypts; the secret passes the AI client); off the tool is gone. Apart from `API_SERVER_CREATE_ENABLE` |
 | `MCP_SERVER_OPEN_ENABLE` | **Off by default.** `true`: the MCP tool `open_secret` (the server decrypts; the secret passes the AI client); off the tool is gone. Apart from `API_SERVER_OPEN_ENABLE` |
 | `DOWNLOADS_LINK_ENABLE` | No "Downloads" link in the footer (next to "API"); `/downloads` stays. The link is shown only when the server has binaries |
+| `CLIENT_MIN_VERSION_BUILTIN_ENABLE` | Clients below the minimum versions built into this release (raised when a client version has a known vulnerability, CVE) are no longer refused; only `CLIENT_MIN_VERSION` counts ([details](#client-versions)) |
 | `DOWNLOADS_ENABLE` | No download page `/downloads` and no `GET /api/v1/downloads`; also no footer link. Without binaries in the app's `downloads/` folder (only the image has them) the page says so and the link is hidden ([details](#clients)) |
 | `API_SECRET_META_ENABLE` | `GET /api/v1/secrets/{id}` (a secret's state and passphrase parameters without using a view) answers 404; the reveal page gets what it needs with the page itself |
 | `API_CONFIG_ENABLE` | `GET /api/v1/config` (limits and options) answers 404; the pages do not use it |
@@ -718,6 +719,15 @@ Each client sends `X-Vanishly-Client: <name>/<version>` (e.g. `cli/3.2.0`,
 Both take `x.y.z` and are empty by default (no rule). Requests without the
 header (curl, own code) and development builds (no `x.y.z` version) are not
 affected: this keeps clients current, it is no access control.
+
+Each release also has minimum versions built in, per client name
+(`CLIENT_MIN_VERSIONS` in `src/downloads.js`). They are empty, so every
+version works, until a client version has a known vulnerability (CVE): then a
+release raises the minimum of that client, and the server refuses the older
+ones like `CLIENT_MIN_VERSION` (`426 client_outdated`, `minVersion` is the
+higher of both). `CLIENT_MIN_VERSION_BUILTIN_ENABLE=false` (default `true`)
+turns the built-in minimums off, e.g. to keep an old client working for a
+while; `CLIENT_MIN_VERSION` still applies.
 
 ```bash
 CLIENT_RECOMMENDED_VERSION=3.2.0   # 3.1.x still works, with a notice

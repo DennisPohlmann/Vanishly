@@ -361,14 +361,15 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const disabled = () => new ApiError(404, 'endpoint_disabled', 'This endpoint is disabled on this server');
   // DOWNLOADS_ENABLE: the command line clients in downloads/, read once (src/downloads.js).
   const downloads = config.features.downloads ? loadDownloads(downloadsDir) : { files: [], sums: {} };
-  // CLIENT_MIN_VERSION / CLIENT_RECOMMENDED_VERSION for Vanishly's own clients
-  // (X-Vanishly-Client); calls without the header are not affected.
+  // CLIENT_MIN_VERSION / CLIENT_RECOMMENDED_VERSION and the built-in minimums
+  // (CLIENT_MIN_VERSIONS, CLIENT_MIN_VERSION_BUILTIN_ENABLE) for Vanishly's own
+  // clients (X-Vanishly-Client); calls without the header are not affected.
   api.use((req, res, next) => {
-    const st = clientStatus(req.get('x-vanishly-client'), config.clientVersions);
-    if (st === 'outdated') res.set('X-Vanishly-Client-Recommended', config.clientVersions.recommended);
-    if (st !== 'refused') return next();
+    const { status, min } = clientStatus(req.get('x-vanishly-client'), config.clientVersions);
+    if (status === 'outdated') res.set('X-Vanishly-Client-Recommended', config.clientVersions.recommended);
+    if (status !== 'refused') return next();
     const dl = config.features.downloads ? { downloadUrl: `${origin(req)}/downloads` } : {};
-    next(new ApiError(426, 'client_outdated', `This client is too old for this server; version ${config.clientVersions.min} or newer is needed`, { minVersion: config.clientVersions.min, ...dl }));
+    next(new ApiError(426, 'client_outdated', `This client is too old for this server; version ${min} or newer is needed`, { minVersion: min, ...dl }));
   });
   // MY_SECRETS_ENABLE: "My secrets" (page, menu entry, API) only with sign-in and the audit stream in Redis.
   const mySecretsOn = Boolean(auth?.c.mySecrets && audit?.c.redis);

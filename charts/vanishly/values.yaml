@@ -250,6 +250,8 @@ config:
   DOWNLOADS_LINK_ENABLE: ""
   # Older Vanishly clients (X-Vanishly-Client) get 426 with a link to /downloads, e.g. 3.1.0.
   CLIENT_MIN_VERSION: ""
+  # Also refuse client versions below the minimums built into this release (raised for a CVE; default true).
+  CLIENT_MIN_VERSION_BUILTIN_ENABLE: ""
   # Older clients keep working but show a notice to update, e.g. 3.2.0; not below CLIENT_MIN_VERSION.
   CLIENT_RECOMMENDED_VERSION: ""
   # == Sign-in and recipients (docs/CONFIG.md); needs BASE_URL

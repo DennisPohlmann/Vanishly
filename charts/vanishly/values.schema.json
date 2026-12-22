@@ -1033,6 +1033,17 @@
           "type": "string",
           "pattern": "^$|^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"
         },
+        "CLIENT_MIN_VERSION_BUILTIN_ENABLE": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:1|0|true|false|yes|no|on|off)$"
+            }
+          ]
+        },
         "CLIENT_RECOMMENDED_VERSION": {
           "type": "string",
           "pattern": "^$|^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"

@@ -469,6 +469,18 @@ left off (the default; scripts use a client, MCP only lists, shows and burns),
 `CLIENT_MIN_VERSION` set, `AUDIT_LOG_ENABLE=true` shipped
 to a SIEM, TLS with `HSTS_ENABLE=true`, and an OIDC provider with MFA.
 
+### Forcing client updates
+
+Vanishly's own clients send `X-Vanishly-Client: <name>/<version>`. When a
+client version has a known vulnerability (CVE), the next release raises that
+client's built-in minimum version (`CLIENT_MIN_VERSIONS` in
+`src/downloads.js`, empty by default); the server then answers every API call
+of an older one with `426 client_outdated` and the version to update to. The
+operator can turn this off with `CLIENT_MIN_VERSION_BUILTIN_ENABLE=false` and
+set an own minimum with `CLIENT_MIN_VERSION`
+([CONFIG.md](CONFIG.md#client-versions)). Calls without the header (curl, own
+code) are not affected: this keeps clients current, it is no access control.
+
 ## What Vanishly cannot protect against
 
 - **Whoever has the full link** (and the passphrase, if set) can read the

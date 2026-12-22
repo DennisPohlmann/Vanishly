@@ -54,8 +54,9 @@ client IP may not create, read or use the admin area
 `503 audit_unavailable` when the log cannot be written.
 
 **Client versions.** The [clients](CLIENTS.md) send
-`X-Vanishly-Client: <name>/<version>`. Below `CLIENT_MIN_VERSION` every API
-call answers `426 {"error": "client_outdated", "minVersion": "3.1.0",
+`X-Vanishly-Client: <name>/<version>`. Below `CLIENT_MIN_VERSION`, or below
+the minimum built into the release for that client name (raised for a CVE,
+`CLIENT_MIN_VERSION_BUILTIN_ENABLE`), every API call answers `426 {"error": "client_outdated", "minVersion": "3.1.0",
 "downloadUrl": "<BASE_URL>/downloads", ...}`; below
 `CLIENT_RECOMMENDED_VERSION` the answer has
 `X-Vanishly-Client-Recommended: <version>`
