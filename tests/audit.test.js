@@ -1174,8 +1174,8 @@ test('owners of service accounts: right "secrets" shows the status of the secret
   const dave = await a.login({ oid: '00000000-0000-0000-0000-00000000000d', tid: TENANT, name: 'Dave', preferred_username: 'dave@example.com' });
   /** @param {string} path @param {any} body */
   const admin = (path, body) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
-  assert.deepEqual((await admin('', { name: 'api_aap', owners: ['bob@example.com'] })).data.service.ownerRights, [], 'nothing by default');
-  assert.equal((await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob, body: { name: 'p', scopes: ['create'] } })).status, 403, 'owner may not issue by default');
+  assert.deepEqual((await admin('', { name: 'api_aap', owners: ['bob@example.com'] })).data.service.ownerRights, ['issue', 'rotate', 'revoke', 'secrets'], 'all but edit by default');
+  assert.deepEqual((await admin('', { name: 'x2', owners: ['bob@example.com'], ownerRights: [] })).data.service.ownerRights, [], 'none when sent empty');
   await admin('/api_aap', { ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   await admin('', { name: 'other', owners: ['dave@example.com'], ownerRights: ['issue', 'rotate', 'revoke', 'edit', 'secrets'] });
   const tok = (await a.call('/api/v1/service-accounts/api_aap/tokens', { cookie: bob, body: { name: 'p', scopes: ['create'] } })).data.token;

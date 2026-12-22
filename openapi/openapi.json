@@ -7614,7 +7614,7 @@
                 "secrets"
               ]
             },
-            "description": "admins only: what the owners may do; default none on create, unchanged on update when left out; effective only within API_SERVICE_ACCOUNT_OWNER_RIGHTS"
+            "description": "admins only: what the owners may do; default issue, rotate, revoke and secrets on create, unchanged on update when left out; effective only within API_SERVICE_ACCOUNT_OWNER_RIGHTS"
           },
           "ips": {
             "type": "array",
