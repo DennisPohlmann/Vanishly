@@ -25,8 +25,10 @@ curl -fsSLO https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docke
 curl -fsSL https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docker-compose/standalone/.env.example -o .env
 ```
 
-Edit `.env`: at least `BASE_URL` (your public address) and, behind a reverse
-proxy on the same host, `TRUST_PROXY=1` and `HSTS_ENABLE=true`. In a checkout:
+Edit `.env`: at least `BASE_URL` (your public address), the Redis password in
+`REDIS_URL` (replace `change-me`, e.g. with `openssl rand -hex 32`; the bundled
+Redis does not start without one) and, behind a reverse proxy on the same
+host, `TRUST_PROXY=1` and `HSTS_ENABLE=true`. In a checkout:
 `cd docker-compose/standalone && cp .env.example .env`. `.env` is required and
 git-ignored, keep real secrets only there. `docker-compose.yml` loads it with
 `env_file:` and sets no settings itself, so a variable set in your shell
@@ -45,6 +47,7 @@ instead, add the build override in `docker-compose/standalone/`:
 ```bash
 cd docker-compose/standalone
 cp .env.example .env
+sed -i "s|:change-me@redis|:$(openssl rand -hex 32)@redis|" .env   # Redis password
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
@@ -407,6 +410,12 @@ receipts on).
   `networkPolicy.egress.enabled=true` (and allow the identity provider with
   `networkPolicy.egress.extraRules`). To keep no NetworkPolicy at all, set
   `networkPolicy.enabled=false`.
+- Compose: the bundled Redis takes its password from `REDIS_URL` in `.env`
+  and does not start without one (or with `change-me`). Before you take the
+  new `docker-compose.yml`, set one:
+  `sed -i "s|redis://redis:6379|redis://:$(openssl rand -hex 32)@redis:6379|" .env`.
+  Letters, digits and `. _ ~ -` only. Open secrets are lost with the Redis
+  restart.
 
 ## 8. Troubleshooting
 

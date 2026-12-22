@@ -35,6 +35,7 @@ each are in [docs/providers/entra.md](../../docs/providers/entra.md) and
 ```bash
 cd docker-compose/entra
 cp .env.example .env
+sed -i "s|:change-me@redis|:$(openssl rand -hex 32)@redis|" .env   # Redis password
 # random secrets:
 for k in AUTH_SECRET RATE_LIMIT_KEY; do
   sed -i "s|^#\?$k=.*|$k=$(openssl rand -hex 24)|" .env; done

@@ -67,6 +67,7 @@ own machine:
 ```sh
 cd docker-compose/standalone
 cp .env.example .env
+sed -i "s|:change-me@redis|:$(openssl rand -hex 32)@redis|" .env   # Redis password
 docker compose -f docker-compose.yml -f docker-compose.auth-test.yml up -d
 ```
 

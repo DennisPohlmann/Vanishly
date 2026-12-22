@@ -180,6 +180,7 @@ How a secret is protected, step by step and with its limits:
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docker-compose/standalone/docker-compose.yml
 curl -fsSL https://raw.githubusercontent.com/DennisPohlmann/Vanishly/main/docker-compose/standalone/.env.example -o .env
+sed -i "s|:change-me@redis|:$(openssl rand -hex 32)@redis|" .env   # Redis password
 # edit .env: BASE_URL, TRUST_PROXY=1 behind a proxy
 docker compose up -d          # or: podman-compose up -d
 ```
@@ -197,7 +198,8 @@ The Compose files live in [`docker-compose/`](https://github.com/DennisPohlmann/
 
 `docker-compose.yml` pulls the published image, so it needs nothing else
 from the repository but its `.env`. To build from a checkout instead, in
-`docker-compose/standalone/`: `cp .env.example .env`, then
+`docker-compose/standalone/`: `cp .env.example .env`, a Redis password in
+`REDIS_URL` (replace `change-me`), then
 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
 Then open `http://127.0.0.1:3000`. Every setting is listed with its default

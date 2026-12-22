@@ -11,6 +11,7 @@ and [docs/providers](../../docs/providers/).
 ```bash
 cd docker-compose/keycloak
 cp .env.example .env
+sed -i "s|:change-me@redis|:$(openssl rand -hex 32)@redis|" .env   # Redis password
 cp keycloak.env.example keycloak.env
 # random secrets instead of the change-me values:
 for k in OIDC_CLIENT_SECRET DIRECTORY_CLIENT_SECRET AUTH_SECRET RATE_LIMIT_KEY; do

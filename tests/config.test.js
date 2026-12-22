@@ -69,7 +69,7 @@ test('the env files of the Compose examples: the defaults, and only settings of 
   // The tar.gz ships .env.example as /etc/vanishly/vanishly.env: it must start as it is.
   assert.doesNotThrow(() => loadConfig(envFile('.env.example')));
   // LANG_DEFAULT=en is what empty means while LANG_AVAILABLE is empty.
-  assert.deepEqual(loadConfig(standalone), loadConfig({ REDIS_URL: 'redis://redis:6379', LANG_DEFAULT: 'en' }));
+  assert.deepEqual(loadConfig(standalone), loadConfig({ REDIS_URL: 'redis://:change-me@redis:6379', LANG_DEFAULT: 'en' }));
   // All settings in every .env.example (NAME= or #NAME=): a new, renamed or removed one fails here.
   // KEYCLOAK_PORT is no setting: only Compose reads it, for Keycloak's port.
   // The cognito example also has the standard AWS variables of its directory access.
@@ -81,6 +81,11 @@ test('the env files of the Compose examples: the defaults, and only settings of 
   }
   // The Compose files set no settings: their env files must be enough to start.
   for (const file of EXAMPLES) {
+    // 6.0: their Redis needs the password of REDIS_URL, on stdin (not in its process list).
+    const redis = readFileSync(`docker-compose/${file}/docker-compose.yml`, 'utf8').split(/^ {2}redis:/m)[1].split(/^ {2}\w+:/m)[0];
+    assert.match(redis, /exec redis-server - [^\n]*<<EOF\n\s*requirepass "\$\$p"/, file);
+    assert.doesNotMatch(redis, /--requirepass/, file);
+    assert.equal(envFile(`docker-compose/${file}/.env.example`).REDIS_URL, 'redis://:change-me@redis:6379', file);
     assert.ok(!/^ +environment:/m.test(readFileSync(`docker-compose/${file}/docker-compose.yml`, 'utf8').split(/^ {2}vanishly:/m)[1].split(/^ {2}\w+:/m)[0]), file);
   }
   const c = loadConfig(envFile('docker-compose/keycloak/.env.example'));

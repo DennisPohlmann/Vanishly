@@ -31,6 +31,7 @@ All settings are in `.env`; the details of each are in
 ```bash
 cd docker-compose/auth0
 cp .env.example .env
+sed -i "s|:change-me@redis|:$(openssl rand -hex 32)@redis|" .env   # Redis password
 # random secrets:
 for k in AUTH_SECRET RATE_LIMIT_KEY; do
   sed -i "s|^#\?$k=.*|$k=$(openssl rand -hex 24)|" .env; done
