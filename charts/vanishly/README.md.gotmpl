@@ -257,7 +257,10 @@ an empty `from` lets every pod of the cluster send one. With a forged
 address a pod dodges the rate limits, IP-bound API tokens and
 `ADMIN_ALLOWED_IPS`. Keep `TRUST_PROXY` to the narrowest range (or hop
 count) of the ingress controller. `helm install` warns in its notes when
-`TRUST_PROXY` is set without such a policy.
+`TRUST_PROXY` is set without such a policy, or with `ingress.extraRules`.
+Whether a NetworkPolicy also covers traffic from nodes and `hostNetwork`
+pods depends on the CNI: with a broad `TRUST_PROXY` range, narrow it to the
+ingress controller's pod network.
 
 With sign-in (`config.AUTH_PROVIDER`), Vanishly also talks to the identity
 provider (and its directory with `ENTRA_GRAPH_ENABLE` or `DIRECTORY_ENABLE`, e.g.

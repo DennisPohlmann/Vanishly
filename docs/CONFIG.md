@@ -1020,7 +1020,10 @@ available over the API (`/api/v1/admin/...`, [INTERFACE.md](INTERFACE.md#admin-a
 `vanishly-admins`), make sure the client's groups mapper puts it into the
 `groups` claim (as for `RECIPIENTS_GROUPS`), and set
 `ADMIN_GROUPS=/vanishly-admins` (a name without path counts with `/` in
-front). Members are admins from their next sign-in.
+front). Members are admins from their next sign-in; someone taken out of
+the group stays admin until their session ends (`AUTH_SESSION_TTL`, default
+8 hours) unless "Sign out" or a session end comes first. The same holds for
+group owners of service accounts.
 
 **Redis must keep its data.** The secrets tab, the tokens, service accounts
 and token permissions live in Redis. Without persistence they are gone

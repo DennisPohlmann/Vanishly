@@ -345,6 +345,8 @@ Optional (`AUDIT_LOG_ENABLE`, `API_TOKEN_ENABLE`, see [CONFIG.md](CONFIG.md#audi
   does not exist (logged as `owner.denied`). With the right `secrets` they see
   on "My secrets" the status of the secrets that service account created and can
   burn them, never content or keys; a personal token does not reach them.
+  Removing an owner does not revoke the tokens that owner issued (they belong
+  to the service account): rotate them when an owner leaves.
   The scope `admin` (the admin API) exists only with `API_ADMIN_TOKEN_ENABLE`
   (on by default when admins are set), only for service accounts, given by a
   signed-in admin or, unless `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`, by
