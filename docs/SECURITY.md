@@ -62,8 +62,8 @@ second lock next to the link, enforced by the server:
   HTTPS, path of the callback only) must match it, so a callback link with
   someone else's login (login CSRF) is refused. The session cookie is `HttpOnly`, `SameSite=Lax`,
   `Secure` with the `__Host-` prefix behind HTTPS; a cookie on a request
-  from another site (`Sec-Fetch-Site`, `Origin`) does not count, against
-  CSRF. After a login the browser returns only to `/`, `/s/<id>` or
+  from another site (`Sec-Fetch-Site`, `Origin`), or with neither header,
+  does not count, against CSRF. After a login the browser returns only to `/`, `/s/<id>` or
   `/r/<id>`.
 - The sign-in loses the part after `#` on its way through the provider, so
   the secret page keeps the key in the browser tab's `sessionStorage` for

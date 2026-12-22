@@ -713,8 +713,9 @@ export class Auth {
   sameOrigin(req) {
     const site = req.get('sec-fetch-site');
     if (site) return site === 'same-origin';
+    // 6.0: neither header (only browsers from before 2020 send neither): not from here (fail closed).
     const origin = req.get('origin');
-    return !origin || origin === new URL(this.c.redirectUri).origin;
+    return !!origin && origin === new URL(this.c.redirectUri).origin;
   }
 
   /**

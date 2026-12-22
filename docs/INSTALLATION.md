@@ -394,6 +394,13 @@ message names both) instead of being ignored. After an update check
 `RECEIPT_SHOW_VIEWER` set with `RECEIPT_ENABLE=false` (remove it or turn
 receipts on).
 
+**Update to 6.0:** check these before you update:
+- A request with the session cookie but neither `Sec-Fetch-Site` nor
+  `Origin` no longer counts as signed in, and sign-out from it is refused
+  (CSRF; every browser since 2020 sends one of them). A script that calls
+  the API with a copied session cookie gets `401`: give it an API token
+  (`Authorization: Bearer …`), or send `Origin` with this server's address.
+
 ## 8. Troubleshooting
 
 | Symptom | Cause and fix |

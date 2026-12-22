@@ -2340,8 +2340,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
 
     // "Sign out", or "another account" on a secret that is not for this one.
     app.post('/auth/logout', express.urlencoded({ extended: false, limit: '1kb' }), async (req, res) => {
-      const site = req.get('sec-fetch-site');
-      if (site && site !== 'same-origin') return errorPage(req, res, 403, theme.strings[lang(res)]['error.generic']);
+      if (!auth.sameOrigin(req)) return errorPage(req, res, 403, theme.strings[lang(res)]['error.generic']);
       if (userOf(res)) await ev(req, res, 'auth.logout');
       const idToken = await auth.logout(req, res);
       const back = typeof req.body?.return === 'string' && RETURN.test(req.body.return) ? req.body.return : '';

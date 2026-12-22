@@ -91,7 +91,8 @@ async function startApp(env = {}) {
       method: o.body === undefined ? 'GET' : 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(o.cookie ? { Cookie: o.cookie } : {}),
+        // A browser with the session marks its requests (CSRF check, auth.sameOrigin).
+        ...(o.cookie ? { Cookie: o.cookie, ...(o.headers?.Origin ? {} : { 'Sec-Fetch-Site': 'same-origin' }) } : {}),
         ...(o.bearer ? { Authorization: `Bearer ${o.bearer}` } : {}),
         ...o.headers,
       },
@@ -220,7 +221,7 @@ test('login: state, nonce and PKCE; creators must sign in', opts, async () => {
 });
 
 test('only a signed-in recipient gets the ciphertext; others use no view', opts, async () => {
-  const { call, login } = await startApp({ RECEIPT_SHOW_VIEWER: 'true', RECEIPT_ACCESS: 'link' });
+  const { base, call, login } = await startApp({ RECEIPT_SHOW_VIEWER: 'true', RECEIPT_ACCESS: 'link' });
   const alice = (await login(ALICE)).cookie;
   const bob = (await login(BOB)).cookie;
   const c = await create(call, alice, { recipients: ['bob@example.COM'], views: 2 });
@@ -272,6 +273,9 @@ test('only a signed-in recipient gets the ciphertext; others use no view', opts,
   assert.equal(csrf.status, 401);
   const csrf2 = await call(`/api/v1/secrets/${id}/reveal`, { cookie: bob, body: {}, headers: { Origin: 'https://evil.example.com' } });
   assert.equal(csrf2.status, 401);
+  // 6.0: neither Sec-Fetch-Site nor Origin (no browser since 2020 omits both): not from here either.
+  const bare = await fetch(`${base}/api/v1/secrets/${id}/reveal`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: bob }, body: '{}' });
+  assert.equal(bare.status, 401);
 });
 
 /**
@@ -752,7 +756,7 @@ test('sign-out at the provider; "another account" asks the provider again', opts
     const { base, login, call } = await startApp({ ...off, AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET });
     /** @param {string} cookie @param {string} body */
     const logout = (cookie, body = '') =>
-      fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie, 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+      fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie, 'Content-Type': 'application/x-www-form-urlencoded', 'Sec-Fetch-Site': 'same-origin' }, body });
     // Sign out: to the provider's end-session endpoint with the ID token, back to /auth/logged-out.
     const a = (await login({ sub: 'a', email: 'alice@example.org', name: 'Alice' })).cookie;
     // "Sign out" asks again at the next sign-in, so the menu has no "another account".
@@ -783,7 +787,7 @@ test('sign-out at the provider; "another account" asks the provider again', opts
     const local = await startApp({ ...off, AUTH_PROVIDER: 'keycloak', OIDC_ISSUER: kc.issuer, OIDC_CLIENT_ID: 'vanishly', OIDC_CLIENT_SECRET: SECRET, AUTH_LOGOUT: 'local' });
     const c = (await local.login({ sub: 'c', email: 'carl@example.org' })).cookie;
     assert.match(String((await local.call('/', { cookie: c })).data), /class="nav-switch"/);
-    const lo = await fetch(`${local.base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie: c, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'return=%2F' });
+    const lo = await fetch(`${local.base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie: c, 'Content-Type': 'application/x-www-form-urlencoded', 'Sec-Fetch-Site': 'same-origin' }, body: 'return=%2F' });
     assert.equal(lo.headers.get('location'), '/auth/login?fresh=1&return=%2F');
   } finally {
     mock = saved;
@@ -831,7 +835,7 @@ test('"New secret" hidden while signed out; AUTH_AUTO_LOGIN_ENABLE signs in sile
 test('Entra: sign-out stays local by default; another account gets the account picker', opts, async () => {
   const { base, login } = await startApp();
   const a = (await login(ALICE)).cookie;
-  const out = await fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie: a, 'Content-Type': 'application/x-www-form-urlencoded' }, body: '' });
+  const out = await fetch(`${base}/auth/logout`, { method: 'POST', redirect: 'manual', headers: { cookie: a, 'Content-Type': 'application/x-www-form-urlencoded', 'Sec-Fetch-Site': 'same-origin' }, body: '' });
   assert.equal(out.headers.get('location'), '/');
   const start = await fetch(`${base}/auth/login?fresh=1&return=%2F`, { redirect: 'manual' });
   assert.equal(new URL(String(start.headers.get('location'))).searchParams.get('prompt'), 'select_account');

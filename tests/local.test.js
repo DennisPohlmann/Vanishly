@@ -72,7 +72,7 @@ async function startApp(env = {}) {
   const call = async (path, o = {}) => {
     const res = await fetch(base + path, {
       method: o.body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...(o.cookie ? { Cookie: o.cookie } : {}), ...(o.bearer ? { Authorization: `Bearer ${o.bearer}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(o.cookie ? { Cookie: o.cookie, 'Sec-Fetch-Site': 'same-origin' } : {}), ...(o.bearer ? { Authorization: `Bearer ${o.bearer}` } : {}) },
       body: o.body === undefined ? undefined : JSON.stringify(o.body),
       redirect: 'manual',
     });

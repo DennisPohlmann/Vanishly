@@ -341,7 +341,7 @@ async function startApp(env = {}, o = {}) {
   const call = async (path, q = {}) => {
     const res = await fetch(base + path, {
       method: q.method || (q.body === undefined ? 'GET' : 'POST'),
-      headers: { 'Content-Type': 'application/json', ...(q.cookie ? { Cookie: q.cookie } : {}), ...(q.bearer ? { Authorization: `Bearer ${q.bearer}` } : {}), ...q.headers },
+      headers: { 'Content-Type': 'application/json', ...(q.cookie ? { Cookie: q.cookie, 'Sec-Fetch-Site': 'same-origin' } : {}), ...(q.bearer ? { Authorization: `Bearer ${q.bearer}` } : {}), ...q.headers },
       body: q.body === undefined ? undefined : JSON.stringify(q.body),
       redirect: 'manual',
     });
@@ -1524,7 +1524,7 @@ test('API_TOKEN_REQUIRED: scripts need a token, the pages keep working; API_TOKE
   const body = { secret: PLAIN, ttl: 600 };
   // A script with a session cookie or nothing: refused.
   assert.equal((await a.call('/api/v1/share', { body })).data.error, 'token_required');
-  assert.equal((await a.call('/api/v1/share', { cookie: alice, body })).data.error, 'token_required');
+  assert.equal((await a.call('/api/v1/share', { cookie: alice, body, headers: { 'Sec-Fetch-Site': 'none' } })).data.error, 'token_required');
   // Other bearer tokens (AUTH_API_AUDIENCE) neither.
   assert.equal((await a.call('/api/v1/share', { bearer: 'eyJhbGciOi.x.y', body })).data.error, 'token_required');
   // The page (same-origin fetch) still works.
@@ -1533,7 +1533,7 @@ test('API_TOKEN_REQUIRED: scripts need a token, the pages keep working; API_TOKE
   assert.equal(page.status, 201, page.text);
   // Tokens are managed on the page only. Bob may not make tokens; Alice may.
   const same = { 'Sec-Fetch-Site': 'same-origin' };
-  assert.equal((await a.call('/api/v1/tokens', { cookie: alice, body: { name: 'b' } })).data.error, 'token_required');
+  assert.equal((await a.call('/api/v1/tokens', { cookie: alice, headers: { 'Sec-Fetch-Site': 'none' }, body: { name: 'b' } })).data.error, 'token_required');
   assert.equal((await a.call('/api/v1/tokens', { cookie: bob, headers: same, body: { name: 'b' } })).data.error, 'tokens_not_allowed');
   assert.equal((await a.call('/api/v1/tokens', { cookie: bob, headers: same })).data.mayCreate, false);
   const html = await (await fetch(`${a.base}/settings/tokens`, { headers: { Cookie: alice } })).text();
