@@ -68,11 +68,11 @@ async function startApp(env = {}) {
     await store.close();
   });
   await users.bootstrap();
-  /** @param {string} path @param {{ body?: any, cookie?: string }} [o] */
+  /** @param {string} path @param {{ body?: any, cookie?: string, bearer?: string }} [o] */
   const call = async (path, o = {}) => {
     const res = await fetch(base + path, {
       method: o.body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...(o.cookie ? { Cookie: o.cookie } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(o.cookie ? { Cookie: o.cookie } : {}), ...(o.bearer ? { Authorization: `Bearer ${o.bearer}` } : {}) },
       body: o.body === undefined ? undefined : JSON.stringify(o.body),
       redirect: 'manual',
     });
@@ -231,8 +231,12 @@ test('admin API: users, last admin, self, disabled and new passwords end session
   // Enable and reset the password: old sessions end, the new password works.
   await call('/api/v1/admin/users/carol@example.com', { cookie: admin, body: { disabled: false } });
   const carol2 = (await login('carol@example.com', 'carols-password-1')).cookie;
+  const tok2 = (await call('/api/v1/tokens', { cookie: carol2, body: { name: 'ci', scopes: ['create'], expires: '30d' } })).data.token;
   assert.equal((await call('/api/v1/admin/users/carol@example.com/password', { cookie: admin, body: { password: 'x' } })).data.error, 'invalid_password');
-  assert.equal((await call('/api/v1/admin/users/carol@example.com/password', { cookie: admin, body: { password: 'carols-new-password' } })).status, 200);
+  const reset = await call('/api/v1/admin/users/carol@example.com/password', { cookie: admin, body: { password: 'carols-new-password' } });
+  assert.equal(reset.status, 200);
+  assert.equal(reset.data.revoked.length, 1, 'a reset revokes her tokens');
+  assert.equal((await call('/api/v1/me', { bearer: tok2 })).status, 401);
   assert.equal((await call('/api/v1/me', { cookie: carol2 })).data.signedIn, false);
   assert.equal((await login('carol@example.com', 'carols-new-password')).status, 303);
   // Delete; unknown users are 404.
@@ -289,7 +293,7 @@ test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no 
 });
 
 test('own password: current one needed, other sessions end, this one goes on; groups open secrets', opts, async () => {
-  const { form, login, call, users } = await startApp({ RECIPIENTS_GROUPS: 'Finance=finance' });
+  const { form, login, call, users } = await startApp({ RECIPIENTS_GROUPS: 'Finance=finance', API_TOKEN_ENABLE: 'true' });
   await users.create({ user: 'dave@example.com', password: 'daves-password-123', groups: ['finance'] });
   const a = (await login('dave@example.com', 'daves-password-123')).cookie;
   const b = (await login('dave@example.com', 'daves-password-123')).cookie;
@@ -303,8 +307,10 @@ test('own password: current one needed, other sessions end, this one goes on; gr
   assert.equal(bad.status, 400);
   assert.equal((await form('/settings/password', { current: 'daves-password-123', password: 'daves-new-password', repeat: 'other' }, { cookie: a })).status, 400);
   assert.equal((await form('/settings/password', { current: 'daves-password-123', password: 'short', repeat: 'short' }, { cookie: a })).status, 400);
+  const tok = (await call('/api/v1/tokens', { cookie: a, body: { name: 'ci', scopes: ['create'], expires: '30d' } })).data.token;
   const ok = await form('/settings/password', { current: 'daves-password-123', password: 'daves-new-password', repeat: 'daves-new-password' }, { cookie: a });
   assert.equal(ok.status, 200);
+  assert.equal((await call('/api/v1/me', { bearer: tok })).status, 401, 'tokens made with the old password are revoked');
   assert.match(ok.cookie, /^vanishly-session=/);
   assert.equal((await call('/api/v1/me', { cookie: ok.cookie })).data.user, 'dave@example.com');
   assert.equal((await call('/api/v1/me', { cookie: b })).data.signedIn, false, 'the other session ended');

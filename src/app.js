@@ -1622,14 +1622,14 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * A disabled or deleted account's API tokens stop working.
    * @param {import('express').Request} req @param {import('express').Response} res @param {string} owner @param {string} by @param {string} reason
    */
-  const revokeTokensOf = async (req, res, owner, by, reason) => {
+  const revokeTokensOf = async (req, res, owner, by, reason, type = 'admin.token_revoked') => {
     /** @type {import('./tokens.js').TokenRecord[]} */
     const done = [];
     for (const t of tokens ? await tokens.list(owner) : []) {
       if (!Tokens.active(t)) continue;
       await /** @type {Tokens} */ (tokens).revoke(t.id, '', by);
       done.push(t);
-      await ev(req, res, 'admin.token_revoked', { reason, details: { token: tokenRef(t), owner: t.owner } });
+      await ev(req, res, type, { reason, details: { token: tokenRef(t), owner: t.owner } });
     }
     return done;
   };
@@ -1703,8 +1703,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     await noAdminByToken(req, res, admin, target, target);
     const r = await users.setPassword(target.user, req.body?.password);
     if ('error' in r) throw usersError(r);
-    await ev(req, res, 'admin.user_password_reset', { details: { user: target.user }, comment: commentOf(req, req.body) }, true);
-    res.json({ user: Users.view(r.user) });
+    // A new password is for a lost or taken account: tokens made with the old one go too.
+    const revoked = await revokeTokensOf(req, res, target.user, admin.user, 'password_reset');
+    await ev(req, res, 'admin.user_password_reset', { details: { user: target.user, revoked: revoked.map(tokenRef) }, comment: commentOf(req, req.body) }, true);
+    res.json({ user: Users.view(r.user), revoked: revoked.map(tokenRef) });
   });
 
   api.post('/v1/admin/users/:user/delete', limit('create'), async (req, res) => {
@@ -2543,7 +2545,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       const s = await users.setPassword(u.user, pw);
       if ('error' in s) return passwordForm(req, res, 400, t['local.passwordHint'].replace('{n}', String(users.c.minLength)));
       await store.resetHits('login', store.ipKey(lockKey(u.user)));
-      await ev(req, res, 'auth.password_changed', { details: { user: u.user } });
+      // Tokens made with the old password go too (someone else may have made them).
+      await revokeTokensOf(req, res, u.user, u.user, 'password_changed', 'api.token_revoked');
+      await ev(req, res, 'auth.password_changed', { details: { user: u.user } }, true);
       // The new password ended all sessions (src/users.js): this one gets a new one.
       const old = auth.sid(req);
       if (old) await auth.dropSession(old);

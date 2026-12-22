@@ -359,6 +359,8 @@ owners send `ownerRights` from now on.
   client IP and user agent: personal data, so give the logs a retention
   period. `ACCESS_LOG_FORMAT=short` brings back the old short line,
   `ACCESS_LOG_ENABLE=false` turns it off.
+- Local accounts: a new password (changed by the user or reset by an
+  admin) also revokes the user's API tokens.
 
 Open secrets survive an app update; a restart of Redis without persistence
 drops them (see [CONFIG.md](CONFIG.md#redis)).

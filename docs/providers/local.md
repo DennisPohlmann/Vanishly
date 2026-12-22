@@ -56,11 +56,13 @@ enable, reset the password, delete.
   delete, disable or demote themselves (the tab shows no "Disable" or
   "Remove" on your own row and locks your role and state; the API answers
   `409 self`).
-- Disabling, deleting or a new password ends the user's sessions at once;
-  disabling and deleting also revokes their API tokens.
+- Disabling, deleting or a new password ends the user's sessions at once
+  and revokes their API tokens (also a password the user changes
+  themselves: tokens made with the old one may not be theirs).
 - Role and groups count from the next request on.
 - Everyone changes their own password under their name → **Change
-  password** (the current one is needed); their other sessions end.
+  password** (the current one is needed); their other sessions end and
+  their API tokens are revoked.
 
 ## Security
 

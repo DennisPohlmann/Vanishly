@@ -5998,7 +5998,7 @@
         ],
         "operationId": "resetUserPassword",
         "summary": "Reset a local user's password",
-        "description": "Sets a new password; all sessions of the user end. Logged as `admin.user_password_reset` (without the password). Only with AUTH_PROVIDER=local and ADMIN_ENABLE=true. Admins only: a signed-in admin, or a service account's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
+        "description": "Sets a new password; all sessions of the user end and their API tokens are revoked (logged as `admin.token_revoked` with reason `password_reset`). Logged as `admin.user_password_reset` (without the password). Only with AUTH_PROVIDER=local and ADMIN_ENABLE=true. Admins only: a signed-in admin, or a service account's token with the scope `admin` (API_ADMIN_TOKEN_ENABLE; with `X-Audit-Comment` unless API_ADMIN_COMMENT=optional). Logged with the caller.",
         "security": [
           {
             "sessionCookie": []
@@ -6064,6 +6064,20 @@
                   "properties": {
                     "user": {
                       "$ref": "#/components/schemas/LocalUser"
+                    },
+                    "revoked": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }
