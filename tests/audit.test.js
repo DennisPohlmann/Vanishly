@@ -796,10 +796,17 @@ test('secrets overview: concurrent and repeated calls share one read of the stre
   await a.log({ type: 'secret.created', actor: { type: 'user', user: 'alice@example.com' }, secret: { ref: 'new' }, details: { max_views: 1 } });
   assert.equal((await a.secrets({}))[0].ref, 'new');
   assert.equal(stream.reads, 2);
-  // Other events do not drop it.
+  // Other events do not drop it, nor a refused reveal (anyone can cause one).
   await a.log({ type: 'auth.login', actor: { type: 'user', user: 'alice@example.com' } });
+  await a.log({ type: 'secret.reveal_denied', actor: { type: 'anonymous' }, secret: { ref: 'new' }, reason: 'wrong_passphrase' });
   await a.secrets({});
   assert.equal(stream.reads, 2);
+  // While a read runs, a secret event does not start a second one.
+  a.overview = null;
+  const first = a.secrets({});
+  await a.log({ type: 'secret.burned', actor: { type: 'user', user: 'alice@example.com' }, secret: { ref: 'new' } });
+  await Promise.all([first, a.secrets({})]);
+  assert.equal(stream.reads, 3);
   await a.close();
 });
 

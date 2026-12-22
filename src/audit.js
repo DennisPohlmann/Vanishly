@@ -810,7 +810,7 @@ export class Audit {
     this.sinceCheckpoint = 0;
     /** Events the secrets overview reads at most (the newest). */
     this.streamMax = 200000;
-    /** The events of the secrets overview, shared by calls for a moment ({@link secrets}). @type {{ gen: number, at: number, events: Promise<any[]> } | null} */
+    /** The events of the secrets overview, shared by calls for a moment ({@link secrets}). @type {{ gen: number, at: number, reading: boolean, events: Promise<any[]> } | null} */
     this.overview = null;
     this.secretsGen = 0;
     /** @type {Shipper[]} */ this.shippers = [];
@@ -938,8 +938,9 @@ export class Audit {
         tx.xAdd(`${this.p}audit`, '*', { e: line }, this.c.redisMaxLen ? { TRIM: { strategy: 'MAXLEN', strategyModifier: '~', threshold: this.c.redisMaxLen } } : undefined);
         tx.set(`${this.p}audit:head:${this.service.instance}`, JSON.stringify({ seq, hash }));
         await tx.exec();
-        // The secrets overview read before this event is out of date.
-        if (/^(secret|receipt)\./.test(ev.type)) this.secretsGen++;
+        // The secrets overview read before this event is out of date. Not for a
+        // refused reveal (anyone can cause one): its count shows after OVERVIEW_MS.
+        if (/^(secret|receipt)\./.test(ev.type) && ev.type !== 'secret.reveal_denied') this.secretsGen++;
       }
       this.failedAt = 0;
     } catch (err) {
@@ -1056,17 +1057,27 @@ export class Audit {
   async secrets(f) {
     // One read of the stream serves all calls for OVERVIEW_MS, until this
     // process logs a secret event (other replicas' events show after OVERVIEW_MS).
+    // A read still running serves every call that comes meanwhile: at most one
+    // read at a time per process, however many requests come in.
     let c = this.overview;
-    if (!c || c.gen !== this.secretsGen || Date.now() - c.at > OVERVIEW_MS) {
-      const mine = { gen: this.secretsGen, at: Date.now(), events: this.streamEvents() };
+    if (!c || (!c.reading && (c.gen !== this.secretsGen || Date.now() - c.at > OVERVIEW_MS))) {
+      const mine = { gen: this.secretsGen, at: Date.now(), reading: true, events: this.streamEvents() };
       c = this.overview = mine;
-      mine.events.catch(() => {
-        if (this.overview === mine) this.overview = null;
-      });
-      // Not kept in memory longer than needed.
-      setTimeout(() => {
-        if (this.overview === mine) this.overview = null;
-      }, OVERVIEW_MS).unref();
+      mine.events.then(
+        () => {
+          // The moment counts from the end of the read, not its start.
+          mine.reading = false;
+          mine.at = Date.now();
+          // Not kept in memory longer than needed.
+          setTimeout(() => {
+            if (this.overview === mine) this.overview = null;
+          }, OVERVIEW_MS).unref();
+        },
+        () => {
+          mine.reading = false;
+          if (this.overview === mine) this.overview = null;
+        },
+      );
     }
     return secretsOverview(await c.events, f);
   }
