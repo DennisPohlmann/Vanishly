@@ -246,6 +246,18 @@
             }
           ]
         },
+        "ACCESS_LOG_FORMAT": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "",
+                "combined",
+                "short"
+              ]
+            }
+          ]
+        },
         "REDIS_PREFIX": {
           "anyOf": [
             {

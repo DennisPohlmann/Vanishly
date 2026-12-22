@@ -85,7 +85,8 @@ The container then does not come up (`docker compose logs vanishly`).
 | `MCP_PROTOCOL_VERSIONS` | `2026-07-28,2025-11-25,2025-06-18` | MCP protocol versions `/mcp` speaks, any of these three. Others (e.g. `2025-03-26`) are refused with error `-32022` and logged as `mcp.request_denied`. `2026-07-28` alone is the strictest choice; older clients then fail ([details](#mcp-server)) |
 | `CLIENT_MIN_VERSION` | (none) | Oldest Vanishly client allowed, e.g. `3.1.0`: an older one (by its `X-Vanishly-Client` header) gets `426 client_outdated` with a link to `/downloads` ([details](#client-versions)) |
 | `CLIENT_RECOMMENDED_VERSION` | (none) | Clients below it keep working but print a notice to update, e.g. `3.2.0`; not below `CLIENT_MIN_VERSION` ([details](#client-versions)) |
-| `ACCESS_LOG_ENABLE` | `true` | One line per request to stdout (method, path with ids replaced by `:id`, status, time) |
+| `ACCESS_LOG_ENABLE` | `true` | One line per request to stdout, in `ACCESS_LOG_FORMAT`. Ids of secrets and receipts in the path and referer are replaced by `:id`, query strings are left out |
+| `ACCESS_LOG_FORMAT` | `combined` | `combined`: the combined log format of nginx and httpd, for any log tool that reads it: client IP (as `TRUST_PROXY` gives it), time (time zone from `TZ`, else UTC), request, status, bytes, referer, user agent, e.g. `198.51.100.7 - - [22/Dec/2026:11:45:01 +0100] "GET /s/:id HTTP/1.1" 200 27747 "-" "Mozilla/5.0 ..."`. `short`: method, path, status and time, without IP and user agent, e.g. `GET /s/:id 200 3.1ms` |
 
 ### Durations
 

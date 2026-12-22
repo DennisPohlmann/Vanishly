@@ -268,6 +268,7 @@ test('every wrong setting stops the start', () => {
     ['HSTS_ENABLE', 'maybe', /HSTS_ENABLE/],
     ['PASSPHRASE_REQUIRED', 'ja', /PASSPHRASE_REQUIRED/],
     ['ACCESS_LOG_ENABLE', '2', /ACCESS_LOG_ENABLE/],
+    ['ACCESS_LOG_FORMAT', 'json', /ACCESS_LOG_FORMAT/],
     ['LANG_DEFAULT', 'german', /LANG_DEFAULT/],
     ['LANG_AVAILABLE', 'english', /LANG_AVAILABLE/],
     ['LANG_AVAILABLE', 'en,en', /LANG_AVAILABLE/],

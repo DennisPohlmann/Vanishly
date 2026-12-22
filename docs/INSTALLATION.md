@@ -530,7 +530,8 @@ secretConfig:
 (Or put `AUDIT_LOG_HMAC_KEY` into the Secret named by `existingSecret`.)
 
 - **Pick the audit events.** stdout also carries the access log
-  (`GET / 200 3.1ms`) and error messages. Treat only JSON lines with
+  (`198.51.100.7 - - [...] "GET / HTTP/1.1" 200 ...`, or `GET / 200 3.1ms`
+  with `ACCESS_LOG_FORMAT=short`) and error messages. Treat only JSON lines with
   `event.dataset = vanishly.audit` (ECS; `Attributes["event.name"]`
   starting with `vanishly.` for `otel`) as audit events, e.g. in Loki
   `{app="vanishly"} | json | event_dataset="vanishly.audit"`, or switch the

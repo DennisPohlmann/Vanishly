@@ -104,6 +104,9 @@ config:
   HSTS_ENABLE: ""
   # One line per request on stdout, ids replaced by :id (true).
   ACCESS_LOG_ENABLE: ""
+  # combined (as nginx and httpd, with client IP and user agent) or short
+  # (method, path, status, time) (combined).
+  ACCESS_LOG_FORMAT: ""
   # Prefix of all Redis keys (vanishly:).
   REDIS_PREFIX: ""
   # PEM file of an own CA for a rediss:// redis.external.url (mount it with extraVolumes).

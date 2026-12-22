@@ -115,6 +115,18 @@ export function csvCell(v) {
 
 /** Text for a log line: line breaks out, so it cannot forge further lines. @param {string} s */
 const oneLine = (s) => String(s).replace(/[\r\u2028\u2029]/g, ' ').replace(/\n/g, '');
+/** Access log: a path or URL without query and with ids of secrets and receipts as :id. @param {string} url */
+const maskIds = (url) => url.split(/[?#]/)[0].replace(/[A-Za-z0-9_-]{22}/g, ':id');
+/** Access log, as nginx does: quotes, backslashes and control characters as \xHH. @param {string} s */
+export const logEscape = (s) => s.replace(/["\\\x00-\x1f\x7f-\x9f\u2028\u2029]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Access log time as nginx and httpd write it, in the local time zone (TZ): 22/Dec/2026:11:45:01 +0100. @param {Date} d */
+export function clfTime(d) {
+  const p = (/** @type {number} */ n) => String(n).padStart(2, '0');
+  const off = -d.getTimezoneOffset();
+  const zone = `${off < 0 ? '-' : '+'}${p(Math.floor(Math.abs(off) / 60))}${p(Math.abs(off) % 60)}`;
+  return `${p(d.getDate())}/${MONTHS[d.getMonth()]}/${d.getFullYear()}:${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${zone}`;
+}
 
 /** A file served from memory, with its ETag. @param {string | Buffer} body */
 const cached = (body) => ({ body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 27)}"` });
@@ -178,14 +190,28 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     });
   }
 
-  // Access log without IPs, user agents or the ids of secrets and receipts.
+  // Access log (ACCESS_LOG_ENABLE): one line per request on stdout, in the
+  // combined format of nginx and httpd or short (without IPs and user agents).
+  // Ids of secrets and receipts become :id and the query string is left out
+  // (sign-in codes), also in the referer.
   if (config.accessLog) {
+    const format = config.accessLog;
     app.use((req, res, next) => {
       const start = process.hrtime.bigint();
+      const at = new Date();
       res.on('finish', () => {
-        const ms = Number(process.hrtime.bigint() - start) / 1e6;
-        const path = req.originalUrl.split('?')[0].replace(/[A-Za-z0-9_-]{22}/g, ':id');
-        console.log(`${req.method} ${oneLine(path)} ${res.statusCode} ${ms.toFixed(1)}ms`);
+        const path = maskIds(req.originalUrl);
+        if (format === 'short') {
+          const ms = Number(process.hrtime.bigint() - start) / 1e6;
+          console.log(`${req.method} ${oneLine(path)} ${res.statusCode} ${ms.toFixed(1)}ms`);
+          return;
+        }
+        const bytes = res.getHeader('content-length');
+        const referer = req.get('referer');
+        console.log(
+          `${req.ip || '-'} - - [${clfTime(at)}] "${logEscape(`${req.method} ${path} HTTP/${req.httpVersion}`)}" ${res.statusCode} ${bytes === undefined ? '-' : Number(bytes)} ` +
+            `"${referer ? logEscape(maskIds(referer)) : '-'}" "${logEscape(req.get('user-agent') || '-')}"`,
+        );
       });
       next();
     });

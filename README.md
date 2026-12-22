@@ -105,7 +105,8 @@ Vanishly runs as a small Node.js container next to Redis.
   capabilities; CI runs npm audit, CodeQL and Trivy (repository, Dockerfile,
   images).
 - **Privacy:** no cookies except the language choice (and the session when
-  sign-in is on), no IPs stored (except in the optional audit log), no
+  sign-in is on), no IPs stored (except in the access log on stdout and the optional
+  audit log), no
   third-party requests, strict Content Security Policy, `no-store` caching.
 
 How a secret is protected, step by step and with its limits:

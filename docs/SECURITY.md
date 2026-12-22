@@ -241,8 +241,12 @@ with a classic method.
 - **No caching:** pages and API answers carry `Cache-Control: no-store`.
 - **No tracking:** the only cookie is the language choice; search engines
   are told not to index (`X-Robots-Tag`).
-- **Access log** (`ACCESS_LOG_ENABLE`): method, path, status and time; ids in the
-  path are replaced by `:id`.
+- **Access log** (`ACCESS_LOG_ENABLE`): by default in the combined format of
+  nginx and httpd, so with the client IP and user agent (personal data under
+  the GDPR: set the log retention, or use `ACCESS_LOG_FORMAT=short` for method,
+  path, status and time only). In both formats ids of secrets and receipts in
+  the path and referer are replaced by `:id` and query strings (sign-in codes)
+  are left out; nothing in the log opens a secret.
 
 ## Abuse protection
 
@@ -444,7 +448,7 @@ those points are listed once as **Operator**. Status words as in the
 | 2.2.3 Request validation and authorization | Pass | every field checked on the server (types, base64url patterns, lengths, ranges); ids through `validId()`; body size limit; IP lists, scopes and recipients before anything is read or changed |
 | 2.2.4 Response validation | Pass | answers built field by field, never whole records; salt and views only for recipients; admins see metadata only; contract test |
 | 2.2.5 Rate limits | Pass | per client IP (`RATE_LIMIT_*`, shared in Redis, IPs HMACed), per token (`API_TOKEN_RATE_LIMIT`), own counters for sign-in, OAuth and MCP, `429` with `Retry-After`. WAF and DDoS protection: operator |
-| 2.2.6, 2.3.3, 2.4.6, 4.1.1, 4.1.2 Logging | Pass | access log without ids or IPs; the [audit log](#audit-log-and-api-tokens) with hash chain, never secrets, keys or full tokens; shipping to a SIEM (syslog, OTLP, webhook) |
+| 2.2.6, 2.3.3, 2.4.6, 4.1.1, 4.1.2 Logging | Pass | access log without ids or query strings (IPs and user agents only in the `combined` format); the [audit log](#audit-log-and-api-tokens) with hash chain, never secrets, keys or full tokens; shipping to a SIEM (syslog, OTLP, webhook) |
 | 2.3.1, 2.3.2 Errors | Pass | one shape `{"error", "message"}`, no stack traces or internals (`500 internal`); status codes as meant (`401`, `403`, `404`, `405` with `Allow`, `409`, `410`, `413`, `422`, `429`, `502`, `503`) |
 | 2.3.5 Error recovery | Pass | fail-closed view taking, `AUDIT_LOG_FAIL=closed`, `/healthz` with a write check |
 | 2.4.1-2.4.5 Sessions | Pass | new session id per sign-in, `__Host-` cookie (`HttpOnly`, `SameSite=Lax`, `Secure`), `AUTH_SESSION_TTL` (8 hours), `AUTH_SESSION_IDLE` (sign-out after 10 minutes without use, on the server and in the page), sign-out ends the session in Redis, a new password or disabling ends all of an account |

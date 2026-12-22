@@ -808,6 +808,36 @@ test('RATE_LIMIT_KEY: one warning at the start without it, none with it, the key
   assert.ok(!out.includes(key));
 });
 
+test('access log: combined like nginx with the client IP (TRUST_PROXY), ids as :id, no query; short without IPs', opts, async () => {
+  /** @param {Record<string, string>} env @param {string} path @param {Record<string, string>} headers */
+  const logged = async (env, path, headers) => {
+    const config = loadConfig({ REDIS_URL: redisUrl, TRUST_PROXY: 'true', ...env });
+    const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
+    const srv = app.listen(0, '127.0.0.1');
+    await new Promise((r) => srv.once('listening', r));
+    /** @type {string[]} */ const lines = [];
+    const log = console.log;
+    console.log = (/** @type {any} */ line) => lines.push(String(line));
+    try {
+      await (await fetch(`http://127.0.0.1:${/** @type {any} */ (srv.address()).port}${path}`, { headers })).text();
+      await new Promise((r) => setTimeout(r, 50));
+    } finally {
+      console.log = log;
+      srv.close();
+    }
+    return lines;
+  };
+  const id = 'AbCdEfGhIjKlMnOpQrStUv';
+  const headers = { 'X-Forwarded-For': '198.51.100.7', Referer: `https://example.com/r/${id}?code=x`, 'User-Agent': 'Test "agent"\\1' };
+  const [line, ...rest] = await logged({}, `/s/${id}?lang=de`, headers);
+  assert.equal(rest.length, 0);
+  assert.match(line, /^198\.51\.100\.7 - - \[\d\d\/[A-Z][a-z]{2}\/\d{4}:\d\d:\d\d:\d\d [+-]\d{4}\] "GET \/s\/:id HTTP\/1\.1" 404 \d+ "https:\/\/example\.com\/r\/:id" "Test \\x22agent\\x22\\x5c1"$/);
+  assert.ok(!line.includes(id) && !line.includes('lang=') && !line.includes('code='), line);
+  const [short] = await logged({ ACCESS_LOG_FORMAT: 'short' }, `/s/${id}`, headers);
+  assert.match(short, /^GET \/s\/:id 404 \d+\.\dms$/);
+  assert.deepEqual(await logged({ ACCESS_LOG_ENABLE: 'false' }, '/', headers), []);
+});
+
 test('IP access: CREATE_, READ_ and ADMIN_ALLOWED_IPS / _DENIED_IPS; deny wins; a refused read uses no view', opts, async () => {
   const config = loadConfig({
     REDIS_URL: redisUrl, ACCESS_LOG_ENABLE: 'false', TRUST_PROXY: 'true', RATE_LIMIT_CREATE: '1000', RATE_LIMIT_READ: '1000',
