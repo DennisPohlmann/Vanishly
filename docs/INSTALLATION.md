@@ -130,6 +130,17 @@ sudo systemctl daemon-reload && sudo systemctl enable --now vanishly
 
 The unit binds to `127.0.0.1` and runs hardened as user `vanishly`.
 Release archives come with a `.sha256` file: `sha256sum -c vanishly-<version>.tar.gz.sha256`.
+That the archive was built by this repository's release workflow shows its
+signature (from 5.4, as for the [command line clients](CLIENTS.md#checking-a-binary)):
+
+```bash
+gh attestation verify vanishly-<version>.tar.gz --repo DennisPohlmann/Vanishly \
+  --signer-workflow DennisPohlmann/Vanishly/.github/workflows/build.yml --source-ref refs/heads/main
+# or: cosign verify-blob vanishly-<version>.tar.gz --bundle vanishly-<version>.tar.gz.sigstore.json \
+#   --certificate-identity https://github.com/DennisPohlmann/Vanishly/.github/workflows/build.yml@refs/heads/main \
+#   --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 The archive has no command line clients for `/downloads`: `make clients`
 in a checkout (needs Go) builds them into `downloads/`, copy that folder to
 `/opt/vanishly/downloads`, or take the signed ones from the GitHub release

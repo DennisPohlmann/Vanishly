@@ -131,10 +131,13 @@ image-scan:
   vX.Y.Z [skip ci]`, tags and creates the GitHub release as a draft
   (releases are immutable once published, so assets are added first).
   Then it pushes the Go module's tag `clients/go/vX.Y.Z`.
-- **package:** builds the tag and adds the tar.gz and `.sha256` to the
-  release; also the command line clients and their checksum files, each
-  signed keyless with cosign (`<file>.sigstore.json`) and with a GitHub
-  artifact attestation (build provenance).
+- **package:** builds the release commit (by SHA, not by tag name): the
+  tar.gz and `.sha256`, the command line clients and their checksum files;
+  read rights only.
+- **sign:** the only job with `id-token` and `attestations` rights: signs
+  the tar.gz, the command line clients and their checksum files keyless
+  with cosign (`<file>.sigstore.json`), adds a GitHub artifact attestation
+  (build provenance) for each and uploads all of it to the release.
 - **image:** pushes `ghcr.io/dennispohlmann/vanishly` with `edge` (every
   release run, also without a new version) and `<version>`,
   `<major>.<minor>`, `latest` (new version), SBOM and provenance; the SPDX
