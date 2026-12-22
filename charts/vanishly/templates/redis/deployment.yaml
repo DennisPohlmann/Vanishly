@@ -63,13 +63,18 @@ spec:
           command:
             - sh
             - -c
+            # The password goes in as config on stdin ("-"), not as an argument: arguments
+            # are readable in /proc by every process that can see this one.
             - |
-              exec redis-server --port {{ $r.service.port }} --save "" {{ if $r.persistence.enabled }}--appendonly yes --appendfsync {{ $r.persistence.appendfsync }} --dir /data{{ else }}--appendonly no{{ end }} \
+              {{- if $r.auth.enabled }}
+              p=$(printf %s "$REDIS_PASSWORD" | sed 's/[\\"]/\\&/g')
+              {{- end }}
+              exec redis-server {{ if $r.auth.enabled }}- {{ end }}--port {{ $r.service.port }} --save "" {{ if $r.persistence.enabled }}--appendonly yes --appendfsync {{ $r.persistence.appendfsync }} --dir /data{{ else }}--appendonly no{{ end }} \
                 --maxmemory {{ $r.maxmemory }} --maxmemory-policy {{ $r.maxmemoryPolicy }} \
-                {{- if $r.auth.enabled }}
-                --requirepass "$REDIS_PASSWORD" \
-                {{- end }}
-                "$@"
+                "$@"{{ if $r.auth.enabled }} <<EOF
+              requirepass "$p"
+              EOF
+              {{- end }}
             - redis-server
             {{- range $r.extraArgs }}
             - {{ . | quote }}

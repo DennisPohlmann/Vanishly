@@ -20,9 +20,16 @@ tests:
       - matchRegex:
           path: spec.template.spec.containers[0].command[2]
           pattern: '--save "" --appendonly no'
+      # The password as config on stdin, never as an argument (visible in /proc).
       - matchRegex:
           path: spec.template.spec.containers[0].command[2]
-          pattern: '--requirepass "\$REDIS_PASSWORD"'
+          pattern: 'exec redis-server - --port'
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: 'requirepass "\$p"'
+      - notMatchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: '--requirepass'
       - equal:
           path: spec.template.spec.securityContext.runAsUser
           value: 999
