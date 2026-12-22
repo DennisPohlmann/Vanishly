@@ -56,6 +56,8 @@ export function fromB64url(str) {
     if (o < out.length) out[o++] = (n >> 8) & 255;
     if (o < out.length) out[o++] = n & 255;
   }
+  // Canonical only: the unused low bits of the last character are zero (one encoding per value).
+  if (toB64url(out) !== str) throw new Error('invalid base64url');
   return out;
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { Client, decryptSecret, parseLink, unlockKey, verifierFor } from '../index.js';
+import { Client, decryptSecret, fromB64url, parseLink, unlockKey, verifierFor } from '../index.js';
 
 const { vectors } = JSON.parse(readFileSync(new URL('../../testvectors.json', import.meta.url), 'utf8'));
 
@@ -56,4 +56,10 @@ test('decryptSecret: an unknown format version and wrong key or iv sizes are ref
   await assert.rejects(decryptSecret({ ...p, v: 2 }, key), /version/);
   await assert.rejects(decryptSecret(p, 'A'.repeat(42)), /32 bytes/);
   await assert.rejects(decryptSecret({ ...p, iv: 'AAAA' }, key), /iv 12/);
+});
+
+test('fromB64url takes only the canonical encoding', () => {
+  assert.deepEqual([...fromB64url('AQ')], [1]);
+  assert.throws(() => fromB64url('AR'), /invalid base64url/);
+  assert.throws(() => fromB64url('AQF'), /invalid base64url/);
 });
