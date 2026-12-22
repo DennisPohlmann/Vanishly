@@ -177,6 +177,9 @@ test('the whole flow: sign-in, consent, code, token, MCP call as the person', op
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /Claude Code/);
+  // The return address with its port, and that the name is the app's own claim.
+  assert.match(html, /http:\/\/127\.0\.0\.1:50123/);
+  assert.match(html, /The app names itself: allow only if you just started this sign-in/);
   assert.match(html, new RegExp(`action="${f.consent}"`));
   assert.match(String(page.headers.get('content-security-policy')), /form-action 'self' http:\/\/127\.0\.0\.1:50123/);
   // Only from this site.

@@ -473,7 +473,7 @@
   "users.deleteConfirm": "Usunąć {name}? Sesje się kończą, a tokeny API zostają natychmiast unieważnione.",
   "oauth.title": "Zezwól na dostęp",
   "oauth.text": "{client} chce używać Vanishly jako {user}. Otrzyma token API z tymi uprawnieniami:",
-  "oauth.target": "Następnie przeglądarka wróci do aplikacji pod adresem {target}. Token możesz w każdej chwili unieważnić na stronie tokenów API.",
+  "oauth.target": "Następnie przeglądarka wróci do aplikacji pod adresem {target}. Token możesz w każdej chwili unieważnić na stronie tokenów API. Nazwę podaje sama aplikacja: zezwól tylko, jeśli to logowanie właśnie sam(a) rozpocząłeś(-ęłaś) w tej aplikacji.",
   "oauth.allow": "Zezwól",
   "oauth.deny": "Odmów",
   "oauth.badClient": "To żądanie logowania pochodzi z nieznanej aplikacji lub podaje błędny adres powrotu.",

@@ -473,7 +473,7 @@
   "users.deleteConfirm": "{name} verwijderen? De sessies eindigen en de API-tokens worden meteen ingetrokken.",
   "oauth.title": "Toegang toestaan",
   "oauth.text": "{client} wil Vanishly gebruiken als {user}. De app krijgt een API-token met deze rechten:",
-  "oauth.target": "Daarna gaat je browser terug naar de app op {target}. Je kunt het token altijd intrekken op de pagina API-tokens.",
+  "oauth.target": "Daarna gaat je browser terug naar de app op {target}. Je kunt het token altijd intrekken op de pagina API-tokens. De app geeft zelf zijn naam op: sta alleen toe als je deze aanmelding net zelf in die app hebt gestart.",
   "oauth.allow": "Toestaan",
   "oauth.deny": "Weigeren",
   "oauth.badClient": "Dit aanmeldverzoek komt van een onbekende app of noemt een verkeerd terugkeeradres.",

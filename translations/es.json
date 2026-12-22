@@ -473,7 +473,7 @@
   "users.deleteConfirm": "¿Eliminar {name}? Sus sesiones terminan y sus tokens de API se revocan de inmediato.",
   "oauth.title": "Permitir acceso",
   "oauth.text": "{client} quiere usar Vanishly como {user}. Recibe un token de API con estos permisos:",
-  "oauth.target": "Después, tu navegador vuelve a la aplicación en {target}. Puedes revocar el token en cualquier momento en la página de tokens de API.",
+  "oauth.target": "Después, tu navegador vuelve a la aplicación en {target}. Puedes revocar el token en cualquier momento en la página de tokens de API. El nombre lo indica la propia app: permítelo solo si acabas de iniciar tú este inicio de sesión en esa app.",
   "oauth.allow": "Permitir",
   "oauth.deny": "Denegar",
   "oauth.badClient": "Esta solicitud de inicio de sesión viene de una aplicación desconocida o indica una dirección de retorno incorrecta.",

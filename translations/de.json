@@ -473,7 +473,7 @@
   "users.deleteConfirm": "{name} löschen? Die Sitzungen enden und die API-Tokens werden sofort widerrufen.",
   "oauth.title": "Zugriff erlauben",
   "oauth.text": "{client} möchte Vanishly als {user} nutzen. Die App erhält ein API-Token mit diesen Rechten:",
-  "oauth.target": "Danach kehrt Ihr Browser zur App unter {target} zurück. Sie können das Token jederzeit auf der Seite API-Tokens widerrufen.",
+  "oauth.target": "Danach kehrt Ihr Browser zur App unter {target} zurück. Sie können das Token jederzeit auf der Seite API-Tokens widerrufen. Den Namen gibt die App selbst an: erlaube nur, wenn du diese Anmeldung gerade selbst in dieser App gestartet hast.",
   "oauth.allow": "Erlauben",
   "oauth.deny": "Ablehnen",
   "oauth.badClient": "Diese Anmeldeanfrage kommt von einer unbekannten App oder nennt eine falsche Rücksprungadresse.",
