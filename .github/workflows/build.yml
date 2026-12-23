@@ -43,6 +43,15 @@ permissions:
 
 env:
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  # Maven Central answers bursts with 429 Too Many Requests. Maven retries
+  # 429 and 503 itself; these give it more tries and longer pauses (10 s,
+  # 20 s, ... or the server's Retry-After) than its default of 3. Both names:
+  # aether.connector.* for Maven 3.9, aether.transport.* for Maven 4.
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=10000
+    -Daether.transport.http.retryHandler.count=8
+    -Daether.transport.http.retryHandler.interval=10000
   IMAGE: ghcr.io/${{ github.repository_owner }}/vanishly
 
 jobs:
@@ -123,6 +132,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # ~/.m2/repository, keyed on pom.xml. A pull request run writes
+          # its cache only into its own scope (refs/pull/N/merge), which
+          # main never reads; the maven job of a release uses no cache.
+          cache: maven
+          cache-dependency-path: clients/java/pom.xml
       - name: Java
         working-directory: clients/java
         run: mvn -B -q test
@@ -478,6 +492,8 @@ jobs:
   # environment maven, which only main may use. maven-gpg-plugin signs with
   # its Bouncy Castle signer (pom), which reads MAVEN_GPG_KEY and
   # MAVEN_GPG_PASSPHRASE: no gpg program, no keyring.
+  # No cache on purpose: it downloads everything fresh, so nothing a pull
+  # request or branch run cached can end up in the signed upload.
   maven:
     needs: [release, clients]
     if: needs.release.outputs.version != ''
