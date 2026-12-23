@@ -93,7 +93,7 @@ The container then does not come up (`docker compose logs vanishly`).
 
 Vanishly keeps and sends every time in UTC: API answers (`2026-12-23T08:15:00.000Z`), the audit log and its JSON lines on stdout. `TZ` does not change them, so logs of all replicas and time zones fit together and the switch to summer time leaves no gap or double hour.
 
-The web pages convert each time to the time zone of the browser, whatever `TZ` says. Where a page shows when a secret expires (after creating it, on the status page, in "My secrets" and in the admin area), the browser's time zone stands behind the time, e.g. `Dec 23, 2026, 9:15 AM (Europe/Berlin)` (German: `23.12.2026, 09:15 (Europe/Berlin)`).
+The web pages convert each time to the time zone of the browser, whatever `TZ` says, and name that zone behind every time and date, e.g. `Dec 23, 2026, 9:15 AM (Europe/Berlin)` (German: `23.12.2026, 09:15 (Europe/Berlin)`): on the form (when the secret would expire), after creating, on the status page and its history, in "My secrets" and in all lists of the admin area. The date filters name the zone their input is read in.
 
 `TZ` (an IANA name such as `Europe/Berlin`, `America/New_York` or `UTC`) only sets the time in the `combined` access log, e.g. `[23/Dec/2026:09:15:01 +0100]` instead of `[23/Dec/2026:08:15:01 +0000]`. The image needs nothing else: Node brings its own time zone data. In Compose set it in `.env`, in the Helm chart as `config.TZ`.
 

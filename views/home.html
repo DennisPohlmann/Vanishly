@@ -20,7 +20,8 @@
     <div class="row">
       <div class="field">
         <label for="ttl">{{ t:home.expires }}</label>
-        <select id="ttl" name="ttl">{{{ ttlSelect }}}</select>
+        <select id="ttl" name="ttl" aria-describedby="ttl-at">{{{ ttlSelect }}}</select>
+        <div class="hint" id="ttl-at"></div>
       </div>
       <div class="field" id="views-wrap">
         <label for="views">{{ t:home.views }}</label>

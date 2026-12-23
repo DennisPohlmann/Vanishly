@@ -350,6 +350,8 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         await page.click('#responsible-group-results [role="option"]');
         assert.equal(await page.locator('#responsible-list li').count(), 1);
         problems.push(...(await scan(page, at('home-responsible'))));
+        // Under the lifetime: when it would expire, in the browser's time zone.
+        assert.match(await page.textContent('#ttl-at') || '', /\(Pacific\/Auckland\)$/);
         await page.click('#create-submit');
         await page.waitForFunction(() => !document.getElementById('created-card')?.hidden);
         assert.equal(await page.isVisible('#created-restricted'), true);
@@ -365,6 +367,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         assert.equal(await page.locator('#r-recipients .r-group').count(), 1);
         assert.equal(await page.textContent('#r-recipients .r-count'), '2');
         assert.match(await page.textContent('#r-expires') || '', /\(Pacific\/Auckland\)$/);
+        assert.match(await page.textContent('#r-created') || '', /\(Pacific\/Auckland\)$/);
         // Alice is signed in but not a recipient.
         await page.goto(link);
         await page.waitForSelector('#locked:not([hidden])');

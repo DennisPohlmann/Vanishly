@@ -15,10 +15,12 @@ const $ = (id) => /** @type {any} */ (document.getElementById(id));
 const lang = document.documentElement.lang || 'en';
 /** @param {string} name a switched-off feature, see the body classes */
 const off = (name) => document.body.classList.contains(`no-${name}`);
-/** @param {string | number} d */
-const fmt = (d) => new Date(d).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
-/** When a secret expires, with the browser's time zone behind it: 23.12.2026, 09:15 (Europe/Berlin). @param {string | number} d */
-const fmtExpiry = (d) => `${fmt(d)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`;
+/** The browser's time zone: every time on the pages is in it and names it. */
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** A time with the browser's time zone behind it: 23.12.2026, 09:15 (Europe/Berlin). @param {string | number} d */
+const fmt = (d) => `${new Date(d).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })} (${zone})`;
+// Date filters take times in the browser's time zone: their labels say which.
+for (const input of document.querySelectorAll('input[type="datetime-local"]')) document.querySelector(`label[for="${input.id}"]`)?.append(` (${zone})`);
 
 /**
  * Shows (or clears) an error. The element has role="alert", so screen readers
@@ -996,6 +998,12 @@ function initHome() {
   const count = $('char-count');
   expandable(secret);
   const err = $('create-error');
+  // Under the lifetime: when the secret would expire if created now, in the browser's time zone.
+  const ttl = $('ttl');
+  const ttlAt = () => { $('ttl-at').textContent = `${t('created.expires')}: ${fmt(Date.now() + Number(ttl.value) * 1000)}`; };
+  ttl.addEventListener('change', ttlAt);
+  setInterval(ttlAt, 30000);
+  ttlAt();
   // Passphrase required: always ('1'), or while no recipient is chosen
   // ('unless-recipients'); label and aria-required follow.
   const passLabel = $('passphrase-label');
@@ -1116,7 +1124,7 @@ function initHome() {
       if (receiptWrap) receiptWrap.hidden = !data.receiptPath;
       // One view (the default) needs no counter.
       $('created-info').textContent =
-        `${t('created.expires')}: ${fmtExpiry(data.expires)}` + (data.views > 1 ? ` · ${t('views.n', { n: data.views })}` : '');
+        `${t('created.expires')}: ${fmt(data.expires)}` + (data.views > 1 ? ` · ${t('views.n', { n: data.views })}` : '');
       const restricted = $('created-restricted');
       if (restricted) restricted.hidden = !data.restricted;
       recipients?.clear();
@@ -1299,7 +1307,7 @@ async function initReceipt() {
     state.textContent = t(`receipt.state.${data.state}`);
     state.className = `badge badge-${data.state}`;
     $('r-created').textContent = fmt(data.created);
-    $('r-expires').textContent = fmtExpiry(data.expires);
+    $('r-expires').textContent = fmt(data.expires);
     $('r-views').textContent = `${data.viewsLeft} / ${data.maxViews}`;
     // One-view secrets: the state badge says it all, no "views left" row.
     for (const el of document.querySelectorAll('.r-views-row')) /** @type {HTMLElement} */ (el).hidden = data.maxViews === 1;
@@ -1879,7 +1887,7 @@ function initSecrets(url) {
         const by = cell(who(s));
         if (svcName(s.creator)) by.append(' ', svcBadge());
         if (created) by.append(` · ${created}`);
-        tr.append(cell(fmt(s.created)), by, cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmtExpiry(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : '', admin), ...(admin ? [act] : []));
+        tr.append(cell(fmt(s.created)), by, cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : '', admin), ...(admin ? [act] : []));
         return tr;
       }),
     );
