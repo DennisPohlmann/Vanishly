@@ -1107,7 +1107,7 @@ test('rate limits with sign-in: /auth/* per IP, and a ceiling for everything the
 });
 
 test('MCP_OAUTH_ENABLE with Entra ID: an MCP client signs in through the provider and gets a token', opts, async () => {
-  const { base, call, login } = await startApp({ API_TOKEN_ENABLE: 'true' });
+  const { base, call, login, store, config } = await startApp({ API_TOKEN_ENABLE: 'true' });
   const cb = 'http://127.0.0.1:43210/callback';
   const reg = await call('/oauth/register', { body: { client_name: 'Claude Code', redirect_uris: [cb] } });
   assert.equal(reg.status, 201);
@@ -1129,4 +1129,9 @@ test('MCP_OAUTH_ENABLE with Entra ID: an MCP client signs in through the provide
   assert.equal((await call('/api/v1/me', { bearer: t.access_token })).status, 401);
   const mcp = await fetch(`${base}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', 'MCP-Protocol-Version': '2025-06-18', Authorization: `Bearer ${t.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
   assert.equal(mcp.status, 200);
+  // Like a token from the API tokens page it keeps the sign-in subject, so it checks the directory again when used.
+  const key = (await store.redis.keys(`${config.redisPrefix}tok:*`)).find((k) => /tok:[0-9a-f]{16}$/.test(k));
+  const rec = await store.redis.hGetAll(key);
+  assert.equal(rec.aud, 'mcp');
+  assert.ok(rec.sub && rec.uids !== undefined, JSON.stringify(Object.keys(rec)));
 });

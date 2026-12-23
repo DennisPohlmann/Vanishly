@@ -204,7 +204,7 @@ export function oauthRouter({ auth, tokens, store, origin, userOf, ev, page, err
       return fail(res, 400, 'invalid_grant', 'code_verifier does not match the code_challenge');
     }
     const c = client(h.c);
-    const who = { user: h.u, name: h.n, ids: (h.ids || '').split(' ').filter(Boolean) };
+    const who = { user: h.u, name: h.n, ids: (h.ids || '').split(' ').filter(Boolean), ...(h.sub && h.g ? { sub: h.sub, groups: JSON.parse(h.g) } : {}) };
     if (!c || !tokens.mayCreate(who)) return fail(res, 400, 'invalid_grant', 'This account may not create API tokens');
     // API_TOKEN_IP_BINDING=required: the address the client asks from (it calls /mcp from there too).
     const ips = tokens.c.ipBinding === 'required' ? [plainIp(req.ip || '')] : [];
@@ -330,7 +330,8 @@ export function oauthRouter({ auth, tokens, store, origin, userOf, ev, page, err
     const u = who.u;
     await redis
       .multi()
-      .hSet(ck, { u: u.user, n: u.name || u.user, ids: u.ids.join(' '), c: r.c, r: r.r, ch: r.ch, sc: grant(r.sc || '', who.policy).join(' ') })
+      // sub and groups as for tokens made on the API tokens page, so the token checks the directory again when used.
+      .hSet(ck, { u: u.user, n: u.name || u.user, ids: u.ids.join(' '), ...(u.sub && u.groups ? { sub: u.sub, g: JSON.stringify(u.groups) } : {}), c: r.c, r: r.r, ch: r.ch, sc: grant(r.sc || '', who.policy).join(' ') })
       .expire(ck, CODE_TTL)
       .exec();
     res.redirect(303, back(r.r, { code, state: r.st, iss }));
