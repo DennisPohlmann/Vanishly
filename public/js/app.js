@@ -722,6 +722,16 @@ const GROUPS = {
   none: 'home.groupNone',
   skip: () => false,
 };
+/** The service account search (API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE). */
+const SERVICES = {
+  kind: /** @type {'service'} */ ('service'),
+  /** @param {string} q */
+  url: (q) => `/api/v1/people/service-accounts?q=${encodeURIComponent(q)}`,
+  /** @param {any} data @returns {{ id: string, name: string, detail: string }[]} */
+  list: (data) => data.serviceAccounts.map((/** @type {any} */ s) => ({ id: s.name, name: s.name, detail: t('svc.badge') })),
+  none: 'home.svcNone',
+  skip: () => false,
+};
 
 /**
  * The "Only for" field: e-mail addresses and groups as a list of chips.
@@ -731,10 +741,10 @@ const GROUPS = {
  * A search field with suggestions (ARIA combobox with a listbox): people
  * for the address field (RECIPIENTS_USER_GROUPS), groups (RECIPIENTS_GROUPS).
  * @param {HTMLInputElement} input
- * @param {(kind: 'user' | 'group', id: string, name: string) => boolean} add
+ * @param {(kind: 'user' | 'group' | 'service', id: string, name: string) => boolean} add
  * @param {() => void} clearError
  * @param {{ results: string, status: string, opt: string }} [ids] the element ids (responsible: prefixed)
- * @param {typeof PEOPLE | typeof GROUPS} [src] what is searched
+ * @param {typeof PEOPLE | typeof GROUPS | typeof SERVICES} [src] what is searched
  */
 function initPeople(input, add, clearError, ids = { results: 'people-results', status: 'people-status', opt: 'people-opt' }, src = PEOPLE) {
   const box = $(ids.results);
@@ -860,6 +870,10 @@ function pickerIds(kind) {
     groupStatus: `${p}group-status`,
     groupOpt: `${p}group-opt`,
     groupAdd: `${p}group-add`,
+    svcSearch: `${p}svc-search`,
+    svcResults: `${p}svc-results`,
+    svcStatus: `${p}svc-status`,
+    svcOpt: `${p}svc-opt`,
     opt: r ? 'people-opt' : `${p}opt`,
   };
 }
@@ -879,7 +893,7 @@ function initRecipients(kind = 'recipients') {
   const max = Number(wrap.dataset.max || 10);
   // Responsible: the signed-in creator is the default entry; it can be removed.
   const self = wrap.dataset.self;
-  /** @returns {{ kind: 'user' | 'group', id: string, name: string }[]} */
+  /** @returns {{ kind: 'user' | 'group' | 'service', id: string, name: string }[]} */
   const initial = () => (self ? [{ kind: 'user', id: self, name: wrap.dataset.selfName || self }] : []);
   let items = initial();
   const draw = () => {
@@ -895,6 +909,7 @@ function initRecipients(kind = 'recipients') {
           detail.textContent = it.id;
           label.append(' ', detail);
         }
+        if (it.kind === 'service') label.append(' ', svcBadge());
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chip-remove';
@@ -913,7 +928,7 @@ function initRecipients(kind = 'recipients') {
     // PASSPHRASE_REQUIRED=unless-recipients: the form follows the list.
     if (kind === 'recipients') wrap.dispatchEvent(new CustomEvent('recipients-change', { detail: items.length }));
   };
-  /** @param {'user' | 'group'} kind @param {string} id @param {string} name */
+  /** @param {'user' | 'group' | 'service'} kind @param {string} id @param {string} name */
   const add = (kind, id, name) => {
     if (items.some((it) => it.kind === kind && it.id === id)) return true;
     if (items.length >= max) {
@@ -973,10 +988,18 @@ function initRecipients(kind = 'recipients') {
       if (!groups.key(e) && e.key === 'Enter') e.preventDefault();
     });
   }
+  const svcSearch = /** @type {HTMLInputElement | null} */ ($(ids.svcSearch));
+  if (svcSearch) {
+    const svcs = initPeople(svcSearch, add, () => showError(err, ''), { results: ids.svcResults, status: ids.svcStatus, opt: ids.svcOpt }, SERVICES);
+    svcSearch.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
+      if (!svcs.key(e) && e.key === 'Enter') e.preventDefault();
+    });
+  }
   if (items.length) draw();
   return {
     users: () => items.filter((it) => it.kind === 'user').map((it) => it.id),
     groups: () => items.filter((it) => it.kind === 'group').map((it) => it.id),
+    services: () => items.filter((it) => it.kind === 'service').map((it) => it.id),
     flush,
     clear: () => {
       items = initial();
@@ -1051,14 +1074,14 @@ function initHome() {
     if (recipients) {
       const e = recipients.flush();
       if (e) return showError(err, e, $('recipient-email'));
-      if ($('recipients-wrap').dataset.required === '1' && !recipients.users().length && !recipients.groups().length) {
+      if ($('recipients-wrap').dataset.required === '1' && !recipients.users().length && !recipients.groups().length && !recipients.services().length) {
         return showError(err, t('error.recipientsRequired'), $('recipient-email'));
       }
     }
     if (responsible) {
       const e = responsible.flush();
       if (e) return showError(err, e, $('responsible-email'));
-      if ($('responsible-wrap').dataset.required === '1' && !responsible.users().length && !responsible.groups().length) {
+      if ($('responsible-wrap').dataset.required === '1' && !responsible.users().length && !responsible.groups().length && !responsible.services().length) {
         return showError(err, t('error.responsibleRequired'), $('responsible-email'));
       }
     }
@@ -1086,8 +1109,8 @@ function initHome() {
         views: off('views') ? 1 : Number($('views').value),
         ...(confirmBox ? { confirmed: true } : {}),
         ...(comment ? { comment } : {}),
-        ...(recipients ? { recipients: recipients.users(), recipientGroups: recipients.groups() } : {}),
-        ...(responsible ? { responsible: responsible.users(), responsibleGroups: responsible.groups() } : {}),
+        ...(recipients ? { recipients: recipients.users(), recipientGroups: recipients.groups(), ...(recipients.services().length ? { recipientServiceAccounts: recipients.services() } : {}) } : {}),
+        ...(responsible ? { responsible: responsible.users(), responsibleGroups: responsible.groups(), ...(responsible.services().length ? { responsibleServiceAccounts: responsible.services() } : {}) } : {}),
       });
       if (status !== 201) {
         if (status === 401) return showError(err, t('error.loginRequired'));
@@ -1249,15 +1272,16 @@ const svcName = (c) => (c?.type === 'service_account' ? c.name || String(c.user 
 const svcBadge = () => Object.assign(document.createElement('span'), { className: 'badge', textContent: t('svc.badge') });
 /** "Name · address" of each address (names in the same order, "" unknown), groups after them as they are. @param {string[]} list @param {string[]} [names] */
 const persons = (list, names = []) => list.map((u, i) => person(names[i], u));
-/** A list of chips: one per person ("Name · address") and one per group (dashed). @param {{ users?: string[], names?: string[], groups?: string[] } | undefined} p */
+/** A list of chips: one per person ("Name · address"), one per group (dashed), one per service account (with its badge). @param {{ users?: string[], names?: string[], groups?: string[], serviceAccounts?: string[] } | undefined} p */
 function peopleList(p) {
   const list = document.createElement('ul');
   list.className = 'plain r-list';
-  for (const [kind, names] of [['user', persons(p?.users || [], p?.names)], ['group', p?.groups || []]]) {
+  for (const [kind, names] of [['user', persons(p?.users || [], p?.names)], ['group', p?.groups || []], ['service', p?.serviceAccounts || []]]) {
     for (const name of names) {
       const li = document.createElement('li');
-      li.className = `r-entry r-${kind}`;
+      li.className = `r-entry r-${kind === 'service' ? 'user' : kind}`;
       li.textContent = name;
+      if (kind === 'service') li.append(' ', svcBadge());
       list.append(li);
     }
   }

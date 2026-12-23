@@ -37,7 +37,7 @@ const ECS_VERSION = '8.11.0';
  * @typedef {{ type: 'user' | 'api_token' | 'service_account' | 'app' | 'anonymous' | 'system', user?: string, name?: string,
  *   token?: { id: string, name: string }, onBehalfOf?: string, email?: string }} Actor
  * email: the mail address where it differs from user (Entra)
- * @typedef {{ users?: string[], groups?: string[], names?: string[] }} People names: the full name of each of users ("" unknown)
+ * @typedef {{ users?: string[], groups?: string[], names?: string[], serviceAccounts?: string[] }} People names: the full name of each of users ("" unknown)
  * @typedef {{
  *   id?: string, ts?: Date, type: string, outcome?: 'success' | 'denied' | 'error', reason?: string,
  *   actor?: Actor, secret?: { ref?: string, receiptRef?: string }, recipients?: People, responsible?: People,
@@ -152,7 +152,7 @@ function level(e) {
 /** A short line for humans (message / Body). @param {AuditEvent} e */
 export function message(e) {
   const who = e.actor?.type === 'api_token' || e.actor?.type === 'service_account' ? `${e.actor.user} via token ${e.actor.token?.name}` : e.actor?.user || e.actor?.name || e.actor?.type || 'system';
-  const to = [...(e.recipients?.users || []), ...(e.recipients?.groups || [])];
+  const to = [...(e.recipients?.users || []), ...(e.recipients?.groups || []), ...(e.recipients?.serviceAccounts || [])];
   return `${e.type} ${e.outcome || 'success'}${e.reason ? ` (${e.reason})` : ''} by ${who}${to.length ? ` for ${to.join(', ')}` : ''}`;
 }
 
@@ -258,9 +258,11 @@ export function formatEvent(e, format, service, chain) {
       'vanishly.recipients.users': e.recipients?.users,
       'vanishly.recipients.groups': e.recipients?.groups,
       'vanishly.recipients.names': e.recipients?.names,
+      'vanishly.recipients.service_accounts': e.recipients?.serviceAccounts,
       'vanishly.responsible.users': e.responsible?.users,
       'vanishly.responsible.groups': e.responsible?.groups,
       'vanishly.responsible.names': e.responsible?.names,
+      'vanishly.responsible.service_accounts': e.responsible?.serviceAccounts,
       ...Object.fromEntries(Object.entries(e.details || {}).map(([k, v]) => [`vanishly.details.${k}`, v])),
       'vanishly.comment': e.comment,
       'vanishly.run_id': e.runId,
@@ -328,7 +330,7 @@ export function normalize(r) {
       outcome: at['vanishly.event.outcome'],
       reason: at['vanishly.event.reason'] || '',
       actor: { type: at['vanishly.actor.type'], user: at['user.id'] || '', name: at['user.full_name'] || '', email: at['user.email'] || '', token: at['vanishly.actor.token.name'] || '', onBehalfOf: at['vanishly.actor.on_behalf_of'] || '' },
-      recipients: [...(at['vanishly.recipients.users'] || []), ...(at['vanishly.recipients.groups'] || [])],
+      recipients: [...(at['vanishly.recipients.users'] || []), ...(at['vanishly.recipients.groups'] || []), ...(at['vanishly.recipients.service_accounts'] || [])],
       recipientNames: at['vanishly.recipients.names'] || [],
       comment: at['vanishly.comment'] || '',
       runId: at['vanishly.run_id'] || '',
@@ -337,7 +339,7 @@ export function normalize(r) {
       route: [at['http.request.method'], at['http.route']].filter(Boolean).join(' '),
       secretRef: at['vanishly.secret.ref'] || '',
       receiptRef: at['vanishly.secret.receipt_ref'] || '',
-      responsible: [...(at['vanishly.responsible.users'] || []), ...(at['vanishly.responsible.groups'] || [])],
+      responsible: [...(at['vanishly.responsible.users'] || []), ...(at['vanishly.responsible.groups'] || []), ...(at['vanishly.responsible.service_accounts'] || [])],
       responsibleNames: at['vanishly.responsible.names'] || [],
       details: Object.fromEntries(Object.entries(at).filter(([k]) => k.startsWith('vanishly.details.')).map(([k, x]) => [k.slice(17), x])),
       seq: c.get('seq'),
@@ -353,7 +355,7 @@ export function normalize(r) {
     outcome: ev.outcome,
     reason: ev.reason || '',
     actor: { type: actor.type, user: actor.user || '', name: actor.name || '', email: actor.email || '', token: actor.token?.name || '', onBehalfOf: actor.on_behalf_of || '' },
-    recipients: [...(v.recipients?.users || []), ...(v.recipients?.groups || [])],
+    recipients: [...(v.recipients?.users || []), ...(v.recipients?.groups || []), ...(v.recipients?.serviceAccounts || [])],
     // The full names of the users among them, in the same order ("" unknown; older entries: none).
     recipientNames: v.recipients?.names || [],
     comment: v.comment || '',
@@ -363,7 +365,7 @@ export function normalize(r) {
     route: c.format === 'ecs' ? [r.http?.request?.method, r.url?.path].filter(Boolean).join(' ') : [r.http?.method, r.http?.route].filter(Boolean).join(' '),
     secretRef: v.secret?.ref || '',
     receiptRef: v.secret?.receipt_ref || '',
-    responsible: [...(v.responsible?.users || []), ...(v.responsible?.groups || [])],
+    responsible: [...(v.responsible?.users || []), ...(v.responsible?.groups || []), ...(v.responsible?.serviceAccounts || [])],
     responsibleNames: v.responsible?.names || [],
     details: v.details || {},
     seq: c.get('seq'),

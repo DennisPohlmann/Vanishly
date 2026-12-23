@@ -113,7 +113,7 @@ export class Tokens {
    * @param {NonNullable<NonNullable<import('./config.js').Config['auth']>['tokens']>} cfg
    * @param {{ redis: any, p: string }} store
    * @param {{ secret: string }} authCfg
-   * @param {(kind: 'u' | 'g', v: string) => string} hash the recipient hash of src/auth.js
+   * @param {(kind: 'u' | 'g' | 's', v: string) => string} hash the recipient hash of src/auth.js
    */
   constructor(cfg, store, authCfg, hash) {
     this.c = cfg;
@@ -384,6 +384,8 @@ export class Tokens {
       // A service account's token: only while the service account is enabled.
       const svc = await this.service(record.svc);
       if (!svc?.enabled) return { ok: false, reason: 'disabled', record };
+      // API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: opens what is shared with it, sees what it is responsible for.
+      if (this.c.recipients) record.ids = [this.serviceId(svc)];
     }
     await this.redis.hSet(`${this.p}tok:${m[1]}`, 'used', String(Date.now()));
     if (record.svc) {
@@ -670,6 +672,16 @@ export class Tokens {
   async restoreService(now, old) {
     if (old) await this.putService(old, now);
     else await this.deleteService(now);
+  }
+
+  /**
+   * The recipient hash of a service account (API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE).
+   * Its creation time is part of it: an account deleted and made again under
+   * the same name does not get the old one's secrets.
+   * @param {Service} svc
+   */
+  serviceId(svc) {
+    return this.hash('s', `${svc.name}:${svc.created}`);
   }
 
   /** The tokens of a service account. @param {string} name */

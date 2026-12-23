@@ -105,6 +105,14 @@ shows it unfolded while it stays optional). It starts with you, the
 signed-in creator (when the server would accept your address); remove
 yourself or add others.
 
+With `API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE=true` both sections also have
+"Search for a service account": pick a service account (e.g. `api_aap`,
+shown with a "Service account" badge) as a recipient, so a pipeline with
+its token (scope `read`) and the full link can open the secret, or as
+responsible, so its token sees the status and burns it. A service account
+deleted and made again under the same name gets none of the old one's
+secrets ([CONFIG.md](CONFIG.md#api-tokens-and-admins-api_token-admin_)).
+
 **Who sees the status page.** With `RECEIPT_ACCESS=link` (without sign-in
 the only choice) whoever has the receipt link: it can burn the secret, so
 **keep it private**; the one with the key (`RECEIPT_SHARE_LINK_ENABLE=true`)

@@ -1934,6 +1934,17 @@
             }
           ]
         },
+        "API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:1|0|true|false|yes|no|on|off)$"
+            }
+          ]
+        },
         "API_SERVICE_ACCOUNT_OWNERS_ENABLE": {
           "anyOf": [
             {

@@ -474,6 +474,8 @@ config:
   MY_SECRETS_DETAILS_ENABLE: ""
   # Service accounts (API only, made by admins) (true).
   API_SERVICE_ACCOUNT_ENABLE: ""
+  # Service accounts can be chosen as recipients and responsible (form search, API recipientServiceAccounts / responsibleServiceAccounts) (false).
+  API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: ""
   # Owners of service accounts manage them under "My service accounts" (true).
   API_SERVICE_ACCOUNT_OWNERS_ENABLE: ""
   # What owners may do at most: issue, rotate, revoke, edit, secrets, or none (issue,rotate,revoke,edit,secrets); per service account the admin ticks within it.

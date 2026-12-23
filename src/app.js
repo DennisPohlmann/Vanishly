@@ -419,6 +419,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     [adminDetailsOn, 'GET', '/v1/admin/secrets/{ref}'],
     [Boolean(auth?.c.groups.any || auth?.c.groups.list.length), 'GET', '/v1/groups'],
     [Boolean(auth?.c.userGroups.length), 'GET', '/v1/people'],
+    [Boolean(auth && tokens?.c.recipients), 'GET', '/v1/people/service-accounts'],
     [Boolean(tokens), 'GET', '/v1/tokens'],
     [Boolean(tokens), 'POST', '/v1/tokens'],
     [Boolean(tokens), 'POST', '/v1/tokens/{id}/revoke'],
@@ -547,9 +548,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   /**
    * The people of a secret, as names for the log and the status page; names:
    * the full name of each of users ("" unknown), only when one is known.
-   * @param {{ users: string[], groups: string[], names?: string[] }} p
+   * @param {{ users: string[], groups: string[], names?: string[], services?: string[] }} p
    */
-  const people = (p) => ({ users: p.users, groups: p.groups, ...(p.names?.some(Boolean) ? { names: p.names } : {}) });
+  const people = (p) => ({ users: p.users, groups: p.groups, ...(p.names?.some(Boolean) ? { names: p.names } : {}), ...(p.services?.length ? { serviceAccounts: p.services } : {}) });
   /**
    * The pages show directory groups (RECIPIENTS_GROUPS=*, kept by id in the
    * log) by name and mail, never by their id.
@@ -712,21 +713,22 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * People and groups of a new secret (recipients or responsible), checked
    * the same way and returned as hashes, with what the status page shows.
    * @param {unknown} usersIn @param {unknown} groupsIn @param {import('express').Response} res
-   * @param {{ field: string, groupField: string, mode: string, code: string, what: string, required: string, filter?: RegExp | null, directoryOnly: boolean }} k
+   * @param {{ field: string, groupField: string, svcField: string, services: unknown, mode: string, code: string, what: string, required: string, filter?: RegExp | null, directoryOnly: boolean }} k
    */
   const peopleOf = async (usersIn, groupsIn, res, k) => {
     const users = usersIn ?? [];
     const groups = groupsIn ?? [];
-    if (!Array.isArray(users) || !Array.isArray(groups)) {
-      throw new ApiError(400, `invalid_${k.code}s`, `${k.field} and ${k.groupField} must be arrays`);
+    const svcs = k.services ?? [];
+    if (!Array.isArray(users) || !Array.isArray(groups) || !Array.isArray(svcs)) {
+      throw new ApiError(400, `invalid_${k.code}s`, `${k.field}, ${k.groupField} and ${k.svcField} must be arrays`);
     }
-    if (!users.length && !groups.length) {
+    if (!users.length && !groups.length && !svcs.length) {
       if (k.mode === 'required') throw new ApiError(400, `${k.code}s_required`, k.required);
-      return { ids: [], users: [], groups: [], names: [] };
+      return { ids: [], users: [], groups: [], names: [], services: [] };
     }
     if (!auth || k.mode === 'off') throw new ApiError(400, `${k.code}s_disabled`, `${k.what[0].toUpperCase()}${k.what.slice(1)}s are switched off on this server`);
     if (!userOf(res)) throw new ApiError(401, 'login_required', `Sign in to choose ${k.what}s`);
-    if (users.length + groups.length > auth.c.recipientsMax) {
+    if (users.length + groups.length + svcs.length > auth.c.recipientsMax) {
       throw new ApiError(400, `too_many_${k.code}s`, `At most ${auth.c.recipientsMax} ${k.what}s`, { max: auth.c.recipientsMax });
     }
     const ids = new Set();
@@ -767,26 +769,35 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ids.add(auth.hash('g', auth.c.provider === 'entra' ? g.toLowerCase() : g));
       groupNames.push(auth.c.groups.list.find((x) => x.id === g)?.name || g);
     }
+    // API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: service accounts by name, checked against Vanishly's own list (not the directory).
+    if (svcs.length && !tokens?.c.recipients) throw new ApiError(400, 'service_accounts_disabled', `Service accounts as ${k.what}s are switched off on this server`);
+    /** @type {string[]} */ const svcNames = [];
+    for (const n of svcs) {
+      const svc = typeof n === 'string' ? await tokens?.service(n.trim().toLowerCase()) : null;
+      if (!svc?.enabled) throw new ApiError(400, 'unknown_service_account', 'A service account is unknown or disabled', { serviceAccount: String(n).slice(0, 64) });
+      ids.add(/** @type {Tokens} */ (tokens).serviceId(svc));
+      svcNames.push(svc.name);
+    }
     const list = [...new Set(names)];
     // Their full names to show next to the address (RECIPIENTS_USER_GROUPS); the
     // signed-in user's own address (the default responsible) takes their sign-in name.
     const me = userOf(res);
     const own = (/** @type {string} */ u) => (me?.name && !me.app && [me.user, me.mail, me.email].some((a) => a && String(a).trim().toLowerCase() === u) && me.name.trim().toLowerCase() !== u ? me.name : '');
-    return { ids: [...ids], users: list, groups: [...new Set(groupNames)], names: await Promise.all(list.map((u) => own(u) || auth.nameOf(u))) };
+    return { ids: [...ids], users: list, groups: [...new Set(groupNames)], names: await Promise.all(list.map((u) => own(u) || auth.nameOf(u))), services: [...new Set(svcNames)] };
   };
   /** "recipients" (addresses) and "recipientGroups": who may open it. @param {any} b @param {import('express').Response} res */
   const recipientsOf = (b, res) =>
-    peopleOf(b.recipients, b.recipientGroups, res, { field: 'recipients', groupField: 'recipientGroups', mode: auth?.c.recipients || 'optional', code: 'recipient', what: 'recipient', directoryOnly: Boolean(auth?.c.directoryOnly), required: 'This server requires at least one recipient' });
+    peopleOf(b.recipients, b.recipientGroups, res, { field: 'recipients', groupField: 'recipientGroups', svcField: 'recipientServiceAccounts', services: b.recipientServiceAccounts, mode: auth?.c.recipients || 'optional', code: 'recipient', what: 'recipient', directoryOnly: Boolean(auth?.c.directoryOnly), required: 'This server requires at least one recipient' });
   /**
    * "responsible" and "responsibleGroups" (RESPONSIBLE_MODE): who looks after it:
    * may see the status and burn it (RECEIPT_ACCESS=signed-in).
    * @param {any} b @param {import('express').Response} res
    */
-  const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', mode: config.responsible, code: 'responsible', what: 'responsible person', filter: auth?.c.responsibleFilter.users, directoryOnly: Boolean(auth?.c.responsibleDirectoryOnly), required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
+  const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', svcField: 'responsibleServiceAccounts', services: b.responsibleServiceAccounts, mode: config.responsible, code: 'responsible', what: 'responsible person', filter: auth?.c.responsibleFilter.users, directoryOnly: Boolean(auth?.c.responsibleDirectoryOnly), required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
   /**
    * What the receipt keeps for the status page (RECEIPT_ACCESS=signed-in):
    * the creator, the responsible people, the recipients and their names to show.
-   * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[], names: string[] }} resp @param {{ ids: string[], users: string[], groups: string[], names: string[] }} rcp
+   * @param {import('express').Response} res @param {{ ids: string[], users: string[], groups: string[], names: string[], services: string[] }} resp @param {{ ids: string[], users: string[], groups: string[], names: string[], services: string[] }} rcp
    */
   const statusOf = async (res, resp, rcp) => {
     const user = userOf(res);
@@ -1040,6 +1051,17 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
   });
 
+  // API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: the enabled service accounts by name, for the recipient and responsible fields.
+  api.get('/v1/people/service-accounts', limit('read'), async (req, res) => {
+    if (!auth || !tokens?.c.recipients) throw disabled();
+    if (!userOf(res) || userOf(res)?.app) throw new ApiError(401, 'login_required', 'Sign in first');
+    await searchScope(req, res);
+    const q = (typeof req.query.q === 'string' ? req.query.q : '').trim().toLowerCase();
+    // shortcut: reads every service account per search, fine for the few hundred an admin makes.
+    const found = q.length < 2 ? [] : (await tokens.services()).filter((s) => s.enabled && s.name.includes(q)).slice(0, 20);
+    res.json({ serviceAccounts: found.map((s) => ({ name: s.name })) });
+  });
+
   // Stores a secret the client has encrypted itself (the browser does this).
   api.post('/v1/secrets', limit('create'), async (req, res) => {
     pagesOnly(config.features.createApi, req);
@@ -1092,7 +1114,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ttl,
       views,
       to,
-      { ...(await statusOf(res, resp, rcp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' },
+      { ...(await statusOf(res, resp, rcp)), recipients: rcp.users.length + rcp.groups.length + rcp.services.length, comment: config.comment.mode !== 'off' ? comment : '' },
     );
     await createdLogged(req, res, s, {
       recipients: people(rcp),
@@ -1164,7 +1186,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
     const { ttl, views } = options(b);
     const { key, payload } = pass ? await stretched(res, () => encryptSecret(b.secret, pass)) : await encryptSecret(b.secret, pass);
-    const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp, rcp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' });
+    const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp, rcp)), recipients: rcp.users.length + rcp.groups.length + rcp.services.length, comment: config.comment.mode !== 'off' ? comment : '' });
     await createdLogged(req, res, s, {
       recipients: people(rcp),
       responsible: people(resp),
@@ -2713,6 +2735,11 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       groupStatus: `${p}group-status`,
       groupOpt: `${p}group-opt`,
       groupAdd: `${p}group-add`,
+      svcSearch: `${p}svc-search`,
+      svcSearchHint: `${p}svc-search-hint`,
+      svcResults: `${p}svc-results`,
+      svcStatus: `${p}svc-status`,
+      svcOpt: `${p}svc-opt`,
       opt: r ? 'people-opt' : `${p}opt`,
     };
   };
@@ -2750,6 +2777,15 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           `<div class="hint" id="${ids.groupSearchHint}">${escapeHtml(t['home.groupSearchHint'])}</div>` +
           `<div class="suggestion-status" id="${ids.groupStatus}" role="status"></div>`
         : '';
+    // API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: a service account search (ARIA combobox like the group search).
+    const services = owners || !tokens?.c.recipients
+      ? ''
+      : `<label for="${ids.svcSearch}">${escapeHtml(t['home.svcSearch'])}</label>` +
+        `<div class="combo"><input type="text" id="${ids.svcSearch}" maxlength="64" autocomplete="off" spellcheck="false" ` +
+        `role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${ids.svcResults}" aria-describedby="${ids.svcSearchHint}">` +
+        `<ul class="suggestions" id="${ids.svcResults}" role="listbox" aria-label="${escapeHtml(t['home.peopleResults'])}" hidden></ul></div>` +
+        `<div class="hint" id="${ids.svcSearchHint}">${escapeHtml(t['home.svcSearchHint'])}</div>` +
+        `<div class="suggestion-status" id="${ids.svcStatus}" role="status"></div>`;
     const domains = auth.c.domains.length && !owners ? ` ${t['home.recipientDomains'].replace('{list}', auth.c.domains.join(', '))}` : '';
     const legend = owners ? t['svc.col.owners'] : kind === 'recipients' ? (required ? t['home.recipientsRequired'] : t['home.recipients']) : required ? t['home.responsibleRequired'] : t['home.responsible'];
     const hint = owners
@@ -2779,6 +2815,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           `<div class="copy-row"><input type="email" id="${ids.email}" maxlength="254" autocomplete="off" spellcheck="false" aria-describedby="${ids.hint}">` +
           `<button type="button" class="btn" id="${ids.add}">${escapeHtml(t['home.recipientAdd'])}</button></div>`) +
       groups +
+      services +
       `<ul class="chips" id="${ids.list}" aria-label="${escapeHtml(t['home.recipientList'])}"></ul>` +
       `<div class="hint" id="${ids.hint}">${escapeHtml(hint + domains)}</div>` +
       `</fieldset>`;

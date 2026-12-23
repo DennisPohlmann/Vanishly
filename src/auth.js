@@ -145,11 +145,11 @@ export class Auth {
 
   /**
    * The hash a recipient is stored as.
-   * @param {'u' | 'g'} kind
-   * @param {string} value address (lower-cased here) or group
+   * @param {'u' | 'g' | 's'} kind
+   * @param {string} value address (lower-cased here), group, or service account ("name:created")
    */
   hash(kind, value) {
-    const v = kind === 'u' ? value.trim().toLowerCase() : this.group(value);
+    const v = kind === 'u' ? value.trim().toLowerCase() : kind === 's' ? value : this.group(value);
     return createHmac('sha256', this.c.secret).update(`${kind}:${v}`).digest('base64url').slice(0, 32);
   }
 

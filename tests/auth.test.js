@@ -1135,3 +1135,55 @@ test('MCP_OAUTH_ENABLE with Entra ID: an MCP client signs in through the provide
   assert.equal(rec.aud, 'mcp');
   assert.ok(rec.sub && rec.uids !== undefined, JSON.stringify(Object.keys(rec)));
 });
+
+test('API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: service accounts as recipients and responsible', opts, async () => {
+  const base = { AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost', ADMIN_USERS: 'alice@example.com', API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: 'true' };
+  assert.throws(() => loadConfig({ ...base, API_SERVICE_ACCOUNT_ENABLE: 'false' }), /API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE needs API_SERVICE_ACCOUNT_ENABLE/);
+  // Off (the default): no search, no field, names refused.
+  const off = await startApp({ ADMIN_USERS: 'alice@example.com', API_TOKEN_ENABLE: 'true', RESPONSIBLE_MODE: 'optional' });
+  const offAlice = (await off.login(ALICE)).cookie;
+  assert.equal((await off.call('/api/v1/people/service-accounts?q=ap', { cookie: offAlice })).status, 404);
+  assert.doesNotMatch((await off.call('/', { cookie: offAlice })).data, /svc-search/);
+  assert.equal((await create(off.call, offAlice, { recipientServiceAccounts: ['api_aap'] })).data.error, 'service_accounts_disabled');
+
+  const { call, login } = await startApp({ ADMIN_USERS: 'alice@example.com', API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE: 'true', RESPONSIBLE_MODE: 'optional', RECEIPT_ACCESS: 'signed-in' });
+  const alice = (await login(ALICE)).cookie;
+  const bob = (await login(BOB)).cookie;
+  assert.equal((await call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap' } })).status, 201);
+  assert.equal((await call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_off', enabled: false } })).status, 201);
+  const issue = async () => (await call('/api/v1/admin/service-accounts/api_aap/tokens', { cookie: alice, body: { name: 't', scopes: ['read', 'status', 'burn'], expires: '30d' } })).data.token;
+  const tok = await issue();
+  // Both fields search the enabled service accounts by name.
+  const home = (await call('/', { cookie: alice })).data;
+  assert.match(home, /id="svc-search"[^>]*role="combobox"/);
+  assert.match(home, /id="responsible-svc-search"/);
+  assert.deepEqual((await call('/api/v1/people/service-accounts?q=AP', { cookie: alice })).data.serviceAccounts, [{ name: 'api_aap' }]);
+  assert.equal((await call('/api/v1/people/service-accounts?q=ap')).status, 401);
+  // Unknown or disabled: refused.
+  for (const n of ['nope', 'api_off']) {
+    const r = await create(call, alice, { recipientServiceAccounts: [n] });
+    assert.deepEqual([r.status, r.data.error, r.data.serviceAccount], [400, 'unknown_service_account', n]);
+  }
+  // As recipient: its token opens it, a person who is not a recipient does not.
+  const c = await create(call, alice, { recipients: ['carol@example.com'], recipientServiceAccounts: ['api_aap'] });
+  assert.equal(c.status, 201);
+  assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).data.error, 'not_recipient');
+  const kept = await create(call, alice, { recipientServiceAccounts: ['API_AAP'] });
+  const receipt = (await call(`/api/v1/receipts/${c.data.receiptId}`, { cookie: alice })).data;
+  assert.deepEqual(receipt.recipientNames.serviceAccounts, ['api_aap']);
+  assert.equal(receipt.recipients, 2);
+  assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { bearer: tok, body: {} })).status, 200);
+  // As responsible: status and burn with its token, not for bob.
+  const r = await create(call, alice, { responsible: [], responsibleServiceAccounts: ['api_aap'] });
+  assert.equal(r.status, 201);
+  assert.equal((await call(`/api/v1/receipts/${r.data.receiptId}`, { cookie: bob })).status, 403);
+  const st = (await call(`/api/v1/receipts/${r.data.receiptId}`, { bearer: tok })).data;
+  assert.deepEqual(st.responsible.serviceAccounts, ['api_aap']);
+  assert.equal((await call(`/api/v1/receipts/${r.data.receiptId}/burn`, { bearer: tok, body: {} })).status, 200);
+  // Deleted and made again under the same name: the new account does not get the old one's secrets.
+  assert.equal((await call('/api/v1/admin/service-accounts/api_aap/delete', { cookie: alice, body: {} })).status, 200);
+  assert.equal((await call(`/api/v1/secrets/${kept.data.id}/reveal`, { bearer: tok, body: {} })).status, 401);
+  assert.equal((await call('/api/v1/admin/service-accounts', { cookie: alice, body: { name: 'api_aap' } })).status, 201);
+  const again = await issue();
+  assert.equal((await call(`/api/v1/secrets/${kept.data.id}/reveal`, { bearer: again, body: {} })).data.error, 'not_recipient');
+});

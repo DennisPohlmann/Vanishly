@@ -2144,6 +2144,132 @@
         }
       }
     },
+    "/v1/people/service-accounts": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "searchServiceAccounts",
+        "summary": "Search service accounts for recipients and responsible",
+        "description": "Only with API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE=true, for signed-in users (not app tokens): the enabled service accounts whose name contains q, at most 20. Put \"name\" into \"recipientServiceAccounts\" or \"responsibleServiceAccounts\" of a new secret. Checked against Vanishly's own list, not the directory. With an API token: needs the scope `create` (a service account's token: `admin` or `services` too).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 64
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/AuditComment"
+          },
+          {
+            "$ref": "#/components/parameters/OnBehalfOf"
+          },
+          {
+            "$ref": "#/components/parameters/Traceparent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Service accounts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "serviceAccounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "The service account's name, e.g. api_aap"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or an app token; with API tokens: `token_required` (API_TOKEN_REQUIRED=true and no API token), `invalid_token` (unknown, revoked or malformed), `token_expired`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            }
+          },
+          "404": {
+            "description": "Service accounts as recipients are off (API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit hit (RATE_LIMIT_CREATE / RATE_LIMIT_READ per RATE_LIMIT_WINDOW and client IP)",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "X-Run-Id": {
+                "$ref": "#/components/headers/RunId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ip_not_allowed` (the API token is bound to other networks), `insufficient_scope` (the token lacks the scope); `ip_denied`: this client IP may not create (CREATE_ALLOWED_IPS / CREATE_DENIED_IPS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tokens": {
       "get": {
         "tags": [
@@ -6402,6 +6528,14 @@
             },
             "description": "Only with sign-in on: groups whose members may open the secret, from RECIPIENTS_GROUPS (Entra: group object ids; with RECIPIENTS_GROUPS=* any group id from GET /v1/groups)"
           },
+          "recipientServiceAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only with API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE=true: names of service accounts (GET /v1/people/service-accounts) whose tokens with the scope `read` may open the secret. Counted with the recipients (RECIPIENTS_MAX, RECIPIENTS_MODE=required); unknown or disabled: 400 unknown_service_account. The full link with its key is still needed"
+          },
           "responsible": {
             "type": "array",
             "items": {
@@ -6418,6 +6552,14 @@
               "maxLength": 200
             },
             "description": "Groups whose members are responsible (like recipientGroups)"
+          },
+          "responsibleServiceAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only with API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE=true: names of service accounts that are responsible: their tokens see the status (`status`) and burn it (`burn`), like responsible people"
           },
           "comment": {
             "type": "string",
@@ -6744,6 +6886,13 @@
                   "type": "string"
                 },
                 "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUPS); only when one is known, and not on receipts from before this field: show the address then"
+              },
+              "serviceAccounts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Service accounts by name (API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE); only when there are any"
               }
             },
             "description": "RECEIPT_ACCESS=signed-in: the responsible people and groups"
@@ -6770,6 +6919,13 @@
                   "type": "string"
                 },
                 "description": "The full name of each of users, in the same order (\"\" unknown), from the people search (RECIPIENTS_USER_GROUPS); only when one is known, and not on receipts from before this field: show the address then"
+              },
+              "serviceAccounts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Service accounts by name (API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE); only when there are any"
               }
             },
             "description": "RECEIPT_ACCESS=signed-in: the recipients (addresses and groups) by name; empty otherwise and for receipts from before this field (recipients keeps the count)"
