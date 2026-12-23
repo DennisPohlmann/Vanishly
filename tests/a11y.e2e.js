@@ -710,6 +710,58 @@ test('WCAG 2.2 AA and flow: local accounts', async () => {
   assert.equal(problems.length, 0, `${problems.length} accessibility problems, see the a11y: lines`);
 });
 
+// "Sign out" in one tab sends the other tabs of the browser to the start page,
+// also with typed text and with AUTH_SESSION_IDLE=0; a sign-out the server
+// did not make (still signed in) leaves them as they are.
+test('"Sign out" signs out the other tabs too', async () => {
+  /** @type {any} */ let handler = null;
+  const { createServer } = await import('node:http');
+  const srv = createServer((req, res) => handler(req, res));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', () => r(undefined)));
+  const base = `http://127.0.0.1:${/** @type {any} */ (srv.address()).port}`;
+  const config = loadConfig({
+    REDIS_URL: redisUrl,
+    REDIS_PREFIX: `signout${process.pid}:`,
+    ACCESS_LOG_ENABLE: 'false',
+    BASE_URL: base,
+    AUTH_PROVIDER: 'local',
+    AUTH_SECRET: 'x'.repeat(40),
+    AUTH_SESSION_IDLE: '0',
+    LOCAL_ADMIN_USERNAME: 'admin@example.com',
+    LOCAL_ADMIN_PASSWORD: 'change-me-admin-password',
+  });
+  const store = await Store.connect(redisUrl, config);
+  const app = createApp({ config, store, theme: loadTheme(config, 'test'), version: 'test' });
+  await app.locals.users.bootstrap();
+  handler = app;
+  const ctx = await browser.newContext();
+  try {
+    const a = await ctx.newPage();
+    await a.goto(`${base}/`);
+    await a.click('#login-card [data-login]');
+    await a.fill('#login-user', 'admin@example.com');
+    await a.fill('#login-password', 'change-me-admin-password');
+    await a.click('#login-card button[type="submit"]');
+    await a.waitForSelector('#create-form');
+    const b = await ctx.newPage();
+    await b.goto(`${base}/`);
+    await b.fill('#secret', 'typed, not sent');
+    // Only the signal, no sign-out: b stays.
+    await a.evaluate(() => localStorage.setItem('vanishly-sign-out', String(Date.now())));
+    await b.waitForTimeout(5500);
+    assert.equal(await b.inputValue('#secret'), 'typed, not sent');
+    await a.click('.nav-menu summary');
+    await a.click('.nav-logout button');
+    await a.waitForURL(`${base}/`);
+    await b.waitForSelector('#login-card');
+    assert.equal(await b.locator('.nav-logout').count(), 0);
+  } finally {
+    await ctx.close();
+    srv.close();
+    await store.close();
+  }
+});
+
 // GENERATOR_EXTENDED_ENABLE switches "Generate specific password" on its own; GENERATOR_* are only its starting values.
 test('"Generate specific password": own switch, generator settings only as defaults', async () => {
   /** @param {Record<string, string>} env */

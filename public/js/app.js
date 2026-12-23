@@ -655,6 +655,50 @@ if (idleForm && !leaving) {
   }, 10_000);
 }
 
+// "Sign out" (and "another account") in one tab signs out the other tabs of
+// this browser too: they go to the start page, unlike the idle sign-out also
+// with an opened secret or typed text. A tab first asks the server, so a
+// refused sign-out clears nothing; tabs without a sign-in are not touched.
+// (form.submit() of the idle sign-out sends no submit event.)
+document.addEventListener('submit', (e) => {
+  if (!(/** @type {HTMLElement} */ (e.target).closest('form.nav-logout, form.nav-switch'))) return;
+  try {
+    localStorage.setItem('vanishly-sign-out', String(Date.now()));
+  } catch {}
+});
+if (document.querySelector('form.nav-logout') && !leaving) {
+  const loaded = Date.now();
+  let asking = false;
+  const follow = async () => {
+    if (asking) return;
+    asking = true;
+    // The sign-out may still be on its way to the server.
+    for (let i = 0; i < 5; i++) {
+      const r = await fetch('/auth/alive', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
+      if (r?.status === 401) {
+        // A silent sign-in (AUTH_AUTO_LOGIN_ENABLE) must not undo it.
+        try {
+          sessionStorage.setItem('vanishly-auto-login', '1');
+        } catch {}
+        return location.replace('/');
+      }
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+    asking = false;
+  };
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'vanishly-sign-out' && e.newValue) follow();
+  });
+  // Back from the back/forward cache after a sign-out (in this tab or another).
+  window.addEventListener('pageshow', (e) => {
+    let at = 0;
+    try {
+      at = Number(localStorage.getItem('vanishly-sign-out')) || 0;
+    } catch {}
+    if (e.persisted && at > loaded) follow();
+  });
+}
+
 /** The people search (RECIPIENTS_USER_GROUPS). */
 const PEOPLE = {
   kind: /** @type {'user'} */ ('user'),
