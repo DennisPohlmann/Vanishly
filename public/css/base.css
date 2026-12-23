@@ -268,6 +268,8 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 .r-list { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
 .r-entry { padding: .1rem .65rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); font-size: .875rem; overflow-wrap: anywhere; }
 .r-group { border-style: dashed; }
+/* A service account's badge inside a pill keeps the pill as high as the others */
+.r-entry .badge, .chip .badge { padding: 0 .45rem; font-size: .75rem; line-height: 1.4; }
 
 /* Responsible (RESPONSIBLE_MODE): a folded section with the same picker */
 .picker-box { border: 1px solid var(--border); border-radius: calc(var(--radius) / 1.5); padding: .6rem .8rem; }
