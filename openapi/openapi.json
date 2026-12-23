@@ -514,11 +514,19 @@
             }
           },
           "503": {
-            "description": "`audit_unavailable`: AUDIT_LOG_FAIL=closed and the audit log cannot be written; nothing was done (a new secret is removed again, a secret is not handed out)",
+            "description": "`audit_unavailable`: AUDIT_LOG_FAIL=closed and the audit log cannot be written; nothing was done (a new secret is removed again, a secret is not handed out); `busy`: the server is already stretching two passphrases (PBKDF2) at once, try again after `Retry-After` (seconds)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "With `busy`: seconds to wait",
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -1282,11 +1290,19 @@
             }
           },
           "503": {
-            "description": "`audit_unavailable`: AUDIT_LOG_FAIL=closed and the audit log cannot be written; nothing was done (a new secret is removed again, a secret is not handed out)",
+            "description": "`audit_unavailable`: AUDIT_LOG_FAIL=closed and the audit log cannot be written; nothing was done (a new secret is removed again, a secret is not handed out); `busy`: the server is already stretching two passphrases (PBKDF2) at once, try again after `Retry-After` (seconds)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "With `busy`: seconds to wait",
+                "schema": {
+                  "type": "integer"
                 }
               }
             }

@@ -138,7 +138,9 @@ plaintext secret: `API_SERVER_CREATE_ENABLE` and `API_SERVER_OPEN_ENABLE`
 (for scripts over the API), `MCP_SERVER_CREATE_ENABLE` and
 `MCP_SERVER_OPEN_ENABLE` (for AI clients over MCP) are off and need `true`.
 API and MCP have their own switches because over MCP the secret also
-passes the AI client and its provider. `false` (or `0`, `no`, `off`)
+passes the AI client and its provider. With a passphrase these four make
+the server stretch it (PBKDF2, about a second each): at most two run at
+once, more answer `503 busy` with `Retry-After: 1`. `false` (or `0`, `no`, `off`)
 switches the others off. `API_CREATE_ENABLE` has a third value,
 `vanishly` (the default): creating only from the form and the Vanishly
 clients. Up to version 3 the API's two were on and were

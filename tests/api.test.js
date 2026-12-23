@@ -737,6 +737,21 @@ test('open a secret from a script with link and passphrase', opts, async () => {
   assert.equal((await call('/api/v1/open', { link, passphrase: 'Sunflower-42' })).status, 404);
 });
 
+test('at most two passphrases are stretched on the server at once', opts, async () => {
+  const { key, payload } = await encryptSecret('db password', 'Sunflower-42');
+  const c = (await call('/api/v1/secrets', { ...payload, views: 1 })).data;
+  const link = `https://ots.example.com/s/${c.id}#${key}`;
+  // Three wrong tries at once: two stretch, the third is turned away before any PBKDF2 work.
+  const rs = await Promise.all([1, 2, 3].map(() => call('/api/v1/open', { link, passphrase: 'wrong' })));
+  const busy = rs.filter((r) => r.status === 503);
+  assert.equal(busy.length, 1);
+  assert.equal(busy[0].data.error, 'busy');
+  assert.equal(busy[0].headers.get('retry-after'), '1');
+  assert.deepEqual(rs.filter((r) => r.status === 403).map((r) => r.data.attemptsLeft).sort(), [1, 2]);
+  // The slots are free again afterwards.
+  assert.equal((await call('/api/v1/open', { link, passphrase: 'Sunflower-42' })).data.secret, 'db password');
+});
+
 // npm test runs this one alone afterwards: it makes the shared Redis read-only for a moment.
 test('Redis refuses writes: nothing is handed out, burn fails, health is 503', opts, async () => {
   const { key, payload } = await encryptSecret('still here', 'pass phrase');

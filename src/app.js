@@ -48,6 +48,10 @@ const CSP = [
 // The API docs (Scalar) set inline styles; only that page allows them.
 const CSP_DOCS = CSP.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
 
+// Server-side passphrase stretches running now, in the whole process (see stretched in createApp).
+let stretching = 0;
+const STRETCH_MAX = 2;
+
 class ApiError extends Error {
   /** @param {number} status @param {string} code @param {string} message @param {Record<string, any>} [extra] */
   constructor(status, code, message, extra = {}) {
@@ -1082,6 +1086,26 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     res.status(201).json({ ...created(s), ...(comment && config.comment.mode !== 'off' ? { comment } : {}) });
   });
 
+  /**
+   * Stretches a passphrase on the server (PBKDF2, about 1 s, up to 3 s at
+   * the 2,000,000 iterations a creator may choose). That runs on libuv's
+   * threadpool (4 threads), which static files and downloads share, so at
+   * most STRETCH_MAX run at once; more get 503 busy right away instead of queuing.
+   * @template T @param {import('express').Response} res @param {() => Promise<T>} fn
+   */
+  const stretched = async (res, fn) => {
+    if (stretching >= STRETCH_MAX) {
+      res.set('Retry-After', '1');
+      throw new ApiError(503, 'busy', 'The server is stretching other passphrases right now; try again in a moment');
+    }
+    stretching++;
+    try {
+      return await fn();
+    } finally {
+      stretching--;
+    }
+  };
+
   // Encrypts on the server for scripts without crypto (curl): the key is
   // returned in the links and forgotten right away.
   api.post('/v1/share', limit('create'), async (req, res) => {
@@ -1122,7 +1146,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       throw new ApiError(400, 'passphrase_too_weak', `The passphrase must also contain: ${missing.join(', ')}`, { missing });
     }
     const { ttl, views } = options(b);
-    const { key, payload } = await encryptSecret(b.secret, pass);
+    const { key, payload } = pass ? await stretched(res, () => encryptSecret(b.secret, pass)) : await encryptSecret(b.secret, pass);
     const s = await store.create(payload, ttl, views, to, { ...(await statusOf(res, resp, rcp)), recipients: rcp.users.length + rcp.groups.length, comment: config.comment.mode !== 'off' ? comment : '' });
     await createdLogged(req, res, s, {
       recipients: people(rcp),
@@ -1197,7 +1221,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     let verifier;
     if (meta.passphrase) {
       if (!b.passphrase) throw new ApiError(400, 'passphrase_required', 'This secret needs its passphrase');
-      pk = await unlockKey(b.passphrase, meta);
+      pk = await stretched(res, () => unlockKey(b.passphrase, meta));
       verifier = await verifierFor(pk, meta);
     }
     const r = await store.reveal(id, verifier, viewerName(res), openerOf(res));
