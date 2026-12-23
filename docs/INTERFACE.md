@@ -204,6 +204,7 @@ All keys start with `REDIS_PREFIX` (default `vanishly:`).
 | `svc:all` | set | the names of all service accounts | kept |
 | `svc:own:<hash>` | set | the names of the service accounts a person or group owns (`<hash>`: the recipient hash of the address or group) | kept |
 | `luser:<address>` | hash | a local account (`AUTH_PROVIDER=local`): `user`, `name`, `pw` (`scrypt$N$r$p$salt$hash`, never the password), `role` (`admin`/`user`), `groups` (one per line), `off`, `created`, `updated`, `sv` (session version: a new password or disabling changes it and ends the sessions) | kept |
+| `lock:user:<sha256>` | string | an admin token is changing this local account (`API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false`); key: SHA-256 of the address | 15 seconds, deleted when done |
 | `luser:all` | set | the addresses of all local accounts | kept |
 | `rl:login:<hash>` | string | failed sign-ins of a local account in this window (HMAC of the address, `LOCAL_LOGIN_ATTEMPTS`) | the window |
 | `tok:u:<hash>`, `tok:all` | set | token ids of a user (HMAC of the address) and of all users | as long as the tokens |

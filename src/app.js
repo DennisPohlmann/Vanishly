@@ -1692,6 +1692,22 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     await ev(req, res, 'api.scope_denied', { outcome: 'denied', reason: 'admin_issues_admin', details: { scope: ADMIN_SCOPE, user: after.user } });
     throw new ApiError(403, 'admin_scope_not_allowed', 'An admin token may not create or promote admins or set their passwords (API_ADMIN_TOKEN_CAN_ISSUE_ADMIN)');
   };
+  /**
+   * Under API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false an admin token changes one
+   * account at a time (Redis lock, all replicas): noAdminByToken checks the
+   * account as it is, and no parallel demote, promote or password reset of the
+   * same account can slip between that check and the write. Returns the unlock.
+   * @param {{ token: boolean }} admin @param {string} user
+   */
+  const lockForToken = async (admin, user) => {
+    if (!admin.token || tokens?.c.adminTokens.canIssueAdmin || !users) return async () => {};
+    const key = `${store.p}lock:user:${createHash('sha256').update(String(user).trim().toLowerCase()).digest('hex')}`;
+    const token = randomBytes(8).toString('hex');
+    if ((await store.redis.set(key, token, { NX: true, PX: 15000 })) !== 'OK') throw new ApiError(409, 'busy', 'This account is being changed by another request; try again');
+    return async () => {
+      if ((await store.redis.get(key)) === token) await store.redis.del(key);
+    };
+  };
   /** The account as it would be with these fields. @param {any} b @param {import('./users.js').LocalUser} u */
   const withFields = (b, u) => ({
     ...u,
@@ -1712,8 +1728,14 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     auditReady();
     const b = req.body || {};
     const user = typeof b.user === 'string' ? b.user.trim().toLowerCase() : '';
-    await noAdminByToken(req, res, admin, null, withFields(b, /** @type {any} */ ({ user, name: user, role: 'user', groups: [] })));
-    const r = await users.create(b);
+    const unlock = await lockForToken(admin, user);
+    /** @type {Awaited<ReturnType<Users['create']>>} */ let r;
+    try {
+      await noAdminByToken(req, res, admin, null, withFields(b, /** @type {any} */ ({ user, name: user, role: 'user', groups: [] })));
+      r = await users.create(b);
+    } finally {
+      await unlock();
+    }
     if ('error' in r) throw usersError(r);
     await ev(req, res, 'admin.user_created', { details: { user: r.user.user, new: Users.view(r.user) }, comment: commentOf(req, req.body) }, true);
     res.status(201).json({ user: Users.view(r.user) });
@@ -1724,10 +1746,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const admin = await adminActor(req, res);
     auditReady();
     const b = req.body || {};
-    const target = await localUserOf(req);
-    if (target.user === admin.user && (b.disabled === true || b.role === 'user')) throw new ApiError(409, 'self', 'You cannot disable or demote yourself');
-    await noAdminByToken(req, res, admin, target, withFields(b, target));
-    const r = await users.update(target.user, b);
+    const unlock = await lockForToken(admin, String(req.params.user));
+    /** @type {Awaited<ReturnType<Users['update']>>} */ let r;
+    try {
+      const target = await localUserOf(req);
+      if (target.user === admin.user && (b.disabled === true || b.role === 'user')) throw new ApiError(409, 'self', 'You cannot disable or demote yourself');
+      await noAdminByToken(req, res, admin, target, withFields(b, target));
+      r = await users.update(target.user, b);
+    } finally {
+      await unlock();
+    }
     if ('error' in r) throw usersError(r);
     const toggled = r.old.disabled !== r.new.disabled;
     const type = toggled ? (r.new.disabled ? 'admin.user_disabled' : 'admin.user_enabled') : 'admin.user_changed';
@@ -1742,9 +1770,16 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (!usersOn || !users) throw disabled();
     const admin = await adminActor(req, res);
     auditReady();
-    const target = await localUserOf(req);
-    await noAdminByToken(req, res, admin, target, target);
-    const r = await users.setPassword(target.user, req.body?.password);
+    const unlock = await lockForToken(admin, String(req.params.user));
+    /** @type {import('./users.js').LocalUser} */ let target;
+    /** @type {Awaited<ReturnType<Users['setPassword']>>} */ let r;
+    try {
+      target = await localUserOf(req);
+      await noAdminByToken(req, res, admin, target, target);
+      r = await users.setPassword(target.user, req.body?.password);
+    } finally {
+      await unlock();
+    }
     if ('error' in r) throw usersError(r);
     // A new password is for a lost or taken account: tokens made with the old one go too.
     const revoked = await revokeTokensOf(req, res, target.user, admin.user, 'password_reset');

@@ -288,6 +288,22 @@ test('admin token with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false: no new admins, no 
   assert.equal((await login(ADMIN, PW)).status, 303, 'the admin password is unchanged');
   const audit = await call('/api/v1/admin/audit?type=api.scope_denied', { cookie: admin });
   assert.ok(audit.data.events.some((/** @type {any} */ e) => e.reason === 'admin_issues_admin'));
+  // No race around the check: the token changes one account at a time (a Redis lock across replicas),
+  // so a demote, a promote and a password reset of one admin cannot interleave between check and write.
+  await users.create({ user: 'xena@example.com', password: 'xenas-password-123', role: 'admin' });
+  const { createHash } = await import('node:crypto');
+  const lock = `${config.redisPrefix}lock:user:${createHash('sha256').update('xena@example.com').digest('hex')}`;
+  await store.redis.set(lock, 'other-request', { PX: 15000 });
+  const busy = (/** @type {any} */ r) => assert.deepEqual([r.status, r.data.error], [409, 'busy']);
+  busy(await byToken('/api/v1/admin/users/xena@example.com', { role: 'user' }));
+  busy(await byToken('/api/v1/admin/users/xena@example.com/password', { password: 'token-set-password' }));
+  busy(await byToken('/api/v1/admin/users', { user: 'Xena@example.com', password: 'xenas-password-123' }));
+  assert.equal(await store.redis.get(lock), 'other-request', 'a refused request leaves the other lock alone');
+  await store.redis.del(lock);
+  assert.equal((await byToken('/api/v1/admin/users/xena@example.com', { role: 'user' })).status, 200);
+  assert.equal(await store.redis.exists(lock), 0, 'released after the change');
+  denied(await byToken('/api/v1/admin/users/xena@example.com', { role: 'admin' }));
+  assert.equal(await store.redis.exists(lock), 0, 'released after a refusal');
   // A signed-in admin still may.
   assert.equal((await call('/api/v1/admin/users/dave@example.com', { cookie: admin, body: { role: 'admin' } })).status, 200);
 });

@@ -5731,7 +5731,7 @@
             }
           },
           "409": {
-            "description": "`exists`",
+            "description": "`exists`; `busy`: with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false an admin token changes one account at a time; another request is changing it, try again",
             "content": {
               "application/json": {
                 "schema": {
@@ -5928,7 +5928,7 @@
             }
           },
           "409": {
-            "description": "`last_admin`, `self`",
+            "description": "`last_admin`, `self`; `busy`: with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false an admin token changes one account at a time; another request is changing it, try again",
             "content": {
               "application/json": {
                 "schema": {
@@ -6096,6 +6096,16 @@
           },
           "404": {
             "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`busy`: with API_ADMIN_TOKEN_CAN_ISSUE_ADMIN=false an admin token changes one account at a time; another request is changing it, try again",
             "content": {
               "application/json": {
                 "schema": {

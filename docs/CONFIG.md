@@ -362,7 +362,7 @@ Need sign-in. See [API tokens](#api-tokens) below.
 | `API_ADMIN_TOKEN_ENABLE` | `true` (with admins) | The scope `admin` for service accounts' tokens: every admin function over the API; and `services`: only service accounts (for pipelines, never `admin`). Only a signed-in admin can give them. Needs `API_SERVICE_ACCOUNT_ENABLE`, admins and `ADMIN_ENABLE`: unset it is off without them, an explicit `true` is an error |
 | `API_ADMIN_TOKEN_REQUIRE_IP` | `true` | Admin tokens (`admin`, `services`) must name the IP networks they work from, in the request itself: the service account's networks (which its owners may edit) are not taken over |
 | `API_ADMIN_TOKEN_MAX_EXPIRY` | `90d` | Longest lifetime of an admin token (`admin`, `services`) (`d`, `w`, `mo`, `y`; [durations](#durations)); like `API_TOKEN_MAX_EXPIRY` also for existing tokens |
-| `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens and, with `AUTH_PROVIDER=local`, create or promote admin accounts and set their passwords (`false`: only a signed-in admin) |
+| `API_ADMIN_TOKEN_CAN_ISSUE_ADMIN` | `true` | An admin token may issue further admin tokens and, with `AUTH_PROVIDER=local`, create or promote admin accounts and set their passwords (`false`: only a signed-in admin; an admin token then changes one account at a time, a parallel change of the same account gets `409 busy`) |
 | `API_ADMIN_COMMENT` | `required` | Every admin API call with a token needs `X-Audit-Comment` (`optional`: not) |
 
 The container sets `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000` and
