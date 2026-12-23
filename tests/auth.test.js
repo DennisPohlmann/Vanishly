@@ -512,6 +512,16 @@ test('RECIPIENTS_USER_GROUPS: people search from one group, picked person can op
   const onlyHome = String((await only.call('/', { cookie: (await only.login(ALICE)).cookie })).data);
   assert.match(onlyHome, /id="people-results" role="listbox"/);
   assert.doesNotMatch(onlyHome, /id="recipient-add"/);
+  // RESPONSIBLE_DIRECTORY_ONLY: unset it follows RECIPIENTS_DIRECTORY_ONLY, set it decides for "Responsible" alone.
+  const home2 = async (/** @type {Record<string, string>} */ env) => {
+    const a = await startApp({ RECIPIENTS_USER_GROUPS: IT, ENTRA_GRAPH_ENABLE: 'true', RESPONSIBLE_MODE: 'optional', ...env });
+    const h = String((await a.call('/', { cookie: (await a.login(ALICE)).cookie })).data);
+    return [/id="recipient-add"/.test(h), /id="responsible-add"/.test(h)];
+  };
+  assert.deepEqual(await home2({}), [true, true]);
+  assert.deepEqual(await home2({ RECIPIENTS_DIRECTORY_ONLY: 'true' }), [false, false]);
+  assert.deepEqual(await home2({ RECIPIENTS_DIRECTORY_ONLY: 'true', RESPONSIBLE_DIRECTORY_ONLY: 'false' }), [false, true]);
+  assert.deepEqual(await home2({ RESPONSIBLE_DIRECTORY_ONLY: 'true' }), [true, false]);
   // The address from the search is the one Bob signs in with.
   const c = await create(call, alice, { recipients: [found.data.people[0].user] });
   assert.equal(c.status, 201);
@@ -608,6 +618,20 @@ test('UPN and mail both work as recipient; RECIPIENTS_DIRECTORY_ONLY refuses unk
   delete mock.mail[BOB.oid];
   const bob = (await login(BOB)).cookie;
   for (const c of [byUpn, byMail]) assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).status, 200);
+  // RESPONSIBLE_DIRECTORY_ONLY on its own: only responsible people are checked.
+  const env = { AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost' };
+  assert.throws(() => loadConfig({ ...env, RESPONSIBLE_MODE: 'optional', RESPONSIBLE_DIRECTORY_ONLY: 'true' }), /RESPONSIBLE_DIRECTORY_ONLY needs .*ENTRA_GRAPH_ENABLE=true/);
+  assert.throws(() => loadConfig({ ...env, ENTRA_GRAPH_ENABLE: 'true', RESPONSIBLE_DIRECTORY_ONLY: 'true' }), /RESPONSIBLE_DIRECTORY_ONLY needs RESPONSIBLE_MODE/);
+  const resp = await startApp({ ENTRA_GRAPH_ENABLE: 'true', RESPONSIBLE_MODE: 'optional', RESPONSIBLE_DIRECTORY_ONLY: 'true' });
+  const ra = (await resp.login(ALICE)).cookie;
+  const rNo = await create(resp.call, ra, { recipients: ['nobody@example.com'], responsible: ['nobody@example.com'] });
+  assert.deepEqual([rNo.status, rNo.data.error, rNo.data.responsible], [400, 'unknown_responsible', 'nobody@example.com']);
+  assert.equal((await create(resp.call, ra, { recipients: ['nobody@example.com'], responsible: ['bob@example.com'] })).status, 201);
+  // RECIPIENTS_DIRECTORY_ONLY with RESPONSIBLE_DIRECTORY_ONLY=false: only recipients are checked.
+  const rcp = await startApp({ ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true', RESPONSIBLE_MODE: 'optional', RESPONSIBLE_DIRECTORY_ONLY: 'false' });
+  const rc = (await rcp.login(ALICE)).cookie;
+  assert.equal((await create(rcp.call, rc, { recipients: ['bob@example.com'], responsible: ['nobody@example.com'] })).status, 201);
+  assert.equal((await create(rcp.call, rc, { recipients: ['nobody@example.com'] })).data.error, 'unknown_recipient');
   // Graph down: a clear error, nothing created.
   const down = await startApp({ ENTRA_GRAPH_ENABLE: 'true', RECIPIENTS_DIRECTORY_ONLY: 'true', ENTRA_GRAPH_URL: 'http://127.0.0.1:9' });
   const da = (await down.login(ALICE)).cookie;

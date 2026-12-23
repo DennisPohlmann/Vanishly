@@ -591,7 +591,7 @@ test('AUTH_PROVIDER=local: a valid setup, the first admin, password rules', () =
 });
 
 test('AUTH_PROVIDER=local: every setting of the OpenID Connect providers stops the start, naming both', () => {
-  const oidcOnly = [...SETTINGS.filter((k) => /^(ENTRA|OIDC|DIRECTORY)_/.test(k)), 'AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DIRECTORY_ONLY'];
+  const oidcOnly = [...SETTINGS.filter((k) => /^(ENTRA|OIDC|DIRECTORY)_/.test(k)), 'AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DIRECTORY_ONLY', 'RESPONSIBLE_DIRECTORY_ONLY'];
   assert.ok(oidcOnly.length > 25);
   for (const k of oidcOnly) assert.throws(() => loadConfig({ ...LOCAL, [k]: 'x' }), new RegExp(`^Error: ${k} does not apply to AUTH_PROVIDER=local`), k);
 });

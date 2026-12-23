@@ -359,6 +359,8 @@ config:
   RESPONSIBLE_USERS_FILTER: ""
   # Group search of the responsible field: only names matching this regular expression are offered and accepted (RECIPIENTS_GROUPS_FILTER).
   RESPONSIBLE_GROUPS_FILTER: ""
+  # Only addresses of users in the directory as responsible: true or false (RECIPIENTS_DIRECTORY_ONLY).
+  RESPONSIBLE_DIRECTORY_ONLY: ""
   # Who sees the status page: link or signed-in (signed-in with sign-in, else link).
   RECEIPT_ACCESS: ""
   # == Audit log (docs/CONFIG.md#audit-log)

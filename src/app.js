@@ -691,7 +691,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
    * People and groups of a new secret (recipients or responsible), checked
    * the same way and returned as hashes, with what the status page shows.
    * @param {unknown} usersIn @param {unknown} groupsIn @param {import('express').Response} res
-   * @param {{ field: string, groupField: string, mode: string, code: string, what: string, required: string, filter?: RegExp | null }} k
+   * @param {{ field: string, groupField: string, mode: string, code: string, what: string, required: string, filter?: RegExp | null, directoryOnly: boolean }} k
    */
   const peopleOf = async (usersIn, groupsIn, res, k) => {
     const users = usersIn ?? [];
@@ -720,9 +720,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       ids.add(auth.hash('u', u));
       names.push(String(u).trim().toLowerCase());
     }
-    // RECIPIENTS_DIRECTORY_ONLY: every address must be a user in the directory;
+    // RECIPIENTS_/RESPONSIBLE_DIRECTORY_ONLY: every address must be a user in the directory;
     // their UPN and mail both count, whichever was entered.
-    if (auth.c.directoryOnly && names.length) {
+    if (k.directoryOnly && names.length) {
       const found = await Promise.all(
         names.map((u) =>
           auth.findUser(u).catch((err) => {
@@ -755,13 +755,13 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   };
   /** "recipients" (addresses) and "recipientGroups": who may open it. @param {any} b @param {import('express').Response} res */
   const recipientsOf = (b, res) =>
-    peopleOf(b.recipients, b.recipientGroups, res, { field: 'recipients', groupField: 'recipientGroups', mode: auth?.c.recipients || 'optional', code: 'recipient', what: 'recipient', required: 'This server requires at least one recipient' });
+    peopleOf(b.recipients, b.recipientGroups, res, { field: 'recipients', groupField: 'recipientGroups', mode: auth?.c.recipients || 'optional', code: 'recipient', what: 'recipient', directoryOnly: Boolean(auth?.c.directoryOnly), required: 'This server requires at least one recipient' });
   /**
    * "responsible" and "responsibleGroups" (RESPONSIBLE_MODE): who looks after it:
    * may see the status and burn it (RECEIPT_ACCESS=signed-in).
    * @param {any} b @param {import('express').Response} res
    */
-  const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', mode: config.responsible, code: 'responsible', what: 'responsible person', filter: auth?.c.responsibleFilter.users, required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
+  const responsibleOf = (b, res) => peopleOf(b.responsible, b.responsibleGroups, res, { field: 'responsible', groupField: 'responsibleGroups', mode: config.responsible, code: 'responsible', what: 'responsible person', filter: auth?.c.responsibleFilter.users, directoryOnly: Boolean(auth?.c.responsibleDirectoryOnly), required: 'This server requires at least one responsible person or group (responsible or responsibleGroups): who may see the status and burn the secret' });
   /**
    * What the receipt keeps for the status page (RECEIPT_ACCESS=signed-in):
    * the creator, the responsible people, the recipients and their names to show.
@@ -2660,8 +2660,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
           `<label for="${ids.email}">${escapeHtml(t['home.recipientPerson'])}</label>` +
           `<div class="copy-row combo"><input type="text" id="${ids.email}" maxlength="254" autocomplete="off" spellcheck="false" ` +
           `role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${ids.results}" aria-describedby="${ids.peopleHint} ${ids.hint}">` +
-          // RECIPIENTS_DIRECTORY_ONLY: people are picked from the search like groups (Enter still takes a full address), no "Add".
-          (auth.c.directoryOnly && !owners ? '' : `<button type="button" class="btn" id="${ids.add}">${escapeHtml(t['home.recipientAdd'])}</button>`) +
+          // RECIPIENTS_/RESPONSIBLE_DIRECTORY_ONLY: people are picked from the search like groups (Enter still takes a full address), no "Add".
+          (!owners && (kind === 'responsible' ? auth.c.responsibleDirectoryOnly : auth.c.directoryOnly) ? '' : `<button type="button" class="btn" id="${ids.add}">${escapeHtml(t['home.recipientAdd'])}</button>`) +
           `<ul class="suggestions" id="${ids.results}" role="listbox" aria-label="${escapeHtml(t['home.peopleResults'])}" hidden></ul></div>` +
           `<div class="hint" id="${ids.peopleHint}">${escapeHtml(t['home.peopleHint'])}</div>` +
           `<div class="suggestion-status" id="${ids.status}" role="status"></div>`

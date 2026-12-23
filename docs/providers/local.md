@@ -34,8 +34,8 @@ group names an admin gives the users), `RECIPIENTS_DOMAINS`, `ADMIN_USERS`,
 `<NAME> does not apply to AUTH_PROVIDER=local`): every `ENTRA_*`, `OIDC_*`
 and `DIRECTORY_*` setting, `AUTH_ALLOWED_DOMAINS`, `AUTH_LOGOUT` (the
 sign-out is always local), `AUTH_AUTO_LOGIN_ENABLE`, `AUTH_API_AUDIENCE` (scripts
-use Vanishly's own API tokens, `API_TOKEN_ENABLE=true`), `RECIPIENTS_USER_GROUPS`
-and `RECIPIENTS_DIRECTORY_ONLY` (no directory), and `RECIPIENTS_GROUPS=*`
+use Vanishly's own API tokens, `API_TOKEN_ENABLE=true`), `RECIPIENTS_USER_GROUPS`,
+`RECIPIENTS_DIRECTORY_ONLY` and `RESPONSIBLE_DIRECTORY_ONLY` (no directory), and `RECIPIENTS_GROUPS=*`
 (no group search). The other way round, a `LOCAL_*` setting with another
 `AUTH_PROVIDER` stops the start too.
 

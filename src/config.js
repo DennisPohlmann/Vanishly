@@ -398,7 +398,7 @@ export const SETTINGS = [
   'DIRECTORY_CLIENT_ID', 'DIRECTORY_CLIENT_SECRET', 'DIRECTORY_CLIENT_SECRET_FILE', 'DIRECTORY_API_TOKEN',
   'DIRECTORY_API_TOKEN_FILE', 'DIRECTORY_GOOGLE_CREDENTIALS_FILE', 'DIRECTORY_GOOGLE_ADMIN',
   'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_SESSION_IDLE', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_OPEN_ENABLE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS', 'RECIPIENTS_GROUPS_FILTER',
-  'RESPONSIBLE_OPEN_ENABLE', 'RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER',
+  'RESPONSIBLE_OPEN_ENABLE', 'RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER', 'RESPONSIBLE_DIRECTORY_ONLY',
   'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
   'ADMIN_USERS', 'ADMIN_GROUPS', 'ADMIN_AUDIT_VIEW_ENABLE', 'ADMIN_BURN_ENABLE',
   'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
@@ -558,7 +558,7 @@ const PRESETS = {
 // local: Vanishly's own user accounts (src/users.js), no OpenID Connect.
 export const PROVIDERS = ['entra', ...Object.keys(PRESETS), 'local'];
 // What only the OpenID Connect providers use: refused with AUTH_PROVIDER=local.
-const OIDC_ONLY = ['AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DIRECTORY_ONLY'];
+const OIDC_ONLY = ['AUTH_ALLOWED_DOMAINS', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DIRECTORY_ONLY', 'RESPONSIBLE_DIRECTORY_ONLY'];
 
 /**
  * A group value as it is compared and hashed (the same in config, token and form).
@@ -827,6 +827,9 @@ function authConfig(env, baseUrl) {
   // Only addresses of users in the directory (Entra: UPN or mail, checked in Graph).
   const directoryOnly = named('RECIPIENTS_DIRECTORY_ONLY', () => flag(env.RECIPIENTS_DIRECTORY_ONLY, false));
   if (directoryOnly && !graph) throw new Error('RECIPIENTS_DIRECTORY_ONLY needs AUTH_PROVIDER=entra with ENTRA_GRAPH_ENABLE=true (the addresses are checked in Microsoft Graph)');
+  // The same for responsible people; unset, it follows RECIPIENTS_DIRECTORY_ONLY.
+  const responsibleDirectoryOnly = env.RESPONSIBLE_DIRECTORY_ONLY ? named('RESPONSIBLE_DIRECTORY_ONLY', () => flag(env.RESPONSIBLE_DIRECTORY_ONLY, false)) : directoryOnly;
+  if (responsibleDirectoryOnly && !graph) throw new Error('RESPONSIBLE_DIRECTORY_ONLY needs AUTH_PROVIDER=entra with ENTRA_GRAPH_ENABLE=true (the addresses are checked in Microsoft Graph)');
   // The address shown for a person: the UPN (the sign-in name) or the mail address.
   const showAddress = env.ENTRA_SHOW_ADDRESS || 'upn';
   if (!/^(upn|mail)$/.test(showAddress)) throw new Error('ENTRA_SHOW_ADDRESS: upn or mail');
@@ -933,6 +936,7 @@ function authConfig(env, baseUrl) {
     logout: /** @type {'provider' | 'local'} */ (logout),
     showMail: entra && showAddress === 'mail',
     directoryOnly,
+    responsibleDirectoryOnly,
     // A visitor who is not signed in is signed in silently (prompt=none) when
     // the provider still knows them; otherwise the page stays as it is.
     autoLogin: named('AUTH_AUTO_LOGIN_ENABLE', () => flag(env.AUTH_AUTO_LOGIN_ENABLE, false)),
@@ -1581,6 +1585,7 @@ export function loadConfig(env = process.env) {
   const respFilter = ['RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER'].find((k) => env[k]);
   if (respFilter && config.responsible === 'off') throw new Error(`${respFilter} needs RESPONSIBLE_MODE=optional or required`);
   if (config.auth?.responsibleOpen && config.responsible === 'off') throw new Error('RESPONSIBLE_OPEN_ENABLE needs RESPONSIBLE_MODE=optional or required');
+  if (env.RESPONSIBLE_DIRECTORY_ONLY && config.responsible === 'off') throw new Error('RESPONSIBLE_DIRECTORY_ONLY needs RESPONSIBLE_MODE=optional or required');
   if (!config.auth && config.statusAccess === 'signed-in') throw new Error('RECEIPT_ACCESS=signed-in needs sign-in (AUTH_PROVIDER)');
   if (auth?.tokens?.comment === 'required' && !config.audit) throw new Error('API_TOKEN_COMMENT=required needs AUDIT_LOG_ENABLE=true (the comment goes into the audit log)');
   if (auth && config.audit === null && env.ADMIN_AUDIT_VIEW_ENABLE && flag(env.ADMIN_AUDIT_VIEW_ENABLE, true)) throw new Error('ADMIN_AUDIT_VIEW_ENABLE needs AUDIT_LOG_ENABLE=true');

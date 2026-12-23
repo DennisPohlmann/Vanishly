@@ -94,6 +94,8 @@ for `john.doe@example.com` opens for the account `jdoe@example.com`
 recipient and responsible person is looked up in Graph (`userPrincipalName`
 or `mail`) when the secret is created, and both the UPN and the mail of the
 user found are stored. Mail aliases (`proxyAddresses`) are not matched.
+`RESPONSIBLE_DIRECTORY_ONLY` sets this for responsible people on its own
+(unset, it follows `RECIPIENTS_DIRECTORY_ONLY`).
 
 ## Groups
 
