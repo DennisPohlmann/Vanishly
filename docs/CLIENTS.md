@@ -16,7 +16,7 @@ switches them on.
 |---|---|---|---|
 | Command line (Go) | binaries for 14 platforms | `<your server>/downloads` or the GitHub release | [clients/go/cmd/vanishly](../clients/go/cmd/vanishly) |
 | Python 3.9+ | `vanishly` (PyPI), with the command line tool | `pip install vanishly` | [clients/python](../clients/python) |
-| Go | `github.com/DennisPohlmann/vanishly/clients/go/v5` | `go get github.com/DennisPohlmann/vanishly/clients/go/v5` | [clients/go](../clients/go) |
+| Go | `github.com/DennisPohlmann/vanishly/clients/go/v6` | `go get github.com/DennisPohlmann/vanishly/clients/go/v6` | [clients/go](../clients/go) |
 | JavaScript / TypeScript | `vanishly` (npm), browsers, Node.js 20+, Deno, Bun | `npm install vanishly` | [clients/js](../clients/js) |
 | Ruby 3.1+ | `vanishly` (RubyGems) | `gem install vanishly` | [clients/ruby](../clients/ruby) |
 | Java 17+ | `io.github.dennispohlmann:vanishly` (Maven Central) | Maven/Gradle dependency | [clients/java](../clients/java) |

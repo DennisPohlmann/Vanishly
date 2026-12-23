@@ -10,7 +10,7 @@ Standard library only (and `golang.org/x/term` for the command line).
 ## Command line
 
 ```bash
-go install github.com/DennisPohlmann/vanishly/clients/go/v5/cmd/vanishly@latest
+go install github.com/DennisPohlmann/vanishly/clients/go/v6/cmd/vanishly@latest
 # or a ready binary for Windows, macOS, Linux, FreeBSD: <your server>/downloads
 vanishly share 's3cret' --url https://ots.example.com --ttl 3600 --views 1
 vanishly help
@@ -23,7 +23,7 @@ All commands and flags:
 ## Library
 
 ```go
-import vanishly "github.com/DennisPohlmann/vanishly/clients/go/v5"
+import vanishly "github.com/DennisPohlmann/vanishly/clients/go/v6"
 
 c, err := vanishly.New("https://ots.example.com", "") // token vnly_... with sign-in
 res, err := c.Create(ctx, "s3cret", "", vanishly.Options{TTL: 3600, Views: 1})
