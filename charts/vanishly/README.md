@@ -47,6 +47,13 @@ new one. Rename them in your values before `helm upgrade`, as `--reuse-values`
 keeps the old keys: the table and a `sed` command are in
 [CONFIG.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/CONFIG.md#upgrading-to-50-renamed-settings).
 
+**Update to 6.0:** `networkPolicy.enabled` is now `true` by default, so
+only the Vanishly pods reach the bundled Redis (`networkPolicy.enabled=false`
+keeps the old behaviour), and `config.API_CREATE_ENABLE` defaults to
+`vanishly`, so scripts without a Vanishly client get `403 client_required`
+when they create secrets. The whole list is in
+[INSTALLATION.md](https://github.com/DennisPohlmann/Vanishly/blob/main/docs/INSTALLATION.md#7-update).
+
 Uninstall: `helm uninstall vanishly -n vanishly`.
 
 ## What it runs
