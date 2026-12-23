@@ -274,7 +274,9 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .mode-toggle:focu
 .picker-box > summary { cursor: pointer; font-weight: 600; }
 .picker-box > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .picker-box[open] > summary { margin-bottom: .6rem; }
-.picker-box .recipients { margin: 0; }
+.picker-box .recipients { margin: 0; border: 0; padding: 0; }
+/* The summary already names the section: the legend stays for screen readers only. */
+.picker-box .recipients > legend { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Status page: who created it and who is responsible, and the history */
 .r-people { display: grid; gap: .5rem; margin: 0 0 1rem; }
