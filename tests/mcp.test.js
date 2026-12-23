@@ -110,6 +110,8 @@ test('initialize (2025-11-25, 2025-06-18), ping, tools/list, notifications', asy
     r = await rpc(f.base, { jsonrpc: '2.0', id: 4, method: 'tools/list' }, LEGACY);
     assert.deepEqual(r.body.result.tools.map((/** @type {any} */ t) => t.name), ['create_secret', 'get_secret_status', 'burn_secret']);
     for (const t of r.body.result.tools) assert.equal(t.inputSchema.additionalProperties, false, t.name);
+    // create_secret takes what /v1/share takes, service accounts as recipients and responsible too.
+    for (const k of ['recipientServiceAccounts', 'responsibleServiceAccounts']) assert.ok(r.body.result.tools[0].inputSchema.properties[k], k);
     assert.equal((await rpc(f.base, { jsonrpc: '2.0', id: 5, method: 'nope' }, LEGACY)).body.error.code, -32601);
     assert.equal((await rpc(f.base, [{ jsonrpc: '2.0', id: 6, method: 'ping' }])).status, 400);
     assert.equal((await rpc(f.base, '{"jsonrpc":')).status, 400);
