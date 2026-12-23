@@ -1642,6 +1642,53 @@ test('AUDIT_LOG_FAIL=closed: no secret, no reveal and no token without its event
   oa.fd = null;
 });
 
+test('AUDIT_LOG_FAIL=closed: policy, service account and rotation changes whose event fails are undone', opts, async () => {
+  const a = await adminApp();
+  const alice = await a.login(ALICE);
+  const bob = await a.login(BOB);
+  const audit = /** @type {any} */ (a.audit);
+  const log = audit.log.bind(audit);
+  /** @param {string} type @param {() => Promise<any>} run */
+  const refused = async (type, run) => {
+    audit.log = async (/** @type {any} */ e) => {
+      if (e.type === type) throw new Error('sink down');
+      return log(e);
+    };
+    try {
+      const r = await run();
+      assert.deepEqual([r.status, r.data.error], [503, 'audit_unavailable'], type);
+    } finally {
+      audit.log = log;
+    }
+  };
+  const svc = (/** @type {string} */ path = '', /** @type {any} */ body = undefined) => a.call(`/api/v1/admin/service-accounts${path}`, { cookie: alice, body });
+  const svcs = async () => (await svc()).data.services;
+  const policies = async () => (await a.call('/api/v1/admin/token-policies', { cookie: alice })).data.policies;
+
+  await refused('admin.token_policy_changed', () => a.call('/api/v1/admin/token-policies', { cookie: alice, body: { type: 'user', subject: 'bob@example.com', scopes: ['read'] } }));
+  assert.deepEqual(await policies(), [], 'no policy');
+  assert.equal((await a.call('/api/v1/admin/token-policies', { cookie: alice, body: { type: 'user', subject: 'bob@example.com', scopes: ['read'], max: 2 } })).status, 200);
+  const pol = await policies();
+  await refused('admin.token_policy_changed', () => a.call('/api/v1/admin/token-policies', { cookie: alice, body: { type: 'user', subject: 'bob@example.com', scopes: ['create'] } }));
+  await refused('admin.token_policy_deleted', () => a.call('/api/v1/admin/token-policies', { cookie: alice, body: { type: 'user', subject: 'bob@example.com', remove: true } }));
+  assert.deepEqual(await policies(), pol, 'the policy as it was');
+
+  await refused('admin.service_created', () => svc('', { name: 'api_x', owners: ['bob@example.com'] }));
+  assert.deepEqual(await svcs(), [], 'not created');
+  assert.deepEqual((await a.call('/api/v1/service-accounts', { cookie: bob })).data.services, [], 'no owner index left');
+  assert.equal((await svc('', { name: 'api_x', owners: ['bob@example.com'], note: 'n' })).status, 201);
+  const t = (await svc('/api_x/tokens', { name: 'ci', scopes: ['create'] })).data;
+  const was = await svcs();
+  await refused('admin.service_changed', () => svc('/api_x', { owners: ['carol@example.com'], note: 'changed', enabled: false }));
+  await refused('admin.service_deleted', () => svc('/api_x/delete', {}));
+  assert.deepEqual(await svcs(), was, 'the service account as it was');
+  assert.equal((await a.call('/api/v1/service-accounts', { cookie: bob })).data.services.length, 1, 'bob still owns it');
+  await refused('admin.service_token_rotated', () => svc(`/api_x/tokens/${t.id}/rotate`, {}));
+  const toks = (await svc('/api_x/tokens')).data.tokens;
+  assert.deepEqual(toks.filter((/** @type {any} */ x) => x.state === 'active').map((/** @type {any} */ x) => x.id), [t.id], 'the old token works, the new one is revoked');
+  assert.equal((await a.call('/api/v1/me', { bearer: t.token })).data.signedIn, true);
+});
+
 test('everything off: no run id header, no token or admin endpoints, no comment field', opts, async () => {
   const a = await startApp({}, { noAudit: true });
   const cookie = await a.login(ALICE);

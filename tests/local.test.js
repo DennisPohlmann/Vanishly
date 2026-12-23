@@ -97,7 +97,7 @@ async function startApp(env = {}) {
   };
   /** @param {string} user @param {string} password @param {string} [cookie] */
   const login = (user, password, cookie) => form('/auth/login', { user, password, return: '/admin' }, { cookie });
-  return { base, call, form, login, users, store, config };
+  return { base, call, form, login, users, store, config, app };
 }
 
 test('password hashes: scrypt with salt and parameters, constant-time check, tampered parameters refused', async () => {
@@ -177,6 +177,56 @@ test('lockout: LOCAL_LOGIN_ATTEMPTS per account, also for the right password; cl
   assert.equal((await login(ADMIN, PW)).status, 303);
   for (let i = 0; i < 3; i++) await login('ghost@example.com', 'bad-password-1');
   assert.equal((await login('ghost@example.com', 'bad-password-1')).status, 429);
+});
+
+/**
+ * The audit sink fails for events of this type only (AUDIT_LOG_FAIL=closed, the default).
+ * @param {any} app @param {string} type
+ */
+function failEvent(app, type) {
+  const audit = app.locals.audit;
+  const log = audit.log.bind(audit);
+  audit.log = async (/** @type {any} */ e) => {
+    if (e.type === type) throw new Error('sink down');
+    return log(e);
+  };
+  return () => void (audit.log = log);
+}
+
+test('AUDIT_LOG_FAIL=closed: an account change whose event fails is undone, its tokens stay', opts, async () => {
+  const { call, login, form, users, app } = await startApp({ API_TOKEN_ENABLE: 'true' });
+  const admin = (await login(ADMIN, PW)).cookie;
+  assert.equal((await call('/api/v1/admin/users', { cookie: admin, body: { user: 'carol@example.com', password: 'carols-password-1' } })).status, 201);
+  const carol = (await login('carol@example.com', 'carols-password-1')).cookie;
+  const tok = (await call('/api/v1/tokens', { cookie: carol, body: { name: 'ci', scopes: ['create'], expires: '30d' } })).data.token;
+  const before = await users.get('carol@example.com');
+  const refused = async (/** @type {string} */ type, /** @type {() => Promise<any>} */ run) => {
+    const restore = failEvent(app, type);
+    try {
+      const r = await run();
+      assert.equal(r.status, 503, type);
+      assert.equal(r.data.error, 'audit_unavailable');
+    } finally {
+      restore();
+    }
+  };
+  await refused('admin.user_created', () => call('/api/v1/admin/users', { cookie: admin, body: { user: 'mallory@example.com', password: 'mallorys-password-1', role: 'admin' } }));
+  assert.equal(await users.get('mallory@example.com'), null, 'not created');
+  assert.ok(!(await users.list()).some((u) => u.user === 'mallory@example.com'));
+  await refused('admin.user_changed', () => call('/api/v1/admin/users/carol@example.com', { cookie: admin, body: { role: 'admin', name: 'Carol' } }));
+  await refused('admin.user_disabled', () => call('/api/v1/admin/users/carol@example.com', { cookie: admin, body: { disabled: true } }));
+  await refused('admin.user_password_reset', () => call('/api/v1/admin/users/carol@example.com/password', { cookie: admin, body: { password: 'a-new-password-for-carol' } }));
+  await refused('admin.user_deleted', () => call('/api/v1/admin/users/carol@example.com/delete', { cookie: admin, body: {} }));
+  // Carol's own password change from the settings page.
+  const restore = failEvent(app, 'auth.password_changed');
+  const own = await form('/settings/password', { current: 'carols-password-1', password: 'carols-new-password', repeat: 'carols-new-password' }, { cookie: carol });
+  restore();
+  assert.equal(own.status, 500, 'the error page, not the success page');
+  // Everything as before: the same record (password, sessions), the session and the token still work.
+  assert.deepEqual(await users.get('carol@example.com'), before);
+  assert.equal((await users.login('carol@example.com', 'carols-password-1')).ok, true);
+  assert.equal((await call('/api/v1/me', { cookie: carol })).data.user, 'carol@example.com');
+  assert.equal((await call('/api/v1/me', { bearer: tok })).data.user, 'carol@example.com', 'the token was not revoked');
 });
 
 test('admin API: users, last admin, self, disabled and new passwords end sessions, tokens revoked', opts, async () => {

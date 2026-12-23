@@ -272,6 +272,21 @@ export class Users {
   }
 
   /**
+   * Puts an account back as it was (old), or removes it (null): the undo of a
+   * change whose audit event could not be written (AUDIT_LOG_FAIL=closed).
+   * @param {string} user @param {LocalUser | null} old
+   */
+  async restore(user, old) {
+    const m = this.redis.multi().del(this.key(user));
+    if (!old) m.sRem(`${this.p}luser:all`, user);
+    else {
+      m.hSet(this.key(user), { user: old.user, name: old.name, pw: old.pw, role: old.role, groups: old.groups.join('\n'), off: old.disabled ? '1' : '0', created: String(old.created), updated: String(old.updated), sv: old.sv });
+      m.sAdd(`${this.p}luser:all`, user);
+    }
+    await m.exec();
+  }
+
+  /**
    * The account for this address and password, or null. Unknown and
    * disabled accounts cost the same hash as a wrong password.
    * @param {unknown} user @param {unknown} pw

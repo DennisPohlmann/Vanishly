@@ -497,12 +497,28 @@ export class Tokens {
     if (max !== null && (!Number.isInteger(max) || max < 0 || max > 1000)) return { error: 'invalid_max', message: 'max: 0 to 1000 (0 = no limit), or empty for the default' };
     /** @type {StoredPolicy} */
     const now = { type: b.type, subject: b.subject, scopes, max, by, at: Date.now() };
+    await this.putPolicy(now);
+    return { old, new: now };
+  }
+
+  /** @param {StoredPolicy} p */
+  async putPolicy(p) {
+    const key = this.hash(p.type === 'user' ? 'u' : 'g', p.subject);
     await this.redis
       .multi()
-      .hSet(k, { type: now.type, subject: now.subject, scopes: scopes.join(' '), max: max === null ? '' : String(max), by, at: String(now.at), v: '2' })
+      .hSet(`${this.p}tokpol:${key}`, { type: p.type, subject: p.subject, scopes: p.scopes.join(' '), max: p.max === null ? '' : String(p.max), by: p.by, at: String(p.at), v: '2' })
       .sAdd(`${this.p}tokpol:all`, key)
       .exec();
-    return { old, new: now };
+  }
+
+  /**
+   * Puts a policy back as it was (old), or removes it (null): the undo of a
+   * change whose audit event could not be written.
+   * @param {'user' | 'group'} type @param {string} subject @param {StoredPolicy | null} old
+   */
+  async restorePolicy(type, subject, old) {
+    if (old) await this.putPolicy(old);
+    else await this.setPolicy({ type, subject, remove: true }, '');
   }
 
   /**
@@ -627,17 +643,33 @@ export class Tokens {
     const now = Date.now();
     /** @type {Service} */
     const svc = { name, note, owners, ownerGroups, ownerRights, ips, enabled, max, created: old?.created || now, by: old?.by || by, byName: old?.by ? old.byName : byName, updated: now };
+    await this.putService(svc, old);
+    return { old, new: svc };
+  }
+
+  /** Writes a service account and its owner indexes. @param {Service} svc @param {Service | null} old the stored one */
+  async putService(svc, old) {
+    const { name, owners, ownerGroups } = svc;
     const m = this.redis.multi();
     for (const o of old?.owners || []) if (!owners.includes(o)) m.sRem(this.ownedKey(o), name);
     for (const o of owners) m.sAdd(this.ownedKey(o), name);
     for (const g of old?.ownerGroups || []) if (!ownerGroups.includes(g)) m.sRem(this.ownedKey(g, 'g'), name);
     for (const g of ownerGroups) m.sAdd(this.ownedKey(g, 'g'), name);
     await m
-      .hSet(`${this.p}svc:${name}`, { name, desc: note, own: owners.join(' '), owng: ownerGroups.join('\n'), orights: ownerRights.join(' '), ips: ips.join(' '), on: enabled ? '1' : '0', max: max === null ? '' : String(max), created: String(svc.created), by: svc.by, byn: svc.byName, updated: String(now) })
+      .hSet(`${this.p}svc:${name}`, { name, desc: svc.note, own: owners.join(' '), owng: ownerGroups.join('\n'), orights: svc.ownerRights.join(' '), ips: svc.ips.join(' '), on: svc.enabled ? '1' : '0', max: svc.max === null ? '' : String(svc.max), created: String(svc.created), by: svc.by, byn: svc.byName, updated: String(svc.updated) })
       .hDel(`${this.p}svc:${name}`, 'resp') // the responsible address of older versions
       .sAdd(`${this.p}svc:all`, name)
       .exec();
-    return { old, new: svc };
+  }
+
+  /**
+   * Puts a service account back as it was (old), or removes it (null): the
+   * undo of a change whose audit event could not be written.
+   * @param {Service} now the stored one @param {Service | null} old
+   */
+  async restoreService(now, old) {
+    if (old) await this.putService(old, now);
+    else await this.deleteService(now);
   }
 
   /** The tokens of a service account. @param {string} name */

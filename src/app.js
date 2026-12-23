@@ -509,6 +509,23 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   const auditReady = () => {
     if (audit && !audit.ready()) throw new ApiError(503, 'audit_unavailable', 'The audit log cannot be written right now; nothing was done');
   };
+  /**
+   * The critical event of a change already written: if it cannot be logged,
+   * undo puts the old state back, so "nothing was done" (503) stays true.
+   * Steps that cannot be undone (revoking tokens) come after this.
+   * @param {import('express').Request} req @param {import('express').Response} res @param {string} type
+   * @param {Partial<import('./audit.js').AuditEvent>} e @param {() => Promise<unknown>} undo
+   */
+  const changeLogged = async (req, res, type, e, undo) => {
+    try {
+      await ev(req, res, type, e, true);
+    } catch (err) {
+      await undo();
+      throw err;
+    }
+  };
+  /** The tokens revokeTokensOf would revoke now, for the event written before. @param {string} owner */
+  const activeTokensOf = async (owner) => (tokens ? (await tokens.list(owner)).filter((t) => Tokens.active(t)) : []);
   /** The comment of a request: the "comment" field, else X-Audit-Comment. @param {import('express').Request} req @param {any} b */
   const commentOf = (req, b) => (b && typeof b.comment === 'string' ? sanitizeText(b.comment, config.comment.max) : headerText(req, 'x-audit-comment', config.comment.max));
   /**
@@ -1484,7 +1501,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if ('error' in r) throw new ApiError(400, r.error, r.message);
     /** @param {import('./tokens.js').StoredPolicy | null} p */
     const brief = (p) => (p ? { scopes: p.scopes, max: p.max } : null);
-    await ev(req, res, b.remove === true ? 'admin.token_policy_deleted' : 'admin.token_policy_changed', { details: { subject_type: b.type, subject, old: brief(r.old), new: brief(r.new) }, comment: commentOf(req, b) }, true);
+    await changeLogged(req, res, b.remove === true ? 'admin.token_policy_deleted' : 'admin.token_policy_changed', { details: { subject_type: b.type, subject, old: brief(r.old), new: brief(r.new) }, comment: commentOf(req, b) }, () => tokens.restorePolicy(b.type, subject, r.old));
     // Optional: revoke at once what the new policy no longer allows (otherwise
     // such tokens just lose those scopes while the policy stands).
     let revoked = [];
@@ -1761,7 +1778,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       await unlock();
     }
     if ('error' in r) throw usersError(r);
-    await ev(req, res, 'admin.user_created', { details: { user: r.user.user, new: Users.view(r.user) }, comment: commentOf(req, req.body) }, true);
+    const made = r.user;
+    await changeLogged(req, res, 'admin.user_created', { details: { user: made.user, new: Users.view(made) }, comment: commentOf(req, req.body) }, () => users.restore(made.user, null));
     res.status(201).json({ user: Users.view(r.user) });
   });
 
@@ -1783,7 +1801,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if ('error' in r) throw usersError(r);
     const toggled = r.old.disabled !== r.new.disabled;
     const type = toggled ? (r.new.disabled ? 'admin.user_disabled' : 'admin.user_enabled') : 'admin.user_changed';
-    await ev(req, res, type, { details: { user: r.new.user, old: Users.view(r.old), new: Users.view(r.new) }, comment: commentOf(req, req.body) }, true);
+    const was = r.old;
+    await changeLogged(req, res, type, { details: { user: r.new.user, old: Users.view(r.old), new: Users.view(r.new) }, comment: commentOf(req, req.body) }, () => users.restore(was.user, was));
     // Disabled: its tokens go; otherwise they act with the new groups.
     const revoked = r.new.disabled && toggled ? await revokeTokensOf(req, res, r.new.user, admin.user, 'user_disabled') : [];
     if (!r.new.disabled) await tokens?.refresh(users.identity(r.new)).catch(() => {});
@@ -1805,9 +1824,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       await unlock();
     }
     if ('error' in r) throw usersError(r);
+    const was = target;
+    await changeLogged(req, res, 'admin.user_password_reset', { details: { user: target.user, revoked: (await activeTokensOf(target.user)).map(tokenRef) }, comment: commentOf(req, req.body) }, () => users.restore(was.user, was));
     // A new password is for a lost or taken account: tokens made with the old one go too.
     const revoked = await revokeTokensOf(req, res, target.user, admin.user, 'password_reset');
-    await ev(req, res, 'admin.user_password_reset', { details: { user: target.user, revoked: revoked.map(tokenRef) }, comment: commentOf(req, req.body) }, true);
     res.json({ user: Users.view(r.user), revoked: revoked.map(tokenRef) });
   });
 
@@ -1819,8 +1839,8 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (target.user === admin.user) throw new ApiError(409, 'self', 'You cannot delete yourself');
     const r = await users.remove(target.user);
     if ('error' in r) throw usersError(r);
+    await changeLogged(req, res, 'admin.user_deleted', { details: { user: target.user, old: Users.view(target), revoked: (await activeTokensOf(target.user)).map(tokenRef) }, comment: commentOf(req, req.body) }, () => users.restore(target.user, target));
     const revoked = await revokeTokensOf(req, res, target.user, admin.user, 'user_deleted');
-    await ev(req, res, 'admin.user_deleted', { details: { user: target.user, old: Users.view(target), revoked: revoked.map(tokenRef) }, comment: commentOf(req, req.body) }, true);
     res.json({ deleted: target.user, revoked: revoked.map(tokenRef) });
   });
 
@@ -1907,7 +1927,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     }
     const r = await tokens.saveService(b, admin.user, create, admin.name);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : r.error === 'exists' ? 409 : 400, r.error, r.message);
-    await ev(req, res, create ? 'admin.service_created' : 'admin.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, req.body) }, true);
+    await changeLogged(req, res, create ? 'admin.service_created' : 'admin.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, req.body) }, () => tokens.restoreService(r.new, r.old));
     // Disabled: its tokens are revoked.
     let revoked = /** @type {import('./tokens.js').TokenRecord[]} */ ([]);
     if (!r.new.enabled && (create || r.old?.enabled)) {
@@ -1924,9 +1944,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const admin = await adminActor(req, res);
     auditReady();
     const svc = await svcOf(req);
-    const revoked = await tokens.revokeService(svc.name, admin.user);
+    const active = (await tokens.serviceTokens(svc.name)).filter((t) => Tokens.active(t));
     await tokens.deleteService(svc);
-    await ev(req, res, 'admin.service_deleted', { details: { service: svc.name, revoked: revoked.map(tokenRef) }, comment: commentOf(req, req.body) }, true);
+    await changeLogged(req, res, 'admin.service_deleted', { details: { service: svc.name, revoked: active.map(tokenRef) }, comment: commentOf(req, req.body) }, () => tokens.putService(svc, null));
+    const revoked = await tokens.revokeService(svc.name, admin.user);
     res.json({ deleted: svc.name, revoked: revoked.map(tokenRef) });
   });
 
@@ -1987,9 +2008,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const grace = req.body?.graceSeconds ?? 0;
     if (!Number.isInteger(grace) || grace < 0 || grace > 7 * 86400) throw new ApiError(400, 'invalid_grace', 'graceSeconds: 0 to 604800');
     const r = await issueSvc(req, res, svc, { name: old.name, scopes: old.scopes, ips: old.ips, expires: req.body?.expires }, admin);
+    await changeLogged(req, res, 'admin.service_token_rotated', { details: { service: svc.name, old: tokenRef(old), new: tokenRef(r.record), grace_s: grace }, comment: commentOf(req, req.body) }, () => tokens.revoke(r.record.id, '', 'audit failure'));
     if (grace) await tokens.shorten(old.id, Date.now() + grace * 1000);
     else await tokens.revoke(old.id, '', admin.user);
-    await ev(req, res, 'admin.service_token_rotated', { details: { service: svc.name, old: tokenRef(old), new: tokenRef(r.record), grace_s: grace }, comment: commentOf(req, req.body) }, true);
     res.status(201).json({ token: r.token, ...Tokens.view(r.record), replaced: { id: old.id, until: grace ? new Date(Date.now() + grace * 1000).toISOString() : 'now' } });
   });
 
@@ -2043,7 +2064,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const b = req.body || {};
     const r = await tokens.saveService({ name: svc.name, note: b.note, description: b.description, ips: b.ips }, u.user, false, u.name);
     if ('error' in r) throw new ApiError(r.error === 'not_found' ? 404 : 400, r.error, r.message);
-    await ev(req, res, 'owner.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, b) }, true);
+    await changeLogged(req, res, 'owner.service_changed', { details: { service: r.new.name, old: r.old && svcView(r.old), new: svcView(r.new) }, comment: commentOf(req, b) }, () => tokens.restoreService(r.new, r.old));
     res.json({ service: svcView(r.new) });
   });
 
@@ -2075,9 +2096,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (!Number.isInteger(grace) || grace < 0 || grace > 7 * 86400) throw new ApiError(400, 'invalid_grace', 'graceSeconds: 0 to 604800');
     // A token with the "admin" scope is refused here (issueService without admin).
     const r = await issueOwned(req, res, svc, { name: old.name, scopes: old.scopes, ips: old.ips, expires: req.body?.expires });
+    await changeLogged(req, res, 'owner.service_token_rotated', { details: { service: svc.name, old: tokenRef(old), new: tokenRef(r.record), grace_s: grace }, comment: commentOf(req, req.body) }, () => tokens.revoke(r.record.id, '', 'audit failure'));
     if (grace) await tokens.shorten(old.id, Date.now() + grace * 1000);
     else await tokens.revoke(old.id, '', u.user);
-    await ev(req, res, 'owner.service_token_rotated', { details: { service: svc.name, old: tokenRef(old), new: tokenRef(r.record), grace_s: grace }, comment: commentOf(req, req.body) }, true);
     res.status(201).json({ token: r.token, ...Tokens.view(r.record), replaced: { id: old.id, until: grace ? new Date(Date.now() + grace * 1000).toISOString() : 'now' } });
   });
 
@@ -2652,9 +2673,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       const s = await users.setPassword(u.user, pw);
       if ('error' in s) return passwordForm(req, res, 400, t['local.passwordHint'].replace('{n}', String(users.c.minLength)));
       await store.resetHits('login', store.ipKey(lockKey(u.user)));
+      const was = /** @type {import('./users.js').LocalUser} */ (r.user);
+      await changeLogged(req, res, 'auth.password_changed', { details: { user: u.user } }, () => users.restore(was.user, was));
       // Tokens made with the old password go too (someone else may have made them).
       await revokeTokensOf(req, res, u.user, u.user, 'password_changed', 'api.token_revoked');
-      await ev(req, res, 'auth.password_changed', { details: { user: u.user } }, true);
       // The new password ended all sessions (src/users.js): this one gets a new one.
       const old = auth.sid(req);
       if (old) await auth.dropSession(old);
