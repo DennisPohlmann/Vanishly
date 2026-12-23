@@ -301,7 +301,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
   try {
     for (const mode of ['light', 'dark']) {
       for (const [device, viewport] of /** @type {const} */ ([['desktop', { width: 1280, height: 900 }], ['phone', { width: 320, height: 640 }]])) {
-        const ctx = await browser.newContext({ viewport, colorScheme: /** @type {any} */ (mode), bypassCSP: true });
+        const ctx = await browser.newContext({ viewport, colorScheme: /** @type {any} */ (mode), bypassCSP: true, timezoneId: 'Pacific/Auckland' });
         await ctx.addInitScript((m) => localStorage.setItem('vanishly-mode', m), mode);
         const page = await ctx.newPage();
         const at = (/** @type {string} */ s) => `auth/${mode}/${device}/${s}`;
@@ -353,6 +353,8 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         await page.click('#create-submit');
         await page.waitForFunction(() => !document.getElementById('created-card')?.hidden);
         assert.equal(await page.isVisible('#created-restricted'), true);
+        // The expiry in the browser's time zone, named behind it.
+        assert.match(await page.textContent('#created-info') || '', /\(Pacific\/Auckland\)/);
         problems.push(...(await scan(page, at('created'))));
         const link = await page.inputValue('#share-link');
         const receipt = await page.inputValue('#receipt-link');
@@ -362,6 +364,7 @@ test('WCAG 2.2 AA and flow: sign-in and recipients', async () => {
         assert.equal(await page.locator('#r-recipients .r-user').count(), 1);
         assert.equal(await page.locator('#r-recipients .r-group').count(), 1);
         assert.equal(await page.textContent('#r-recipients .r-count'), '2');
+        assert.match(await page.textContent('#r-expires') || '', /\(Pacific\/Auckland\)$/);
         // Alice is signed in but not a recipient.
         await page.goto(link);
         await page.waitForSelector('#locked:not([hidden])');

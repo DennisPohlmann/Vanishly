@@ -17,6 +17,8 @@ const lang = document.documentElement.lang || 'en';
 const off = (name) => document.body.classList.contains(`no-${name}`);
 /** @param {string | number} d */
 const fmt = (d) => new Date(d).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
+/** When a secret expires, with the browser's time zone behind it: 23.12.2026, 09:15 (Europe/Berlin). @param {string | number} d */
+const fmtExpiry = (d) => `${fmt(d)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`;
 
 /**
  * Shows (or clears) an error. The element has role="alert", so screen readers
@@ -1070,7 +1072,7 @@ function initHome() {
       if (receiptWrap) receiptWrap.hidden = !data.receiptPath;
       // One view (the default) needs no counter.
       $('created-info').textContent =
-        `${t('created.expires')}: ${fmt(data.expires)}` + (data.views > 1 ? ` · ${t('views.n', { n: data.views })}` : '');
+        `${t('created.expires')}: ${fmtExpiry(data.expires)}` + (data.views > 1 ? ` · ${t('views.n', { n: data.views })}` : '');
       const restricted = $('created-restricted');
       if (restricted) restricted.hidden = !data.restricted;
       recipients?.clear();
@@ -1253,7 +1255,7 @@ async function initReceipt() {
     state.textContent = t(`receipt.state.${data.state}`);
     state.className = `badge badge-${data.state}`;
     $('r-created').textContent = fmt(data.created);
-    $('r-expires').textContent = fmt(data.expires);
+    $('r-expires').textContent = fmtExpiry(data.expires);
     $('r-views').textContent = `${data.viewsLeft} / ${data.maxViews}`;
     // One-view secrets: the state badge says it all, no "views left" row.
     for (const el of document.querySelectorAll('.r-views-row')) /** @type {HTMLElement} */ (el).hidden = data.maxViews === 1;
@@ -1833,7 +1835,7 @@ function initSecrets(url) {
         const by = cell(who(s));
         if (svcName(s.creator)) by.append(' ', svcBadge());
         if (created) by.append(` · ${created}`);
-        tr.append(cell(fmt(s.created)), by, cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmt(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : '', admin), ...(admin ? [act] : []));
+        tr.append(cell(fmt(s.created)), by, cell(s.recipients.length ? persons(s.recipients, s.recipientNames) : t('secrets.anyone')), cell(s.comment, 'wide'), cell(s.expires ? fmtExpiry(s.expires) : ''), st, opened, refCell(s, data.details && s.receiptRef ? `${admin ? '/admin' : ''}/secrets/${encodeURIComponent(s.ref)}` : '', admin), ...(admin ? [act] : []));
         return tr;
       }),
     );
