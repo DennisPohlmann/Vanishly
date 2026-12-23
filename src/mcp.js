@@ -21,6 +21,8 @@ import { MCP_VERSIONS } from './config.js';
 export const PROTOCOL_VERSIONS = MCP_VERSIONS;
 export const MODERN = '2026-07-28';
 export const LEGACY = MCP_VERSIONS.filter((v) => v !== MODERN);
+/** A full secret link, id and key at its end: POST /v1/open and the open_secret question read it the same way. */
+export const SECRET_LINK = /\/s\/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$/;
 
 const META = 'io.modelcontextprotocol/';
 // MCP error codes (2026-07-28 basic/index#error-codes).
@@ -446,6 +448,10 @@ export function mcpRouter({ api, spec, features, version, origin, pinned = true,
         };
         const bad = schemaError(args, tool.inputSchema) || ('receipt' in tool.inputSchema.properties && !receiptId(args.receipt) ? 'arguments.receipt: give the receipt id or the receipt link' : '');
         if (bad) return void (await toolError(bad.startsWith('arguments.receipt:') ? 'invalid_receipt' : 'invalid_arguments', bad));
+        // The question names the secret /v1/open takes: a link it would refuse is refused before asking.
+        if (tool.name === 'open_secret' && !SECRET_LINK.test(String(args.link).trim())) {
+          return void (await toolError('invalid_link', 'link must be a full secret link: https://.../s/<id>#<key>. Nothing was opened.'));
+        }
         let confirmed = false;
         // The person confirms through the client (elicitation, form mode): every secret with
         // CONFIRM_CHECKBOX_ENABLE, every burn (it cannot be undone, and a comment of someone else in
@@ -473,7 +479,7 @@ export function mcpRouter({ api, spec, features, version, origin, pinned = true,
           if (answer?.action !== 'accept' || answer.content?.confirm !== true) {
             const t = texts(res);
             // The id only: the key after # never goes into the question.
-            const openId = open ? String(/\/s\/([A-Za-z0-9_-]{22})/.exec(String(args.link))?.[1] || '') : '';
+            const openId = open ? String(SECRET_LINK.exec(String(args.link).trim())?.[1] || '') : '';
             const rule = burn
               ? t('secrets.burnConfirm').replace('{ref}', args.ref || receiptId(args.receipt))
               : open

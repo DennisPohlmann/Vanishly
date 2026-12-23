@@ -12,7 +12,7 @@ import { validId } from './store.js';
 import { limiter } from './ratelimit.js';
 import { Auth, RETURN } from './auth.js';
 import { Users } from './users.js';
-import { mcpRouter, toolScopes } from './mcp.js';
+import { mcpRouter, SECRET_LINK, toolScopes } from './mcp.js';
 import { oauthRouter } from './oauth.js';
 import { ALGORITHMS, ARCH, clientStatus, loadDownloads, OS, SIGNER_REPO } from './downloads.js';
 import { missingClasses } from '../public/js/rules.js';
@@ -1183,7 +1183,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     await needScope(req, res, 'read');
     auditReady();
     const b = req.body || {};
-    const m = typeof b.link === 'string' ? /\/s\/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$/.exec(b.link.trim()) : null;
+    const m = typeof b.link === 'string' ? SECRET_LINK.exec(b.link.trim()) : null;
     if (!m) throw new ApiError(400, 'invalid_link', 'link must be a full secret link: https://.../s/<id>#<key>');
     if (b.passphrase !== undefined && (typeof b.passphrase !== 'string' || b.passphrase.length > 1000)) {
       throw new ApiError(400, 'invalid_passphrase', 'passphrase must be a string of at most 1000 characters');

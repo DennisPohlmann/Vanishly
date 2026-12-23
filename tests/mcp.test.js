@@ -270,7 +270,11 @@ test('MCP_SERVER_OPEN_ENABLE gives open_secret, "My secrets" list_my_secrets and
     /** @param {string} name @param {any} args */
     const run = async (name, args) => (await rpc(f.base, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } }, LEGACY)).body.result;
     // 6.0: opening needs the person's yes too (elicitation): an older client cannot open.
-    const link = { link: `http://x/s/${ID}#key`, passphrase: 'pw' };
+    const link = { link: `http://x/s/${ID}#${'k'.repeat(43)}`, passphrase: 'pw' };
+    // The question names the secret /v1/open takes (the id before #<key>), also with a second /s/<id> in the link.
+    const twice = { link: `http://x/s/${'B'.repeat(22)}/s/${ID}#${'k'.repeat(43)}` };
+    assert.match((await modern(f.base, 'tools/call', { name: 'open_secret', arguments: twice, _meta: EL })).body.result.inputRequests.confirm.params.message, new RegExp(`secret ${ID} now`));
+    assert.match((await modern(f.base, 'tools/call', { name: 'open_secret', arguments: { link: `http://x/s/${ID}#key` }, ...YES })).body.result.content[0].text, /^invalid_link: /);
     assert.match((await run('open_secret', link)).content[0].text, /^confirmation_unavailable: .*Nothing was opened/);
     const asked = (await modern(f.base, 'tools/call', { name: 'open_secret', arguments: link, _meta: EL })).body.result;
     assert.equal(asked.resultType, 'input_required');
