@@ -53,8 +53,10 @@ Client(base_url, token=None, *, timeout=30, run_id=None, comment=None,
   `receiptId`, `secretPath`, `receiptPath`, `expires`, `views`, ...) plus
   `shareUrl` (for the recipient) and `receiptUrl` (status link without the
   key, `None` when receipts are off). Options: `ttl` (seconds), `views`,
-  `confirmed`, `recipients`, `recipientGroups`, `responsible`,
-  `responsibleGroups`, `comment`; an unknown option raises `TypeError`.
+  `confirmed`, `recipients`, `recipientGroups`,
+  `recipientServiceAccounts`, `responsible`, `responsibleGroups`,
+  `responsibleServiceAccounts`, `comment`; an unknown option raises
+  `TypeError`.
 - `c.open(link, passphrase="")`: takes one view and decrypts here.
   Returns `{"secret": ..., "viewsLeft": ...}`. The link must belong to this
   client's server.

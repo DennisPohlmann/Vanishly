@@ -47,7 +47,8 @@ throw `IOException`, `InterruptedException` and `ApiException`.
   `shareUrl` (for the recipient) and `receiptUrl` (status link without the
   key, `null` when receipts are off). Options (a `Map`, or `null`): `ttl`
   (seconds), `views`, `confirmed`, `recipients`, `recipientGroups`,
-  `responsible`, `responsibleGroups`, `comment`. Also throws
+  `recipientServiceAccounts`, `responsible`, `responsibleGroups`,
+  `responsibleServiceAccounts`, `comment`. Also throws
   `GeneralSecurityException`.
 - `open(link, passphrase)`: takes one view and decrypts here. Returns a
   map with `secret` and `viewsLeft`. The link must belong to this client's

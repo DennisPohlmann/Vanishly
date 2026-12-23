@@ -129,14 +129,16 @@ type Map = map[string]any
 
 // Options of a new secret; zero values are left out.
 type Options struct {
-	TTL               int      `json:"ttl,omitempty"`
-	Views             int      `json:"views,omitempty"`
-	Confirmed         bool     `json:"confirmed,omitempty"`
-	Recipients        []string `json:"recipients,omitempty"`
-	RecipientGroups   []string `json:"recipientGroups,omitempty"`
-	Responsible       []string `json:"responsible,omitempty"`
-	ResponsibleGroups []string `json:"responsibleGroups,omitempty"`
-	Comment           string   `json:"comment,omitempty"`
+	TTL                        int      `json:"ttl,omitempty"`
+	Views                      int      `json:"views,omitempty"`
+	Confirmed                  bool     `json:"confirmed,omitempty"`
+	Recipients                 []string `json:"recipients,omitempty"`
+	RecipientGroups            []string `json:"recipientGroups,omitempty"`
+	RecipientServiceAccounts   []string `json:"recipientServiceAccounts,omitempty"`
+	Responsible                []string `json:"responsible,omitempty"`
+	ResponsibleGroups          []string `json:"responsibleGroups,omitempty"`
+	ResponsibleServiceAccounts []string `json:"responsibleServiceAccounts,omitempty"`
+	Comment                    string   `json:"comment,omitempty"`
 }
 
 func merge(parts ...any) Map {

@@ -46,7 +46,8 @@ global flags (for every command, also before it):
   --run-id ID, --audit-comment TEXT, --on-behalf-of WHO   for the audit log
 
 share flags: --secret-file F --ttl S --views N --recipient X --recipient-group G
-  --responsible X --responsible-group G (all repeatable) --comment TEXT
+  --recipient-service-account N --responsible X --responsible-group G
+  --responsible-service-account N (all repeatable) --comment TEXT
   --confirm --server-side
 share/open flags: --passphrase P | --passphrase-file F | --ask
   (or VANISHLY_PASSPHRASE), --server-side (the server sees the secret)
@@ -217,7 +218,7 @@ func run(args []string) error {
 	switch cmd {
 	case "share":
 		var o vanishly.Options
-		var rcp, rg, rs, rsg list
+		var rcp, rg, rsa, rs, rsg, rssa list
 		var p pass
 		var server bool
 		var secretFile string
@@ -229,6 +230,8 @@ func run(args []string) error {
 		sub.Var(&rg, "recipient-group", "")
 		sub.Var(&rs, "responsible", "")
 		sub.Var(&rsg, "responsible-group", "")
+		sub.Var(&rsa, "recipient-service-account", "")
+		sub.Var(&rssa, "responsible-service-account", "")
 		sub.StringVar(&o.Comment, "comment", "", "")
 		sub.BoolVar(&o.Confirmed, "confirm", false, "")
 		sub.BoolVar(&server, "server-side", false, "")
@@ -237,6 +240,7 @@ func run(args []string) error {
 			return errUsage
 		}
 		o.Recipients, o.RecipientGroups, o.Responsible, o.ResponsibleGroups = rcp, rg, rs, rsg
+		o.RecipientServiceAccounts, o.ResponsibleServiceAccounts = rsa, rssa
 		// The argument, --secret-file, VANISHLY_SECRET, else typed in or standard input.
 		var secret string
 		switch {

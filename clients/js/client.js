@@ -3,7 +3,7 @@ import { decryptSecret, encryptSecret, unlockKey, verifierFor } from './crypto.j
 
 export const VERSION = '6.0.0';
 const LINK = /^(https?:\/\/[^#]+?)\/s\/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})$/;
-const OPTIONS = ['ttl', 'views', 'confirmed', 'recipients', 'recipientGroups', 'responsible', 'responsibleGroups', 'comment'];
+const OPTIONS = ['ttl', 'views', 'confirmed', 'recipients', 'recipientGroups', 'recipientServiceAccounts', 'responsible', 'responsibleGroups', 'responsibleServiceAccounts', 'comment'];
 
 /** An answer other than 2xx. */
 export class ApiError extends Error {

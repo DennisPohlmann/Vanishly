@@ -64,14 +64,16 @@ Every method takes a `context.Context` first.
 
 ```go
 type Options struct {
-	TTL               int      // seconds until it expires
-	Views             int      // how often it can be opened
-	Confirmed         bool     // CONFIRM_CHECKBOX_ENABLE
-	Recipients        []string // who may open it (with sign-in)
-	RecipientGroups   []string
-	Responsible       []string // who else sees its status
-	ResponsibleGroups []string
-	Comment           string
+	TTL                        int      // seconds until it expires
+	Views                      int      // how often it can be opened
+	Confirmed                  bool     // CONFIRM_CHECKBOX_ENABLE
+	Recipients                 []string // who may open it (with sign-in)
+	RecipientGroups            []string
+	RecipientServiceAccounts   []string // API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE
+	Responsible                []string // who else sees its status
+	ResponsibleGroups          []string
+	ResponsibleServiceAccounts []string // API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE
+	Comment                    string
 }
 ```
 

@@ -43,8 +43,10 @@ All methods are `async`.
   `receiptId`, `secretPath`, `receiptPath`, `expires`, `views`, ...) plus
   `shareUrl` (for the recipient) and `receiptUrl` (status link without the
   key, `null` when receipts are off). Options: `ttl` (seconds), `views`,
-  `confirmed`, `recipients`, `recipientGroups`, `responsible`,
-  `responsibleGroups`, `comment`; an unknown option throws a `TypeError`.
+  `confirmed`, `recipients`, `recipientGroups`,
+  `recipientServiceAccounts`, `responsible`, `responsibleGroups`,
+  `responsibleServiceAccounts`, `comment`; an unknown option throws a
+  `TypeError`.
 - `open(link, passphrase = '')`: takes one view and decrypts here. Returns
   `{ secret, viewsLeft }`. The link must belong to this client's server.
 - `parseLink(link)`: splits `https://host/s/<id>#<key>` into

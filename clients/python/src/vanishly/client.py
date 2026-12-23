@@ -124,8 +124,8 @@ class Client:
 
     def create(self, secret: str, passphrase: str = "", **options) -> dict:
         """Encrypts here and stores it (POST /v1/secrets). options: ttl, views,
-        confirmed, recipients, recipientGroups, responsible, responsibleGroups,
-        comment. Returns the server's answer plus shareUrl and receiptUrl."""
+        confirmed, recipients, recipientGroups, recipientServiceAccounts, responsible,
+        responsibleGroups, responsibleServiceAccounts, comment. Returns the server's answer plus shareUrl and receiptUrl."""
         key, payload = encrypt_secret(secret, passphrase)
         res = self.create_secret({**payload, **_options(options)})
         res["shareUrl"] = f"{self.base_url}{res['secretPath']}#{key}"
@@ -289,7 +289,8 @@ class Client:
 
 
 def _options(options: dict) -> dict:
-    allowed = {"ttl", "views", "confirmed", "recipients", "recipientGroups", "responsible", "responsibleGroups", "comment"}
+    allowed = {"ttl", "views", "confirmed", "recipients", "recipientGroups", "recipientServiceAccounts",
+               "responsible", "responsibleGroups", "responsibleServiceAccounts", "comment"}
     unknown = set(options) - allowed
     if unknown:
         raise TypeError(f"unknown option(s): {', '.join(sorted(unknown))}")

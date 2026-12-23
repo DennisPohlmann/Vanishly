@@ -31,7 +31,8 @@ Every library has the same parts:
   ciphertext (`POST /api/v1/secrets`); returns the server's answer plus
   `shareUrl` (for the recipient) and `receiptUrl` (status page, without key).
   Options: `ttl`, `views`, `confirmed`, `recipients`, `recipientGroups`,
-  `responsible`, `responsibleGroups`, `comment`.
+  `recipientServiceAccounts`, `responsible`, `responsibleGroups`,
+  `responsibleServiceAccounts`, `comment`.
 - `open(link, passphrase)`: takes one view and decrypts here; returns the
   secret and `viewsLeft`. With a passphrase it first reads salt and
   iterations (`GET /api/v1/secrets/{id}`, `API_SECRET_META_ENABLE`).
@@ -94,6 +95,7 @@ when receipts are switched off). Options:
 | `confirmed` | the person confirmed the content may be shared (`CONFIRM_CHECKBOX_ENABLE`) |
 | `recipients`, `recipientGroups` | who may open it (with sign-in) |
 | `responsible`, `responsibleGroups` | who else sees its status |
+| `recipientServiceAccounts`, `responsibleServiceAccounts` | service accounts by name as recipients or responsible (`API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE`) |
 | `comment` | a note, shown on the status page |
 
 `open` takes the link `https://host/s/<id>#<key>`, refuses links of another
@@ -272,6 +274,7 @@ The Python package (`pip install vanishly`) installs the same `vanishly` command
 | `--ttl SECONDS`, `--views N` | `share` | expiry and number of views |
 | `--recipient X`, `--recipient-group G` | `share` | who may open it (repeatable) |
 | `--responsible X`, `--responsible-group G` | `share` | who else sees the status (repeatable) |
+| `--recipient-service-account N`, `--responsible-service-account N` | `share` | a service account as recipient or responsible (repeatable, `API_SERVICE_ACCOUNT_RECIPIENTS_ENABLE`) |
 | `--comment TEXT` | `share` | a note on the status page |
 | `--confirm` | `share` | confirms the content may be shared (`CONFIRM_CHECKBOX_ENABLE`) |
 | `--passphrase P`, `--passphrase-file F`, `--ask` | `share`, `open` | the passphrase (or `VANISHLY_PASSPHRASE`) |

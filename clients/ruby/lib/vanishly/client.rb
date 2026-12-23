@@ -17,7 +17,8 @@ module Vanishly
   end
 
   LINK = %r{\A(https?://[^#]+?)/s/([A-Za-z0-9_-]{22})#([A-Za-z0-9_-]{43})\z}
-  OPTIONS = %w[ttl views confirmed recipients recipientGroups responsible responsibleGroups comment].freeze
+  OPTIONS = %w[ttl views confirmed recipients recipientGroups recipientServiceAccounts responsible responsibleGroups
+               responsibleServiceAccounts comment].freeze
 
   # Splits https://host/s/<id>#<key> into [base, id, key].
   def self.parse_link(link)

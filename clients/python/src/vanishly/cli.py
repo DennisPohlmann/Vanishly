@@ -77,6 +77,8 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--recipient-group", action="append", help="group that may open it, repeatable")
     s.add_argument("--responsible", action="append", help="responsible person, repeatable")
     s.add_argument("--responsible-group", action="append", help="responsible group, repeatable")
+    s.add_argument("--recipient-service-account", action="append", help="service account that may open it, repeatable")
+    s.add_argument("--responsible-service-account", action="append", help="responsible service account, repeatable")
     s.add_argument("--comment", help="what the secret is for (AUDIT_COMMENT_MODE)")
     s.add_argument("--confirm", action="store_true", help='send "confirmed": true (CONFIRM_CHECKBOX_ENABLE)')
     s.add_argument("--server-side", action="store_true", help="let the server encrypt (POST /v1/share, API_SERVER_CREATE_ENABLE)")
@@ -187,6 +189,8 @@ def run(argv=None) -> int:
             opts = {"ttl": args.ttl, "views": args.views, "recipients": args.recipient,
                     "recipientGroups": args.recipient_group, "responsible": args.responsible,
                     "responsibleGroups": args.responsible_group, "comment": args.comment,
+                    "recipientServiceAccounts": args.recipient_service_account,
+                    "responsibleServiceAccounts": args.responsible_service_account,
                     "confirmed": True if args.confirm else None}
             c = make(args.url)
             pw = _read_passphrase(args)

@@ -14,6 +14,12 @@ class GlobalFlags(unittest.TestCase):
             n = p.parse_args(["share", "s3cret", "--url", "U", "--token", "T", "--json", "--ttl", "60"])
             self.assertEqual((n.secret, n.url, n.token, n.json, n.ttl), ("s3cret", "U", "T", True, 60))
 
+    def test_service_accounts_as_recipients_and_responsible(self):
+        from vanishly.client import _options
+        n = _parser().parse_args(["share", "s", "--recipient-service-account", "api_aap", "--responsible-service-account", "ci"])
+        self.assertEqual((n.recipient_service_account, n.responsible_service_account), (["api_aap"], ["ci"]))
+        self.assertEqual(_options({"recipientServiceAccounts": ["api_aap"], "responsibleServiceAccounts": None}), {"recipientServiceAccounts": ["api_aap"]})
+
     def test_environment_stays_when_not_given(self):
         with mock.patch.dict(os.environ, {"VANISHLY_URL": "E"}):
             self.assertEqual(_parser().parse_args(["me"]).url, "E")

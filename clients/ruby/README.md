@@ -41,8 +41,9 @@ Vanishly::Client.new(base_url, token: nil, run_id: nil, comment: nil,
   `receiptId`, `secretPath`, `receiptPath`, `expires`, `views`, ...) plus
   `"shareUrl"` (for the recipient) and `"receiptUrl"` (status link without the
   key, `nil` when receipts are off). Options: `ttl:` (seconds), `views:`,
-  `confirmed:`, `recipients:`, `recipientGroups:`, `responsible:`,
-  `responsibleGroups:`, `comment:`; an unknown option raises
+  `confirmed:`, `recipients:`, `recipientGroups:`,
+  `recipientServiceAccounts:`, `responsible:`, `responsibleGroups:`,
+  `responsibleServiceAccounts:`, `comment:`; an unknown option raises
   `ArgumentError`.
 - `c.open(link, passphrase = "")`: takes one view and decrypts here.
   Returns `{"secret" => ..., "viewsLeft" => ...}`. The link must belong to

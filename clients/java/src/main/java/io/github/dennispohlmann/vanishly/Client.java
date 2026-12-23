@@ -112,8 +112,8 @@ public class Client {
 
   /**
    * Encrypts here and stores it (POST /v1/secrets). options: ttl, views,
-   * confirmed, recipients, recipientGroups, responsible, responsibleGroups,
-   * comment. Adds shareUrl and receiptUrl to the answer.
+   * confirmed, recipients, recipientGroups, recipientServiceAccounts,
+   * responsible, responsibleGroups, responsibleServiceAccounts, comment. Adds shareUrl and receiptUrl to the answer.
    */
   public Map<String, Object> create(String secret, String passphrase, Map<String, ?> options)
       throws IOException, InterruptedException, ApiException, GeneralSecurityException {

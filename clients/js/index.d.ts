@@ -11,7 +11,7 @@ export function decryptSecret(payload: { ciphertext: string; iv: string; salt: s
 
 export interface SecretOptions {
   ttl?: number; views?: number; confirmed?: boolean; recipients?: string[]; recipientGroups?: string[];
-  responsible?: string[]; responsibleGroups?: string[]; comment?: string;
+  recipientServiceAccounts?: string[]; responsible?: string[]; responsibleGroups?: string[]; responsibleServiceAccounts?: string[]; comment?: string;
 }
 export interface ClientOptions { token?: string; runId?: string; comment?: string; onBehalfOf?: string; clientName?: string; fetch?: typeof fetch }
 type Json = any;
