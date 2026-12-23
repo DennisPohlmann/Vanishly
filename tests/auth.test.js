@@ -590,6 +590,48 @@ test('admin Secrets tab: who opened it with the mail address next to the UPN', o
   assert.equal((await call('/api/v1/admin/secrets', { cookie: alice })).data.secrets[0].views[0].email, '');
 });
 
+test('ENTRA_SHOW_ADDRESS=mail: every page shows the mail address, never the differing sign-in name', opts, async () => {
+  const UPN = 'bob@example.com';
+  const MAIL = 'bob.example@example.com';
+  const { call, login } = await startApp({
+    ENTRA_GRAPH_ENABLE: 'true', ENTRA_SHOW_ADDRESS: 'mail', RESPONSIBLE_MODE: 'optional', ADMIN_USERS: UPN, API_TOKEN_ENABLE: 'true', API_SERVICE_ACCOUNT_ENABLE: 'true',
+    API_TOKEN_ADMIN_POLICY_ENABLE: 'true', AUDIT_LOG_ENABLE: 'true', AUDIT_LOG_REDIS_ENABLE: 'true', AUDIT_LOG_STDOUT_ENABLE: 'false',
+  });
+  mock.mail[BOB.oid] = 'Bob.Example@example.com';
+  const bob = (await login(BOB)).cookie;
+  // The default responsible entry (the creator).
+  const home = (await call('/', { cookie: bob })).data;
+  assert.match(home, new RegExp(`data-self="${MAIL}"`));
+  assert.doesNotMatch(home, /data-self="bob@example\.com"/);
+  // Created with the default entry: the creator still burns it, the mail matches the same person.
+  const c = await create(call, bob, { responsible: [MAIL] });
+  assert.equal(c.status, 201);
+  const receipt = (await call(`/api/v1/receipts/${c.data.receiptId}`, { cookie: bob })).data;
+  assert.equal(receipt.creator.user, MAIL);
+  assert.equal((await call(`/api/v1/secrets/${c.data.id}/reveal`, { cookie: bob, body: {} })).status, 200);
+  // My secrets and the admin Secrets tab: creator and who opened it.
+  for (const path of ['/api/v1/me/secrets', '/api/v1/admin/secrets']) {
+    const [s] = (await call(path, { cookie: bob })).data.secrets;
+    assert.equal(s.creator.user, MAIL, path);
+    assert.deepEqual([s.views[0].by, s.views[0].email], [MAIL, ''], path);
+  }
+  // The admin filter by creator finds both addresses.
+  for (const q of [UPN, MAIL]) assert.equal((await call(`/api/v1/admin/secrets?creator=${q}`, { cookie: bob })).data.secrets.length, 1);
+  // Token owners, service account creators, who set a token permission.
+  assert.equal((await call('/api/v1/tokens', { cookie: bob, body: { name: 'mine', expires: '30d' } })).status, 201);
+  const [tok] = (await call('/api/v1/admin/tokens', { cookie: bob })).data.tokens;
+  assert.equal(tok.owner, MAIL);
+  assert.equal((await call('/api/v1/admin/service-accounts', { cookie: bob, body: { name: 'ci' } })).status, 201);
+  assert.equal((await call('/api/v1/admin/service-accounts', { cookie: bob })).data.services[0].by, MAIL);
+  assert.equal((await call('/api/v1/admin/token-policies', { cookie: bob, body: { type: 'user', subject: 'carol@example.com', scopes: ['read'] } })).status, 200);
+  assert.equal((await call('/api/v1/admin/token-policies', { cookie: bob })).data.policies[0].by, MAIL);
+  // Nothing in these answers carries the sign-in name, except what is the key (the audit log keeps it).
+  for (const path of ['/api/v1/me/secrets', '/api/v1/admin/tokens', '/api/v1/admin/service-accounts', '/api/v1/admin/token-policies', '/api/v1/me']) {
+    const text = JSON.stringify((await call(path, { cookie: bob })).data).replace(/"user":"bob@example\.com"/, '');
+    assert.doesNotMatch(text, /"bob@example\.com"/, path);
+  }
+});
+
 test('UPN and mail both work as recipient; RECIPIENTS_DIRECTORY_ONLY refuses unknown addresses', opts, async () => {
   assert.throws(() => loadConfig({ AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost', RECIPIENTS_DIRECTORY_ONLY: 'true' }), /ENTRA_GRAPH_ENABLE=true/);
   mock.mail[BOB.oid] = 'bob.example@example.com';

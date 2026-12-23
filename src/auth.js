@@ -37,6 +37,8 @@ const EMAIL = /^[^\s@<>"',;]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const STATE_TTL = 600;
 /** Seconds a session idle past AUTH_SESSION_IDLE is kept, unusable, for the sign-out at the provider. */
 const IDLE_GRACE = 300;
+/** Seconds a sign-in name's mail address is kept for display (ENTRA_SHOW_ADDRESS=mail), renewed at each sign-in. */
+const MAIL_TTL = 400 * 86400;
 // Paths a login may return to: the home page, a secret, a receipt, the
 // API token page, the admin page, an MCP client's sign-in (/oauth/<request>).
 const RETURN = /^\/((s|r|oauth)\/[A-Za-z0-9_-]{22}|settings\/(tokens|password|service-accounts)|admin(\/[a-z-]+)?|secrets)?$/;
@@ -584,7 +586,21 @@ export class Auth {
       .hSet(key, { name: who.name, user: who.user, ...(who.mail ? { mail: who.mail } : {}), ...(who.email ? { email: who.email } : {}), ids: who.ids.join(' '), ...(who.sub && who.groups ? { sub: who.sub, gr: JSON.stringify(who.groups) } : {}), created: now, ...(this.c.sessionIdle ? { seen: now } : {}), ...(idToken ? { it: idToken } : {}), ...(who.sv ? { sv: who.sv } : {}) })
       .expire(key, this.c.sessionIdle ? Math.min(this.c.sessionTtl, this.c.sessionIdle + IDLE_GRACE) : this.c.sessionTtl)
       .exec();
+    // ENTRA_SHOW_ADDRESS=mail: lists keep sign-in names (token owners, creators, who opened); shownAddresses() shows the mail address.
+    if (who.mail && who.user) await this.redis.set(`${this.p}mail:${who.user}`, who.mail, { EX: MAIL_TTL });
     return sid;
+  }
+
+  /**
+   * ENTRA_SHOW_ADDRESS=mail: the mail address for each sign-in name, as its last
+   * sign-in brought it; names without one (never signed in here, other providers) are left out.
+   * @param {(string | undefined)[]} names @returns {Promise<Map<string, string>>}
+   */
+  async shownAddresses(names) {
+    const list = [...new Set(names.filter((n) => typeof n === 'string' && Auth.validEmail(n)))];
+    if (!this.c.showMail || !list.length) return new Map();
+    const mails = await this.redis.mGet(list.map((n) => `${this.p}mail:${n}`));
+    return new Map(list.flatMap((n, i) => (mails[i] ? [[n, String(mails[i])]] : [])));
   }
 
   /** Ends a session at once (the audit log could not record the sign-in). @param {string} sid */

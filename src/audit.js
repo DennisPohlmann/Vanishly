@@ -391,7 +391,7 @@ export function secretsOverview(events, f = {}, now = Date.now()) {
         ref: e.secretRef,
         receiptRef: e.receiptRef,
         created: e.ts,
-        creator: { type: e.actor.type, user: e.actor.user, name: e.actor.name, token: e.actor.token },
+        creator: { type: e.actor.type, user: e.actor.user, name: e.actor.name, token: e.actor.token, ...(e.actor.email && e.actor.email !== e.actor.user ? { email: e.actor.email } : {}) },
         recipients: e.recipients,
         recipientNames: e.recipientNames,
         responsible: e.responsible,
@@ -423,7 +423,7 @@ export function secretsOverview(events, f = {}, now = Date.now()) {
     if (f.from && created < f.from) continue;
     if (f.to && created > f.to) continue;
     if (f.status && s.status !== f.status) continue;
-    if (f.creator && !`${t(s.creator.user)} ${t(s.creator.name)} ${t(s.creator.token)}`.includes(t(f.creator))) continue;
+    if (f.creator && !`${t(s.creator.user)} ${t(s.creator.email)} ${t(s.creator.name)} ${t(s.creator.token)}`.includes(t(f.creator))) continue;
     if (f.recipient && ![...s.recipients, ...(s.recipientNames || [])].some((/** @type {string} */ r) => t(r).includes(t(f.recipient)))) continue;
     if (f.q && ![s.comment, s.ref, ...s.views.flatMap((/** @type {any} */ v) => [v.by, v.name, v.email, v.token])].some((x) => t(x).includes(t(f.q)))) continue;
     if (f.match && !f.match(s)) continue;

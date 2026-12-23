@@ -1431,7 +1431,12 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       groups: auth?.c.groups.list || [],
       groupSearch: Boolean(auth?.c.groups.any),
       peopleSearch: Boolean(auth?.c.userGroups.length),
-      policies: (await tokens.policies()).map(({ key, ...p }) => ({ ...p, at: p.at ? new Date(p.at).toISOString() : null })),
+      policies: await (async () => {
+        const list = await tokens.policies();
+        // ENTRA_SHOW_ADDRESS=mail: who set it, by mail address.
+        const mails = auth?.c.showMail ? await auth.shownAddresses(list.map((p) => p.by)) : new Map();
+        return list.map(({ key, ...p }) => ({ ...p, by: mails.get(p.by) || p.by, at: p.at ? new Date(p.at).toISOString() : null }));
+      })(),
     });
   });
 
@@ -1529,6 +1534,23 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const c = String(s.creator.user || '').toLowerCase();
     return c === me || svcs.has(c);
   };
+  /**
+   * ENTRA_SHOW_ADDRESS=mail: the secrets list with the mail addresses in place of
+   * the sign-in names the audit log keeps (creator, who opened, who burned). Display only:
+   * matching ran before, on the sign-in names.
+   * @param {any[]} list
+   */
+  const mailedSecrets = async (list) => {
+    if (!auth?.c.showMail) return list;
+    const m = await auth.shownAddresses(list.flatMap((s) => [s.creator.user, s.burned?.by, ...s.views.map((/** @type {any} */ v) => v.by)]));
+    /** @param {string} a */ const to = (a) => m.get(a) || a;
+    return list.map((s) => ({
+      ...s,
+      creator: { ...s.creator, user: to(s.creator.user) },
+      burned: s.burned && { ...s.burned, by: to(s.burned.by) },
+      views: s.views.map((/** @type {any} */ v) => ({ ...v, by: to(v.by), email: v.email === to(v.by) ? '' : v.email })),
+    }));
+  };
   api.get('/v1/me/secrets', limit('read'), async (req, res) => {
     if (!mySecretsOn || !audit || !auth) throw disabled();
     const u = await myUser(req, res, 'status');
@@ -1544,7 +1566,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     const list = all.slice(f.offset, f.offset + f.limit);
     // Addresses and browsers of who opened it: only for admins.
     for (const s of list) s.views = s.views.map((/** @type {any} */ { ip, userAgent, ...v }) => v);
-    res.json({ count: list.length, total: all.length, offset: f.offset, details: myDetailsOn, secrets: await showGroups(list) });
+    res.json({ count: list.length, total: all.length, offset: f.offset, details: myDetailsOn, secrets: await showGroups(await mailedSecrets(list)) });
   });
 
   /**
@@ -1601,7 +1623,7 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     await ev(req, res, 'admin.secrets_viewed', { details: { filter: { creator: f.actor, recipient: f.recipient, status, q: f.q } } }, true);
     const all = await audit.secrets({ creator: f.actor || (typeof req.query.creator === 'string' ? sanitizeText(req.query.creator, 200) : ''), recipient: f.recipient, status, q: f.q, from: f.from, to: f.to, all: true });
     const list = all.slice(f.offset, f.offset + f.limit);
-    res.json({ count: list.length, total: all.length, offset: f.offset, details: adminDetailsOn, secrets: await showGroups(list) });
+    res.json({ count: list.length, total: all.length, offset: f.offset, details: adminDetailsOn, secrets: await showGroups(await mailedSecrets(list)) });
   });
 
   // MY_SECRETS_DETAILS_ENABLE: an admin opens the status page of any secret, by its ref, as its creator sees it.
@@ -1764,7 +1786,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     // The creator's name when none was stored (accounts from before 5.2): from the people search, like recipients.
     const byNames = await Promise.all(list.map((s) => (s.byName || !s.by || s.by.startsWith('svc:') || !auth ? s.byName : auth.nameOf(s.by))));
     const ownerNames = await Promise.all(list.map((s) => Promise.all(s.owners.map((o) => (auth ? auth.nameOf(o) : '')))));
-    return list.map((s, i) => ({ ...s, byName: byNames[i], ownerNames: ownerNames[i], ownerGroupNames: s.ownerGroups.map((g) => listed(g) || labels.get(g) || g) }));
+    // ENTRA_SHOW_ADDRESS=mail: the creator by mail address (owners stay as entered: the form saves them back).
+    const mails = auth?.c.showMail ? await auth.shownAddresses(list.map((s) => s.by)) : new Map();
+    return list.map((s, i) => ({ ...s, by: mails.get(s.by) || s.by, byName: byNames[i], ownerNames: ownerNames[i], ownerGroupNames: s.ownerGroups.map((g) => listed(g) || labels.get(g) || g) }));
   };
   const svcView = (s) => ({ ...s, description: s.note, created: new Date(s.created).toISOString(), updated: s.updated ? new Date(s.updated).toISOString() : null });
 
@@ -2010,7 +2034,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
     if (!tokens || !auth?.c.admin.any) throw disabled();
     await adminActor(req, res);
     await ev(req, res, 'admin.tokens_listed');
-    res.json({ tokens: (await tokens.list('')).map((t) => Tokens.view(t)) });
+    const list = await tokens.list('');
+    // ENTRA_SHOW_ADDRESS=mail: the owners by mail address.
+    const mails = auth.c.showMail ? await auth.shownAddresses(list.map((t) => t.owner)) : new Map();
+    res.json({ tokens: list.map((t) => Tokens.view({ ...t, owner: mails.get(t.owner) || t.owner, ownerName: t.ownerName === t.owner ? mails.get(t.owner) || t.owner : t.ownerName })) });
   });
 
   api.post('/v1/admin/tokens/:id/revoke', limit('create'), async (req, res) => {
@@ -2649,7 +2676,9 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       : kind === 'recipients' ? t['home.recipientsHint'] : t['home.responsibleHint'];
     // Responsible: the creator is the default entry (removable), when the server would take the address.
     const me = /** @type {import('./auth.js').User} */ (userOf(res));
-    const self = kind === 'responsible' && Auth.validEmail(me.user) && auth.domainAllowed(me.user) && (!auth.c.responsibleFilter.users || auth.c.responsibleFilter.users.test(me.user)) ? me.user.trim().toLowerCase() : '';
+    // ENTRA_SHOW_ADDRESS=mail: the mail address, as the people search offers it (both match the same person).
+    const addr = (me.mail || me.user || '').trim().toLowerCase();
+    const self = kind === 'responsible' && Auth.validEmail(addr) && auth.domainAllowed(addr) && (!auth.c.responsibleFilter.users || auth.c.responsibleFilter.users.test(addr)) ? addr : '';
     const fieldset =
       `<fieldset class="field recipients${kind === 'responsible' ? ' responsible' : ''}" id="${ids.wrap}" data-kind="${kind}" data-max="${owners ? 100 : auth.c.recipientsMax}" data-required="${required ? '1' : '0'}"${people ? ' data-people="1"' : ''}${self ? ` data-self="${escapeHtml(self)}" data-self-name="${escapeHtml(me.name || self)}"` : ''}>` +
       `<legend>${escapeHtml(legend)}</legend>` +

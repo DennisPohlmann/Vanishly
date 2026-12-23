@@ -35,7 +35,7 @@ outside the tenant away, the built-in sign-in decides per secret.
 | `ENTRA_AUTHORITY` | `https://login.microsoftonline.com` | Only for national clouds, e.g. `https://login.microsoftonline.us` |
 | `ENTRA_GRAPH_ENABLE` | `false` | `true`: use Microsoft Graph for the group and people search and for users in more than 200 groups (see below) |
 | `ENTRA_GRAPH_URL` | `https://graph.microsoft.com` | Only for national clouds |
-| `ENTRA_SHOW_ADDRESS` | `upn` | The address shown for a person in the header, the people search, the status page and the view log: `upn` (the sign-in name, e.g. `jdoe@example.com`) or `mail` (the mail address, e.g. `john.doe@example.com`; see [Who is who](#who-is-who)) |
+| `ENTRA_SHOW_ADDRESS` | `upn` | The address shown for a person on every page (header, pickers, status page, view log, My secrets, administration lists): `upn` (the sign-in name, e.g. `jdoe@example.com`) or `mail` (the mail address, e.g. `john.doe@example.com`; see [Who is who](#who-is-who)) |
 
 Plus `BASE_URL` and `AUTH_SECRET`, and the general sign-in settings in
 [CONFIG.md](../CONFIG.md#sign-in-and-recipients-auth_-entra_-oidc_-directory_-local_-recipient).
@@ -78,7 +78,13 @@ by their e-mail address.
 The UPN often differs from the mail address (`jdoe@example.com` and
 `john.doe@example.com`). The UPN stays the key (API tokens, `ADMIN_USERS`,
 the audit log); `ENTRA_SHOW_ADDRESS=mail` only changes the address shown,
-and the people search then adds a person with their mail address. Vanishly
+and the people search then adds a person with their mail address. It is shown
+everywhere a person appears: the header, the default responsible entry (the
+creator), the pickers, the status page and view log, "My secrets" and the
+administration lists (creator and openers of secrets, token owners, creators
+of service accounts, who set a token permission). Lists that keep the UPN
+show the mail address of the person's last sign-in here (kept 400 days);
+the audit log itself keeps both as before. Vanishly
 takes it from Microsoft Graph (`ENTRA_GRAPH_ENABLE=true` with `User.Read.All`,
 the user's `mail`, kept 5 minutes), otherwise from the `email` claim when
 `xms_edov` is set; without one it shows the UPN.

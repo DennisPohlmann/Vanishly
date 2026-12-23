@@ -7678,13 +7678,18 @@
                 "type": "string"
               },
               "user": {
-                "type": "string"
+                "type": "string",
+                "description": "the sign-in name; with ENTRA_SHOW_ADDRESS=mail the mail address when known"
               },
               "name": {
                 "type": "string"
               },
               "token": {
                 "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "description": "Entra: the mail address of the sign-in, when it differs from the sign-in name (left out otherwise)"
               }
             }
           },
