@@ -385,6 +385,11 @@ owners send `ownerRights` from now on.
 - Admin tokens of a service account (`API_ADMIN_TOKEN_REQUIRE_IP`) name
   their networks in the request; the service account's default networks
   are no longer taken over.
+- `POST /api/v1/secrets` takes only the form and the Vanishly clients
+  (`API_CREATE_ENABLE=vanishly`, the new default): curl and own code that
+  encrypt themselves get `403 client_required`. Set
+  `API_CREATE_ENABLE=true` to keep them working
+  ([CONFIG.md](CONFIG.md#client-versions)).
 
 Open secrets survive an app update; a restart of Redis without persistence
 drops them (see [CONFIG.md](CONFIG.md#redis)).

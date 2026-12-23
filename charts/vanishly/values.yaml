@@ -219,6 +219,7 @@ config:
   API_SECRET_META_ENABLE: ""
   API_CONFIG_ENABLE: ""
   API_ME_ENABLE: ""
+  # vanishly (default): POST /api/v1/secrets only for the form and the Vanishly clients (curl gets 403); true: everyone; false: form only.
   API_CREATE_ENABLE: ""
   API_REVEAL_ENABLE: ""
   API_RECEIPT_ENABLE: ""

@@ -341,7 +341,7 @@ async function startApp(env = {}, o = {}) {
   const call = async (path, q = {}) => {
     const res = await fetch(base + path, {
       method: q.method || (q.body === undefined ? 'GET' : 'POST'),
-      headers: { 'Content-Type': 'application/json', ...(q.cookie ? { Cookie: q.cookie, 'Sec-Fetch-Site': 'same-origin' } : {}), ...(q.bearer ? { Authorization: `Bearer ${q.bearer}` } : {}), ...q.headers },
+      headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', ...(q.cookie ? { Cookie: q.cookie, 'Sec-Fetch-Site': 'same-origin' } : {}), ...(q.bearer ? { Authorization: `Bearer ${q.bearer}` } : {}), ...q.headers },
       body: q.body === undefined ? undefined : JSON.stringify(q.body),
       redirect: 'manual',
     });

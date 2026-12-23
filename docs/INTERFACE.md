@@ -61,7 +61,9 @@ the minimum built into the release for that client name (raised for a CVE,
 `CLIENT_RECOMMENDED_VERSION` the answer has
 `X-Vanishly-Client-Recommended: <version>`
 ([CONFIG.md](CONFIG.md#client-versions)). Without the header nothing
-applies.
+applies, except that with `API_CREATE_ENABLE=vanishly` (the default)
+`POST /api/v1/secrets` answers `403 client_required` to requests without it
+that do not come from the server's own form.
 
 Download pages (not part of the API, `DOWNLOADS_ENABLE`): `GET /downloads`
 (the page), `GET /downloads/<file>` (a binary as attachment), and the

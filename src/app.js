@@ -1022,6 +1022,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
   // Stores a secret the client has encrypted itself (the browser does this).
   api.post('/v1/secrets', limit('create'), async (req, res) => {
     pagesOnly(config.features.createApi, req);
+    // API_CREATE_ENABLE=vanishly: besides the form only Vanishly's clients ("<name>/<version>"); the header can be faked, a guard, no access control.
+    if (config.createClientsOnly && !fromPage(req) && !/^[^/]*\/\S+$/.test(req.get('x-vanishly-client') || '')) {
+      throw new ApiError(403, 'client_required', 'This server accepts new secrets only from its web form and the Vanishly clients (they send the header X-Vanishly-Client: <name>/<version>); use a client from /downloads');
+    }
     // DEMO_MODE_ENABLE: the server cannot see what a client encrypted, so only the form (which puts in the test secret) may use this.
     if (config.features.demo && !fromPage(req)) {
       throw new ApiError(403, 'demo_mode', 'Demo mode: this server stores only its test secret; use the form or POST /api/v1/share');

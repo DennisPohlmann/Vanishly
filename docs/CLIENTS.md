@@ -381,7 +381,13 @@ client's built-in minimum and the server refuses the older ones the same way,
 unless the operator sets `CLIENT_MIN_VERSION_BUILTIN_ENABLE=false`.
 
 Requests without the header (curl, own code) are not affected: this keeps
-the clients current, it is no access control. The version of every client
+the clients current, it is no access control.
+
+The header also lets them create secrets with `API_CREATE_ENABLE=vanishly`,
+the default: `POST /api/v1/secrets` then takes only the server's form and
+requests with `X-Vanishly-Client: <name>/<version>`, so curl and own code get
+`403 client_required` ([CONFIG.md](CONFIG.md#client-versions)). An own client
+name (`ClientName`, `clientName`, `client_name`) keeps working. The version of every client
 is the version of the app.
 
 ## Development

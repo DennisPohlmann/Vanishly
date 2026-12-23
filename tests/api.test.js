@@ -56,7 +56,7 @@ after(async () => {
 async function call(path, body) {
   const res = await fetch(base + path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
@@ -191,7 +191,7 @@ test('input validation', opts, async () => {
   assert.equal((await call('/api/v1/secrets', { ...payload, ciphertext: 'A'.repeat(5000) })).status, 413);
   assert.equal((await call('/api/v1/share', { secret: 'x'.repeat(101) })).status, 413);
   assert.equal((await call('/api/v1/share', { secret: '' })).status, 400);
-  const raw = await fetch(`${base}/api/v1/secrets`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{nope' });
+  const raw = await fetch(`${base}/api/v1/secrets`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: '{nope' });
   assert.equal(raw.status, 400);
   assert.equal((await call('/api/v1/secrets/..%2f..%2fetc/reveal', {})).status, 404);
   assert.equal((await call('/api/v1/receipts/short')).status, 404);
@@ -252,7 +252,7 @@ test('minimum lengths, required passphrase, confirmation, expiry options', opts,
   const b = `http://127.0.0.1:${/** @type {any} */ (srv.address()).port}`;
   /** @param {string} path @param {any} body */
   const post = async (path, body) => {
-    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: JSON.stringify(body) });
     return { status: r.status, data: await r.json() };
   };
   try {
@@ -316,7 +316,7 @@ test('switched-off features', opts, async () => {
   const srv = app.listen(0, '127.0.0.1');
   await new Promise((r) => srv.once('listening', r));
   const b = `http://127.0.0.1:${/** @type {any} */ (srv.address()).port}`;
-  const page = { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' };
+  const page = { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', 'Sec-Fetch-Site': 'same-origin' };
   /** @param {string} path @param {any} body @param {Record<string, string>} [headers] */
   const post = async (path, body, headers = page) => {
     const r = await fetch(b + path, { method: 'POST', headers, body: JSON.stringify(body) });
@@ -324,7 +324,7 @@ test('switched-off features', opts, async () => {
   };
   try {
     // API_ENABLE=false: scripts get 404, the own pages still work
-    assert.equal((await post('/api/v1/secrets', (await encryptSecret('hi')).payload, { 'Content-Type': 'application/json' })).status, 404);
+    assert.equal((await post('/api/v1/secrets', (await encryptSecret('hi')).payload, { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' })).status, 404);
     assert.equal((await post('/api/v1/share', { secret: 'hi' })).status, 404);
     assert.equal((await fetch(`${b}/api/v1/config`)).status, 404);
     assert.equal((await post('/api/v1/open', { link: 'x' })).status, 404);
@@ -371,7 +371,7 @@ test('view log off keeps the receipt without times', opts, async () => {
   const b = `http://127.0.0.1:${/** @type {any} */ (srv.address()).port}`;
   /** @param {string} path @param {any} body */
   const post = async (path, body) => {
-    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: JSON.stringify(body) });
     return { status: r.status, data: await r.json() };
   };
   try {
@@ -419,7 +419,7 @@ async function withApp(env, fn) {
 test('RECEIPT_SHARE_LINK_ENABLE: the status link has no key by default; on, a second one with the key', opts, async () => {
   for (const on of [false, true]) {
     await withApp({ API_SERVER_CREATE_ENABLE: 'true', ...(on ? { RECEIPT_SHARE_LINK_ENABLE: 'true' } : {}) }, async (b) => {
-      const c = await (await fetch(`${b}/api/v1/share`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: 'hi' }) })).json();
+      const c = await (await fetch(`${b}/api/v1/share`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: JSON.stringify({ secret: 'hi' }) })).json();
       const key = c.shareUrl.split('#')[1];
       assert.equal(c.receiptUrl, `${b}/r/${c.receiptId}${on ? `#${key}` : ''}`);
       const r = await (await fetch(`${b}/api/v1/receipts/${c.receiptId}`)).json();
@@ -522,7 +522,7 @@ test('confirmation: the API error states the same rule as the form', opts, async
    * @param {string} b @param {string} path @param {any} body @param {Record<string, string>} [headers]
    */
   const post = async (b, path, body, headers = {}) => {
-    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', ...headers }, body: JSON.stringify(body) });
     return { status: r.status, data: await r.json() };
   };
   await withApp({ CONFIRM_CHECKBOX_ENABLE: 'true' }, async (b) => {
@@ -628,8 +628,8 @@ test('served OpenAPI document: only the switched-on endpoints, the same as the /
 
 test('API_CREATE_ENABLE / REVEAL / RECEIPT / API_INDEX=false: 404 for scripts, the own pages keep working', opts, async () => {
   await withApp({ API_CREATE_ENABLE: 'false', API_REVEAL_ENABLE: 'false', API_RECEIPT_ENABLE: 'false', API_INDEX_ENABLE: 'false' }, async (b) => {
-    const page = { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' };
-    const script = { 'Content-Type': 'application/json' };
+    const page = { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', 'Sec-Fetch-Site': 'same-origin' };
+    const script = { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' };
     const { key, payload } = await encryptSecret('hi');
     /** @param {string} p @param {Record<string, string>} h @param {any} [body] */
     const call = (p, h, body) => fetch(b + p, { method: body === undefined ? 'GET' : 'POST', headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -650,6 +650,34 @@ test('API_CREATE_ENABLE / REVEAL / RECEIPT / API_INDEX=false: 404 for scripts, t
   });
 });
 
+test('API_CREATE_ENABLE: vanishly (default) takes the form and Vanishly clients, true everyone, false only the form', opts, async () => {
+  const { payload } = await encryptSecret('hi');
+  /** @param {string} b @param {Record<string, string>} h */
+  const create = (b, h) => fetch(`${b}/api/v1/secrets`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(payload) });
+  const curl = {};
+  const page = { 'Sec-Fetch-Site': 'same-origin' };
+  const clients = ['cli/5.3.0', 'go/5.3.0', 'python/5.3.0', 'my-tool/0.0.0-dev', 'mytool/dev'].map((v) => ({ 'X-Vanishly-Client': v }));
+  for (const [env, want] of /** @type {[Record<string, string>, number[]][]} */ ([
+    [{}, [403, 201, 201, 201, 201, 201, 201, 403, 403]],
+    [{ API_CREATE_ENABLE: 'Vanishly' }, [403, 201, 201, 201, 201, 201, 201, 403, 403]],
+    [{ API_CREATE_ENABLE: 'true' }, [201, 201, 201, 201, 201, 201, 201, 201, 201]],
+    [{ API_CREATE_ENABLE: 'false' }, [404, 201, 404, 404, 404, 404, 404, 404, 404]],
+  ])) {
+    await withApp({ RATE_LIMIT_CREATE: '1000', REDIS_PREFIX: `createmode${process.pid}:`, ...env }, async (b) => {
+      const got = [];
+      for (const h of [curl, page, ...clients, { 'X-Vanishly-Client': 'go' }, { 'X-Vanishly-Client': '' }]) got.push((await create(b, h)).status);
+      assert.deepEqual(got, want, JSON.stringify(env));
+      if (want[0] === 403) {
+        const r = await (await create(b, curl)).json();
+        assert.equal(r.error, 'client_required');
+        assert.match(r.message, /X-Vanishly-Client/);
+      }
+    });
+  }
+  assert.deepEqual([loadConfig({}).createClientsOnly, loadConfig({}).features.createApi], [true, true]);
+  assert.throws(() => loadConfig({ API_CREATE_ENABLE: 'clients' }), /API_CREATE_ENABLE.*true, false or vanishly/);
+});
+
 test('API switches: meta, config and me answer 404 when off; the reveal page still works', opts, async () => {
   await withApp({}, async (b) => {
     for (const p of ['/api/v1/config', '/api/v1/me']) assert.equal((await fetch(b + p)).status, 200, p);
@@ -665,13 +693,13 @@ test('API switches: meta, config and me answer 404 when off; the reveal page sti
     // A wrong path stays not_found, so the two can be told apart.
     assert.equal((await (await fetch(`${b}/api/v1/nope`)).json()).error, 'not_found');
     for (const p of ['/api/v1/share', '/api/v1/open']) {
-      const r = await fetch(b + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const r = await fetch(b + p, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: '{}' });
       assert.deepEqual([r.status, (await r.json()).error], [404, 'endpoint_disabled'], p);
     }
     /** @param {string} pass */
     const roundTrip = async (pass) => {
       const { key, payload } = await encryptSecret(`secret ${pass}`, pass);
-      const c = await (await fetch(`${b}/api/v1/secrets`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })).json();
+      const c = await (await fetch(`${b}/api/v1/secrets`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: JSON.stringify(payload) })).json();
       const html = await (await fetch(`${b}/s/${c.id}`)).text();
       const salt = /data-salt="([^"]*)"/.exec(html)?.[1] || '';
       const iterations = Number(/data-iterations="([^"]*)"/.exec(html)?.[1] || 0);
@@ -682,7 +710,7 @@ test('API switches: meta, config and me answer 404 when off; the reveal page sti
         pk = await unlockKey(pass, { salt, iterations });
         body.verifier = await verifierFor(pk, { salt });
       }
-      const r = await fetch(`${b}/api/v1/secrets/${c.id}/reveal`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch(`${b}/api/v1/secrets/${c.id}/reveal`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: JSON.stringify(body) });
       assert.equal(r.status, 200);
       return decryptSecret(await r.json(), key, pk);
     };
@@ -853,7 +881,7 @@ test('IP access: CREATE_, READ_ and ADMIN_ALLOWED_IPS / _DENIED_IPS; deny wins; 
   const b = `http://127.0.0.1:${/** @type {any} */ (srv.address()).port}`;
   /** @param {string} ip @param {string} path @param {any} [body] */
   const as = (ip, path, body) =>
-    fetch(b + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: body && JSON.stringify(body) });
+    fetch(b + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', 'X-Forwarded-For': ip }, body: body && JSON.stringify(body) });
   try {
     const { payload } = await encryptSecret('ip test');
     // Create: only the allowed networks, the denied address never.
@@ -980,7 +1008,7 @@ test('contract: answers match their OpenAPI response schemas', opts, async () =>
    * @param {string} method @param {string} path @param {string} specPath @param {number} status @param {any} [body]
    */
   const check = async (method, path, specPath, status, body) => {
-    const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: body === undefined ? undefined : JSON.stringify(body) });
     assert.equal(r.status, status, `${method} ${path}`);
     const data = await r.json();
     const ref = `spec#/paths/${ptr(specPath)}/${method.toLowerCase()}/responses/${status}/content/application~1json/schema`;

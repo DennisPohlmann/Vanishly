@@ -1279,6 +1279,12 @@ export function loadConfig(env = process.env) {
     return v;
   };
 
+  const createMode = named('API_CREATE_ENABLE', () => {
+    const v = env.API_CREATE_ENABLE || 'vanishly';
+    if (/^vanishly$/i.test(v)) return 'vanishly';
+    if (!/^(1|true|yes|on|0|false|no|off)$/i.test(v)) throw new Error(`invalid value ${JSON.stringify(v)} (true, false or vanishly)`);
+    return flag(v, true);
+  });
   const baseUrl = str('BASE_URL', /^https?:\/\/[^/\s]+(\/[^\s]*)?$/, '', 'must look like https://ots.example.com').replace(/\/+$/, '');
   // LANG_AVAILABLE: the languages served (empty: every translation found);
   // LANG_DEFAULT: the fallback (empty: en, or the first of LANG_AVAILABLE). Which
@@ -1487,7 +1493,8 @@ export function loadConfig(env = process.env) {
       configApi: sw('API_CONFIG_ENABLE', true),
       meApi: sw('API_ME_ENABLE', true),
       // Endpoints the pages need: off, only this server's own pages may call them.
-      createApi: sw('API_CREATE_ENABLE', true),
+      // API_CREATE_ENABLE: true, false or vanishly (the default, see createClientsOnly).
+      createApi: createMode !== false,
       revealApi: sw('API_REVEAL_ENABLE', true),
       receiptApi: sw('API_RECEIPT_ENABLE', true),
       apiIndex: sw('API_INDEX_ENABLE', true),
@@ -1500,6 +1507,8 @@ export function loadConfig(env = process.env) {
       // DEMO_MODE_ENABLE: a test system; every new secret becomes DEMO_MODE_SECRET (off by default).
       demo: sw('DEMO_MODE_ENABLE', false),
     },
+    // API_CREATE_ENABLE=vanishly: POST /api/v1/secrets only for the form and requests with X-Vanishly-Client.
+    createClientsOnly: createMode === 'vanishly',
     demoSecret: env.DEMO_MODE_SECRET || DEMO_MODE_SECRET,
     // ACCESS_LOG_ENABLE, ACCESS_LOG_FORMAT: null = off.
     accessLog: sw('ACCESS_LOG_ENABLE', true)

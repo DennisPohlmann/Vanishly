@@ -90,7 +90,7 @@ async function startApp(env = {}) {
     const res = await fetch(base + path, {
       method: o.body === undefined ? 'GET' : 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0',
         // A browser with the session marks its requests (CSRF check, auth.sameOrigin).
         ...(o.cookie ? { Cookie: o.cookie, ...(o.headers?.Origin ? {} : { 'Sec-Fetch-Site': 'same-origin' }) } : {}),
         ...(o.bearer ? { Authorization: `Bearer ${o.bearer}` } : {}),
@@ -149,7 +149,7 @@ test('sign-in off: recipients are refused, nothing else changes', opts, async ()
   const base = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`;
   const { payload } = await encryptSecret('x');
   const post = (/** @type {any} */ b) =>
-    fetch(`${base}/api/v1/secrets`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    fetch(`${base}/api/v1/secrets`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0' }, body: JSON.stringify(b) });
   const r = await post({ ...payload, recipients: ['a@example.com'] });
   assert.equal(r.status, 400);
   assert.equal((await r.json()).error, 'recipients_disabled');
@@ -1051,6 +1051,6 @@ test('MCP_OAUTH_ENABLE with Entra ID: an MCP client signs in through the provide
   assert.equal(tr.status, 200, JSON.stringify(t));
   // Valid only at /mcp (audience), there as the person.
   assert.equal((await call('/api/v1/me', { bearer: t.access_token })).status, 401);
-  const mcp = await fetch(`${base}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'MCP-Protocol-Version': '2025-06-18', Authorization: `Bearer ${t.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
+  const mcp = await fetch(`${base}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', 'MCP-Protocol-Version': '2025-06-18', Authorization: `Bearer ${t.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
   assert.equal(mcp.status, 200);
 });

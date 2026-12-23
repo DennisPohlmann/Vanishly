@@ -39,7 +39,7 @@ test('demo mode: the server stores only the test secret', { skip: !haveRedis && 
   const b = `http://127.0.0.1:${/** @type {any} */ (srv.address()).port}`;
   /** @param {string} path @param {any} body @param {Record<string, string>} [headers] */
   const post = async (path, body, headers = {}) => {
-    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    const r = await fetch(b + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vanishly-Client': 'test/1.0.0', ...headers }, body: JSON.stringify(body) });
     return { status: r.status, data: await r.json() };
   };
   try {

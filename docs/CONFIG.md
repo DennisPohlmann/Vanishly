@@ -130,7 +130,9 @@ plaintext secret: `API_SERVER_CREATE_ENABLE` and `API_SERVER_OPEN_ENABLE`
 `MCP_SERVER_OPEN_ENABLE` (for AI clients over MCP) are off and need `true`.
 API and MCP have their own switches because over MCP the secret also
 passes the AI client and its provider. `false` (or `0`, `no`, `off`)
-switches the others off. Up to version 3 the API's two were on and were
+switches the others off. `API_CREATE_ENABLE` has a third value,
+`vanishly` (the default): creating only from the form and the Vanishly
+clients. Up to version 3 the API's two were on and were
 called `ENABLE_SHARE_API` and `ENABLE_OPEN_API` (and also gave the MCP
 tools); the old names now stop the start. When you upgrade and scripts use
 `POST /api/v1/share` or `POST /api/v1/open`, set the `API_SERVER_*_ENABLE`
@@ -155,7 +157,7 @@ switches to `true`; when AI clients create or open secrets over `/mcp`, the
 | `API_SECRET_META_ENABLE` | `GET /api/v1/secrets/{id}` (a secret's state and passphrase parameters without using a view) answers 404; the reveal page gets what it needs with the page itself |
 | `API_CONFIG_ENABLE` | `GET /api/v1/config` (limits and options) answers 404; the pages do not use it |
 | `API_ME_ENABLE` | `GET /api/v1/me` (who is signed in) answers 404; the pages do not use it |
-| `API_CREATE_ENABLE` | `POST /api/v1/secrets` only for this server's form: scripts get 404 |
+| `API_CREATE_ENABLE` | Three values, default `vanishly`: `POST /api/v1/secrets` only for this server's form and the [Vanishly clients](CLIENTS.md) (their `X-Vanishly-Client` header), other scripts get `403 client_required`. `false`: only the form, scripts get 404. `true`: everyone, also curl and own code ([details](#client-versions)) |
 | `API_REVEAL_ENABLE` | `POST /api/v1/secrets/{id}/reveal` only for this server's reveal page: scripts get 404 |
 | `API_RECEIPT_ENABLE` | `GET /api/v1/receipts/{id}` and `.../burn` only for this server's status page: scripts get 404 |
 | `API_INDEX_ENABLE` | `GET /api` and `GET /api/v1` (the index) answer 404 |
@@ -187,7 +189,7 @@ switched off, still answered for this server's own pages (the browser's
 | `GET /api`, `GET /api/v1` | `API_INDEX_ENABLE` (JSON index; a browser still gets the API reference on `/api`) | 404 |
 | `GET /api/openapi.json`, `/api` (browser) | `API_DOCS_ENABLE` (docs page), `API_ENABLE` (everything) | 404 |
 | `GET /api/v1/config` | `API_CONFIG_ENABLE` | 404 |
-| `POST /api/v1/secrets` | `API_CREATE_ENABLE` | 404 for scripts, the form keeps working (`DEMO_MODE_ENABLE=true`: 403 `demo_mode` for scripts) |
+| `POST /api/v1/secrets` | `API_CREATE_ENABLE` (default `vanishly`: form and Vanishly clients, others 403 `client_required`) | 404 for scripts, the form keeps working (`DEMO_MODE_ENABLE=true`: 403 `demo_mode` for scripts) |
 | `POST /api/v1/share` | `API_SERVER_CREATE_ENABLE` (off by default) | 404 |
 | `GET /api/v1/secrets/{id}` | `API_SECRET_META_ENABLE` | 404 (the reveal page does not need it) |
 | `POST /api/v1/secrets/{id}/reveal` | `API_REVEAL_ENABLE` | 404 for scripts, the reveal page keeps working |
@@ -739,6 +741,17 @@ while; `CLIENT_MIN_VERSION` still applies.
 CLIENT_RECOMMENDED_VERSION=3.2.0   # 3.1.x still works, with a notice
 CLIENT_MIN_VERSION=3.0.0           # 2.x is refused
 ```
+
+**Creating only with Vanishly clients.** With `API_CREATE_ENABLE=vanishly`
+(the default) `POST /api/v1/secrets` takes, besides this server's
+form, only requests whose `X-Vanishly-Client` has the form `<name>/<version>`.
+Every Vanishly client sends it, also with an own client name and in
+development builds. curl and own code get `403 {"error": "client_required",
+...}`; to let them create again, set `API_CREATE_ENABLE=true`, or send the
+header yourself. Anyone can set the header, so this is a guard against
+hand-made scripts that might encrypt wrongly, no access control: to decide
+who may create, use sign-in with `AUTH_CREATE` and API tokens
+(`API_TOKEN_REQUIRED`, `API_TOKEN_ALLOWED_SCOPES`).
 
 ## Sign-in and recipients
 
