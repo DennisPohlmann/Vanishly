@@ -107,6 +107,9 @@ config:
   # combined (as nginx and httpd, with client IP and user agent) or short
   # (method, path, status, time) (combined).
   ACCESS_LOG_FORMAT: ""
+  # Time zone as an IANA name, e.g. Europe/Berlin: only the time in the combined
+  # access log follows it; API, audit log and web pages do not (UTC).
+  TZ: ""
   # Prefix of all Redis keys (vanishly:).
   REDIS_PREFIX: ""
   # PEM file of an own CA for a rediss:// redis.external.url (mount it with extraVolumes).

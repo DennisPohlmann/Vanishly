@@ -86,7 +86,16 @@ The container then does not come up (`docker compose logs vanishly`).
 | `CLIENT_MIN_VERSION` | (none) | Oldest Vanishly client allowed, e.g. `3.1.0`: an older one (by its `X-Vanishly-Client` header) gets `426 client_outdated` with a link to `/downloads` ([details](#client-versions)) |
 | `CLIENT_RECOMMENDED_VERSION` | (none) | Clients below it keep working but print a notice to update, e.g. `3.2.0`; not below `CLIENT_MIN_VERSION` ([details](#client-versions)) |
 | `ACCESS_LOG_ENABLE` | `true` | One line per request to stdout, in `ACCESS_LOG_FORMAT`. Ids of secrets and receipts in the path and referer are replaced by `:id`, query strings are left out |
-| `ACCESS_LOG_FORMAT` | `combined` | `combined`: the combined log format of nginx and httpd, for any log tool that reads it: client IP (as `TRUST_PROXY` gives it), time (time zone from `TZ`, else UTC), request, status, bytes, referer, user agent, e.g. `198.51.100.7 - - [22/Dec/2026:11:45:01 +0100] "GET /s/:id HTTP/1.1" 200 27747 "-" "Mozilla/5.0 ..."`. `short`: method, path, status and time, without IP and user agent, e.g. `GET /s/:id 200 3.1ms` |
+| `ACCESS_LOG_FORMAT` | `combined` | `combined`: the combined log format of nginx and httpd, for any log tool that reads it: client IP (as `TRUST_PROXY` gives it), time (time zone from [`TZ`](#time-zone), else UTC), request, status, bytes, referer, user agent, e.g. `198.51.100.7 - - [22/Dec/2026:11:45:01 +0100] "GET /s/:id HTTP/1.1" 200 27747 "-" "Mozilla/5.0 ..."`. `short`: method, path, status and time, without IP and user agent, e.g. `GET /s/:id 200 3.1ms` |
+| `TZ` | `UTC` | Time zone of the server as an IANA name, e.g. `Europe/Berlin` (summer time included); an unknown name stops the start. Only the time in the `combined` access log follows it ([details](#time-zone)) |
+
+### Time zone
+
+Vanishly keeps and sends every time in UTC: API answers (`2026-12-23T08:15:00.000Z`), the audit log and its JSON lines on stdout. `TZ` does not change them, so logs of all replicas and time zones fit together and the switch to summer time leaves no gap or double hour.
+
+The web pages convert each time to the time zone of the browser, whatever `TZ` says. Where a page shows when a secret expires (after creating it, on the status page, in "My secrets" and in the admin area), the browser's time zone stands behind the time, e.g. `Dec 23, 2026, 9:15 AM (Europe/Berlin)` (German: `23.12.2026, 09:15 (Europe/Berlin)`).
+
+`TZ` (an IANA name such as `Europe/Berlin`, `America/New_York` or `UTC`) only sets the time in the `combined` access log, e.g. `[23/Dec/2026:09:15:01 +0100]` instead of `[23/Dec/2026:08:15:01 +0000]`. The image needs nothing else: Node brings its own time zone data. In Compose set it in `.env`, in the Helm chart as `config.TZ`.
 
 ### Durations
 

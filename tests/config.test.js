@@ -275,6 +275,7 @@ test('every wrong setting stops the start', () => {
     ['PASSPHRASE_REQUIRED', 'ja', /PASSPHRASE_REQUIRED/],
     ['ACCESS_LOG_ENABLE', '2', /ACCESS_LOG_ENABLE/],
     ['ACCESS_LOG_FORMAT', 'json', /ACCESS_LOG_FORMAT/],
+    ['TZ', 'Europe/Berlinn', /TZ: unknown time zone/],
     ['LANG_DEFAULT', 'german', /LANG_DEFAULT/],
     ['LANG_AVAILABLE', 'english', /LANG_AVAILABLE/],
     ['LANG_AVAILABLE', 'en,en', /LANG_AVAILABLE/],
@@ -677,4 +678,8 @@ test('API_TOKEN_PREFIX: vnly_ by default, a letter then letters, digits or _', (
   assert.equal(loadConfig({ ...on, API_TOKEN_PREFIX: 'acme_' }).auth?.tokens?.prefix, 'acme_');
   for (const bad of ['_x', '1abc', 'ac-me', 'a b', 'a'.repeat(33)]) assert.throws(() => loadConfig({ ...on, API_TOKEN_PREFIX: bad }), /API_TOKEN_PREFIX/, bad);
   assert.throws(() => loadConfig({ ...LOCAL, API_TOKEN_PREFIX: 'acme_' }), /needs API_TOKEN_ENABLE=true/);
+});
+
+test('TZ: IANA names and UTC pass, unset is fine', () => {
+  for (const TZ of ['Europe/Berlin', 'UTC', 'America/New_York', '']) assert.doesNotThrow(() => loadConfig({ TZ }), TZ);
 });

@@ -377,7 +377,7 @@ export const SETTINGS = [
   'GENERATOR_EXTENDED_NO_AMBIGUOUS', 'GENERATOR_EXTENDED_NO_VOWELS', 'GENERATOR_EXTENDED_EXCLUDE', 'RECEIPT_KEEP',
   'RATE_LIMIT_CREATE', 'RATE_LIMIT_READ', 'RATE_LIMIT_WINDOW', 'RATE_LIMIT_KEY', 'RATE_LIMIT_KEY_FILE',
   'CREATE_ALLOWED_IPS', 'CREATE_DENIED_IPS', 'READ_ALLOWED_IPS', 'READ_DENIED_IPS', 'ADMIN_ALLOWED_IPS', 'ADMIN_DENIED_IPS',
-  'ACCESS_LOG_ENABLE', 'ACCESS_LOG_FORMAT',
+  'ACCESS_LOG_ENABLE', 'ACCESS_LOG_FORMAT', 'TZ',
   'API_ENABLE', 'MCP_ENABLE', 'MCP_OAUTH_ENABLE', 'MCP_PROTOCOL_VERSIONS', 'MCP_OAUTH_TOKEN_EXPIRY', 'API_DOCS_ENABLE', 'API_LINK_ENABLE', 'API_SERVER_CREATE_ENABLE', 'API_SERVER_OPEN_ENABLE', 'MCP_SERVER_CREATE_ENABLE', 'MCP_SERVER_OPEN_ENABLE',
   'API_SECRET_META_ENABLE', 'API_CONFIG_ENABLE', 'API_ME_ENABLE',
   'API_CREATE_ENABLE', 'API_REVEAL_ENABLE', 'API_RECEIPT_ENABLE', 'API_INDEX_ENABLE',
@@ -1267,6 +1267,8 @@ export function loadConfig(env = process.env) {
     const near = SETTINGS.find((k) => distance(name.toUpperCase(), k) <= 2);
     if (near) throw new Error(`${name}: unknown setting, did you mean ${near}?`);
   }
+  // TZ is read by Node itself (access log time); an unknown name would silently mean UTC.
+  if (env.TZ) named('TZ', () => { try { new Intl.DateTimeFormat('en', { timeZone: env.TZ }); } catch { throw new Error(`unknown time zone ${env.TZ}, use an IANA name such as Europe/Berlin or UTC`); } });
   /** @param {string} name @param {number} def @param {number} min @param {number} max */
   const num = (name, def, min, max) => named(name, () => int(env[name], def, min, max));
   /** @param {string} name @param {boolean} def */
