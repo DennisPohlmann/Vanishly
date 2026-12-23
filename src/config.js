@@ -397,8 +397,8 @@ export const SETTINGS = [
   'OIDC_CLIENT_SECRET_FILE', 'OIDC_SCOPES', 'OIDC_GROUPS_CLAIM', 'AUTH_ALLOWED_DOMAINS', 'DIRECTORY_ENABLE', 'DIRECTORY_URL',
   'DIRECTORY_CLIENT_ID', 'DIRECTORY_CLIENT_SECRET', 'DIRECTORY_CLIENT_SECRET_FILE', 'DIRECTORY_API_TOKEN',
   'DIRECTORY_API_TOKEN_FILE', 'DIRECTORY_GOOGLE_CREDENTIALS_FILE', 'DIRECTORY_GOOGLE_ADMIN',
-  'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_SESSION_IDLE', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS', 'RECIPIENTS_GROUPS_FILTER',
-  'RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER',
+  'LOCAL_ADMIN_USERNAME', 'LOCAL_ADMIN_PASSWORD', 'LOCAL_ADMIN_PASSWORD_FILE', 'LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_LOGIN_ATTEMPTS', 'AUTH_SECRET', 'AUTH_SECRET_FILE', 'AUTH_SESSION_TTL', 'AUTH_SESSION_IDLE', 'AUTH_LOGOUT', 'AUTH_AUTO_LOGIN_ENABLE', 'AUTH_CREATE', 'AUTH_API_AUDIENCE', 'RECIPIENTS_MODE', 'RECIPIENTS_OPEN_ENABLE', 'RECIPIENTS_MAX', 'RECIPIENTS_GROUPS', 'RECIPIENTS_GROUPS_FILTER',
+  'RESPONSIBLE_OPEN_ENABLE', 'RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER',
   'RECIPIENTS_USER_GROUPS', 'RECIPIENTS_DOMAINS', 'RECIPIENTS_DIRECTORY_ONLY', 'RECEIPT_SHOW_VIEWER',
   'ADMIN_USERS', 'ADMIN_GROUPS', 'ADMIN_AUDIT_VIEW_ENABLE', 'ADMIN_BURN_ENABLE',
   'API_TOKEN_ENABLE', 'API_TOKEN_REQUIRED', 'API_TOKEN_USERS', 'API_TOKEN_GROUPS', 'API_TOKEN_IP_BINDING',
@@ -800,6 +800,10 @@ function authConfig(env, baseUrl) {
   const recipients = env.RECIPIENTS_MODE || 'optional';
   if (!/^(off|optional|required)$/.test(recipients)) throw new Error('RECIPIENTS_MODE: off, optional or required');
   if (recipients === 'off' && (groups.any || groups.list.length)) throw new Error('RECIPIENTS_GROUPS needs RECIPIENTS_MODE=optional or required');
+  // The form shows "Only for these people" / "Responsible" unfolded, also when optional.
+  const recipientsOpen = named('RECIPIENTS_OPEN_ENABLE', () => flag(env.RECIPIENTS_OPEN_ENABLE, false));
+  if (recipientsOpen && recipients === 'off') throw new Error('RECIPIENTS_OPEN_ENABLE needs RECIPIENTS_MODE=optional or required');
+  const responsibleOpen = named('RESPONSIBLE_OPEN_ENABLE', () => flag(env.RESPONSIBLE_OPEN_ENABLE, false));
   // The people search of the form: the members of these groups in the directory (comma-separated).
   const userGroups = (env.RECIPIENTS_USER_GROUPS || '').split(',').map((g) => g.trim()).filter(Boolean);
   if (userGroups.length) {
@@ -919,6 +923,8 @@ function authConfig(env, baseUrl) {
     createNeedsLogin: create === 'signed-in',
     apiAudience: audience,
     recipients: /** @type {'off' | 'optional' | 'required'} */ (recipients),
+    recipientsOpen,
+    responsibleOpen,
     recipientsMax: num('RECIPIENTS_MAX', 10, 1, 50),
     groups,
     responsibleFilter,
@@ -1574,6 +1580,7 @@ export function loadConfig(env = process.env) {
   if (!config.auth && config.responsible !== 'off') throw new Error('RESPONSIBLE_MODE needs sign-in (AUTH_PROVIDER)');
   const respFilter = ['RESPONSIBLE_USERS_FILTER', 'RESPONSIBLE_GROUPS_FILTER'].find((k) => env[k]);
   if (respFilter && config.responsible === 'off') throw new Error(`${respFilter} needs RESPONSIBLE_MODE=optional or required`);
+  if (config.auth?.responsibleOpen && config.responsible === 'off') throw new Error('RESPONSIBLE_OPEN_ENABLE needs RESPONSIBLE_MODE=optional or required');
   if (!config.auth && config.statusAccess === 'signed-in') throw new Error('RECEIPT_ACCESS=signed-in needs sign-in (AUTH_PROVIDER)');
   if (auth?.tokens?.comment === 'required' && !config.audit) throw new Error('API_TOKEN_COMMENT=required needs AUDIT_LOG_ENABLE=true (the comment goes into the audit log)');
   if (auth && config.audit === null && env.ADMIN_AUDIT_VIEW_ENABLE && flag(env.ADMIN_AUDIT_VIEW_ENABLE, true)) throw new Error('ADMIN_AUDIT_VIEW_ENABLE needs AUDIT_LOG_ENABLE=true');

@@ -991,6 +991,16 @@ test('the form: "Only for these people" folded when optional, shown unfolded whe
   const html2 = String((await req.call('/', { cookie: (await req.login(ALICE)).cookie })).data);
   assert.match(html2, /<fieldset class="field recipients" id="recipients-wrap"[^>]*data-required="1"/);
   assert.doesNotMatch(html2, /<summary>Only for these people/);
+  // RECIPIENTS_/RESPONSIBLE_OPEN_ENABLE: unfolded, still optional.
+  const open = await startApp({ RECIPIENTS_OPEN_ENABLE: 'true', RESPONSIBLE_MODE: 'optional', RESPONSIBLE_OPEN_ENABLE: 'true' });
+  const html3 = String((await open.call('/', { cookie: (await open.login(ALICE)).cookie })).data);
+  assert.match(html3, /<details class="field picker-box" open><summary>Only for these people \(optional\)<\/summary>/);
+  assert.match(html3, /<details class="field picker-box" open><summary>Responsible \(optional\)<\/summary>/);
+  assert.equal(open.config.auth?.recipients, 'optional');
+  assert.throws(() => loadConfig({ RECIPIENTS_OPEN_ENABLE: 'true' }), /RECIPIENTS_OPEN_ENABLE needs AUTH_PROVIDER/);
+  const entra = { AUTH_PROVIDER: 'entra', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, AUTH_SECRET: 'x'.repeat(40), BASE_URL: 'http://localhost' };
+  assert.throws(() => loadConfig({ ...entra, RECIPIENTS_MODE: 'off', RECIPIENTS_OPEN_ENABLE: 'true' }), /RECIPIENTS_OPEN_ENABLE needs RECIPIENTS_MODE/);
+  assert.throws(() => loadConfig({ ...entra, RESPONSIBLE_OPEN_ENABLE: 'true' }), /RESPONSIBLE_OPEN_ENABLE needs RESPONSIBLE_MODE/);
 });
 
 test('header: the full name and below it the address of the signed-in user, escaped', opts, async () => {

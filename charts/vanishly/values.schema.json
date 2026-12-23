@@ -1356,6 +1356,17 @@
             }
           ]
         },
+        "RECIPIENTS_OPEN_ENABLE": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:1|0|true|false|yes|no|on|off)$"
+            }
+          ]
+        },
         "RECIPIENTS_MAX": {
           "anyOf": [
             {
@@ -1419,6 +1430,17 @@
             {
               "type": "string",
               "pattern": "^$|^(?i:1|0|true|false|yes|no|on|off|none)$|^(?i:name|email)([\\s,;+]+(?i:name|email))*$"
+            }
+          ]
+        },
+        "RESPONSIBLE_OPEN_ENABLE": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "pattern": "^$|^(?i:1|0|true|false|yes|no|on|off)$"
             }
           ]
         },

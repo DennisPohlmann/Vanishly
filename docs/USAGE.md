@@ -95,11 +95,13 @@ can open the secret; for anybody else it stays closed and no view is used.
 The link with its key is still needed, as before.
 
 When recipients are optional, "Only for these people" is a folded section
-(required: always open); an error in a folded section opens it.
+(required: always open; `RECIPIENTS_OPEN_ENABLE=true`: open but still
+optional); an error in a folded section opens it.
 
 With `RESPONSIBLE_MODE`, the folded section **"Responsible"** names the people
 or groups who look after the secret, with the same picker
-(`RESPONSIBLE_MODE=required`: at least one). It starts with you, the
+(`RESPONSIBLE_MODE=required`: at least one; `RESPONSIBLE_OPEN_ENABLE=true`
+shows it unfolded while it stays optional). It starts with you, the
 signed-in creator (when the server would accept your address); remove
 yourself or add others.
 

@@ -335,6 +335,8 @@ config:
   AUTH_API_AUDIENCE: ""
   # Recipients field: off, optional or required (optional).
   RECIPIENTS_MODE: ""
+  # Show "Only for these people" unfolded in the form, also when optional (false).
+  RECIPIENTS_OPEN_ENABLE: ""
   # Most recipients per secret, 1-50 (10).
   RECIPIENTS_MAX: ""
   # Groups to choose from: Name=<group id>,... or * for a search in the directory (none).
@@ -351,6 +353,8 @@ config:
   RECEIPT_SHOW_VIEWER: ""
   # Responsible people/groups of a secret: off, optional or required (off).
   RESPONSIBLE_MODE: ""
+  # Show "Responsible" unfolded in the form, also when optional (false).
+  RESPONSIBLE_OPEN_ENABLE: ""
   # Only addresses matching this regular expression can be responsible (any).
   RESPONSIBLE_USERS_FILTER: ""
   # Group search of the responsible field: only names matching this regular expression are offered and accepted (RECIPIENTS_GROUPS_FILTER).

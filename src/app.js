@@ -2672,9 +2672,10 @@ export function createApp({ config, store, theme, version, auth: authIn, audit: 
       `<ul class="chips" id="${ids.list}" aria-label="${escapeHtml(t['home.recipientList'])}"></ul>` +
       `<div class="hint" id="${ids.hint}">${escapeHtml(hint + domains)}</div>` +
       `</fieldset>`;
-    // Optional: folded away. Required: recipients shown as they are, responsible unfolded. Owners: as they are.
+    // Optional: folded away, unfolded with RECIPIENTS_/RESPONSIBLE_OPEN_ENABLE. Required: recipients shown as they are, responsible unfolded. Owners: as they are.
     if ((kind === 'recipients' && required) || owners) return fieldset;
-    return `<details class="field picker-box"${required ? ' open' : ''}><summary>${escapeHtml(legend)}</summary>${fieldset}</details>`;
+    const open = required || (kind === 'recipients' ? auth.c.recipientsOpen : auth.c.responsibleOpen);
+    return `<details class="field picker-box"${open ? ' open' : ''}><summary>${escapeHtml(legend)}</summary>${fieldset}</details>`;
   };
   /** @param {import('express').Response} res */
   const recipientsBlock = (res) => pickerBlock(res, 'recipients') + pickerBlock(res, 'responsible');
